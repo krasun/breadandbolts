@@ -116,6 +116,7 @@ export class FX{
      float h=exp(-v.w*.42)*smoothstep(.62,.05,r+n)*smoothstep(.55,.15,texture2D(tN,v.xz*.42).g);
      gl_FragColor=vec4(c*(.8+m)+vec3(3.2,.62,.05)*h,min(1.,a*.95*e+h));}`}),24);this.scorch.count=0;this.scorch.frustumCulled=false;this.sc=0;scene.add(this.scorch);
    this.lights=[0,1].map(()=>{const l=new T.PointLight(0xff8840,0,60,1.6);scene.add(l);return l});this.li=0;this.fires=[];this.frags=[]}
+  static cloud(r: T.WebGLRenderer,to: T.WebGLRenderTarget){pass(r,cloud,to)}
   bake(r: T.WebGLRenderer){if(LIGHT)return;pass(r,cloud,this.sheet);r.setRenderTarget(null)}
   // t: 0 smoke 1 flame 2 spark. Heavy smoke is grit (3). `b` names the other looks: 4 fireball, 5 sand sheet, 6 splinter.
   // `w` is the wind it settles into, `hug` keeps it on the terrain.

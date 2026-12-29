@@ -270,16 +270,17 @@ export function draw() {
   cam.updateMatrixWorld();
   shade();
   R.info.reset();
-  W?.water?.reflect!(R, cam, post.w, post.h, !post.lean && !post.thrift && !mobile, ema < 14 || S.manual);
+  // The weapon comes after the world. The mirror notes what to hide on its first use, so it waits for both.
+  if (gun) W?.water?.reflect!(R, cam, post.w, post.h, !post.lean && !post.thrift && !mobile, ema < 14 || S.manual);
   R.setRenderTarget(post.rt);
   R.autoClear = true;
   R.render(scene, cam);
   post.occl(cam);
   post.shafts(cam, sun, W?.rim);
   R.setRenderTarget(post.rt);
-  F.gunOn.value = gun.visible ? 1 : 0;
-  if (gun.visible) {
-    gun.updateMatrixWorld();
+  F.gunOn.value = gun?.visible ? 1 : 0;
+  if (!gun || gun.visible) {
+    gun?.updateMatrixWorld();
     const q = cam.quaternion.clone().invert();
     gsun.position.copy(SUN).applyQuaternion(q).multiplyScalar(5);
     gs.environmentRotation.setFromQuaternion(q);
@@ -307,7 +308,10 @@ export function draw() {
 }
 // Draw every hidden or empty batch once behind the loading screen, so no shader
 // compiles in the middle of a fight.
-export function warm() {
+export function warm(full = true) {
+  everything(draw, full);
+}
+function everything(run: () => void, full = true) {
   const hidden: T.Object3D[] = [],
     empty: T.InstancedMesh[] = [];
   scene.traverse(((m: T.InstancedMesh) => {
@@ -320,11 +324,60 @@ export function warm() {
       m.count = 1;
     }
   }) as (o: T.Object3D) => void);
-  const strike = assault.rehearse();
-  draw();
+  // Before the world there is no weapon and no engine to show.
+  const strike = full ? assault.rehearse() : () => {};
+  const held = gun?.visible;
+  if (gun) gun.visible = true;
+  shadeKey = '';
+  run();
+  if (gun) gun.visible = held;
+  shadeKey = '';
   strike();
   for (const m of hidden) m.visible = false;
   for (const m of empty) m.count = 0;
+}
+// Go through the same frame without drawing, and hand every shader it needs to the driver at
+// once. Drawing would wait for each in turn, while the driver compiles several side by side.
+export function prime(full = true) {
+  if (LIGHT) return;
+  everything(() => rehearse(draw), full);
+
+}
+export const spare = new T.WebGLRenderTarget(1, 1);
+export function rehearse(run: () => void) {
+  interface Use {target: T.WebGLRenderTarget | null; camera: T.Camera; scene: T.Scene | null; object: T.Object3D; material: T.Material; side: T.Side}
+  const uses: Use[] = [],
+    real = R.renderBufferDirect;
+  R.renderBufferDirect = (camera, from, _geometry, material, object) => {
+    uses.push({target: R.getRenderTarget(), camera, scene: from as T.Scene | null, object, material, side: material.side});
+  };
+  try {
+    run();
+  } finally {
+    R.renderBufferDirect = real;
+  }
+  const {fog, environment} = scene,
+    sides = new Map(uses.map(u => [u.material, u.material.side]));
+  for (const {target, camera, scene: from, object, material, side} of uses) {
+    // All shadows are drawn with one material that keeps changing sides.
+    material.side = side;
+    // A shader depends on whether it draws to the screen, not on which buffer it fills.
+    R.setRenderTarget(target && spare);
+    // Shadows know nothing of the air.
+    if (!from) scene.fog = scene.environment = null;
+    // Only this object, dressed in this material. No copy with the object as its prototype: that would
+    // slow down every later look at the object.
+    const mesh = object as T.Mesh,
+      worn = mesh.material;
+    mesh.material = material;
+    R.compile({traverse: (f: (o: T.Object3D) => void) => f(object), traverseVisible: () => {}} as unknown as T.Object3D, camera, from ?? scene);
+    mesh.material = worn;
+    scene.fog = fog;
+    scene.environment = environment;
+  }
+  // Glass-like cloth is drawn in two passes, back and front. Leave it as it was found.
+  for (const [m, side] of sides) m.side = side;
+  R.setRenderTarget(null);
 }
 // Hand the shaders to the driver early. It compiles them while the next models are built.
 export function compile(s: T.Scene, c: T.PerspectiveCamera) {

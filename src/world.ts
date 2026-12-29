@@ -56,7 +56,7 @@ MESAS.slice(1).forEach(([x,z,r])=>OBST.push({x,z,r:r*1.42}));
 export const COL: Collider[]=[];  // bullet colliders: vertical cylinders {x,z,r,y0,y1}
 
 const smooth=(g: T.BufferGeometry | T.IcosahedronGeometry)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);g.computeVertexNormals();return g};
-function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
+export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
   m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aOcc;attribute vec3 aCl;varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -239,7 +239,7 @@ class Masonry{
   geometry(){const g=new T.BufferGeometry();for(const[k,a,n]of[['position',this.P,3],['normal',this.N,3],['color',this.C,3],['aSt',this.S,3],['uv',this.U,2]] as [string,number[],number][])g.setAttribute(k,new T.Float32BufferAttribute(a,n));g.setIndex(this.I);return g}}
 
 // Two-sided only so that the pinhole where joints meet shows dark stone, not sky.
-function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,head:'attribute vec3 aSt;',tint:'col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(1.22,1.,.70),.55)*.80*aSt.z;col=mix(col,vec3(.60,.42,.28),.55*smoothstep(1.3,0.,aSt.x));'});const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,metalness:0,envMapIntensity:.8,normalMap:PH.nS.value});
+export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,head:'attribute vec3 aSt;',tint:'col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(1.22,1.,.70),.55)*.80*aSt.z;col=mix(col,vec3(.60,.42,.28),.55*smoothstep(1.3,0.,aSt.x));'});const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,metalness:0,envMapIntensity:.8,normalMap:PH.nS.value});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tN:U.tN,tM:U.tM,pS:PH.pS,pR:PH.pR,nR:PH.nR});
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aSt;varying vec3 vSt;varying vec3 vW,vNw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSt=aSt;vW=position;vNw=normal;');
    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,tM,pS,pR,nR;varying vec3 vSt;varying vec3 vW,vNw;')
@@ -357,7 +357,10 @@ class Leaves{
   geometry(){const g=new T.BufferGeometry();for(const[k,a,n]of[['position',this.P,3],['normal',this.N,3],['color',this.C,3],['aW',this.W,1]] as [string,number[],number][])g.setAttribute(k,new T.Float32BufferAttribute(a,n));g.setIndex(this.I);return g}}
 // Leaves keep their authored normal on both sides, so a crown lights as one soft volume,
 // and let some sun through. Tint and sway vary with the plant's place in the world.
-function leafMat(sway: string){if(LIGHT)return lit({side:T.DoubleSide,mats:false,head:'attribute float aW;',bend:'float ph=instanceMatrix[3].x+instanceMatrix[3].z;'+sway,tint:'float dry=fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.23)))*43758.5);col*=mix(vec3(.86,.98,.86),vec3(1.22,1.02,.80),dry)*1.15;'});const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.82,envMapIntensity:.8});m.onBeforeCompile=s=>{s.uniforms.time=U.time;s.uniforms.sun=U.sun;
+// Something to do in the middle of the long build.
+export const halfway={run:()=>{}};
+export const GRASS='transformed.xz+=aW*.09*vec2(sin(time*2.1+ph),cos(time*1.7+ph*1.3));';
+export function leafMat(sway: string){if(LIGHT)return lit({side:T.DoubleSide,mats:false,head:'attribute float aW;',bend:'float ph=instanceMatrix[3].x+instanceMatrix[3].z;'+sway,tint:'float dry=fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.23)))*43758.5);col*=mix(vec3(.86,.98,.86),vec3(1.22,1.02,.80),dry)*1.15;'});const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.82,envMapIntensity:.8});m.onBeforeCompile=s=>{s.uniforms.time=U.time;s.uniforms.sun=U.sun;
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aW;uniform float time;')
     .replace('#include <color_vertex>',`#include <color_vertex>
      float dry=fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.23)))*43758.5);vColor.rgb*=mix(vec3(.86,.98,.86),vec3(1.22,1.02,.80),dry);`)
@@ -535,8 +538,9 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
    inst(fine,mat,big);inst(rough,mat,small)}
   const chipStone=(w: number,h: number,d: number)=>{const M=new Masonry();M.box(w,h,d,{p:[0,0,0],rough:.26,b:.2,out:.03,floor:0});const g=M.geometry();for(const k of['color','aSt','uv'])g.deleteAttribute(k);return g};
   const pebbles=scatter(3200,(o,c: number)=>{const nr=c<420,x=nr?rnd(-20,20):rnd(-130,130),z=nr?rnd(-13,20):rnd(-230,-40),y=height(x,z);if(nr&&(y<13||fbm(x*.3,z*.3,2)<.45)||!nr&&fbm(x*.06+4,z*.06,2)<.5)return false;const s=(nr?.03:.07)+rnd()**4*(nr?.09:.30);o.position.set(x,y+s*.1,z);o.rotation.set(rnd(6),rnd(6),rnd(6));o.scale.set(s*rnd(.8,1.5),s*rnd(.5,.9),s)});
+  halfway.run();
   // tussocks
-  {const g=tussock(Array.from({length:104},()=>rnd())),m=leafMat('transformed.xz+=aW*.09*vec2(sin(time*2.1+ph),cos(time*1.7+ph*1.3));');
+  {const g=tussock(Array.from({length:104},()=>rnd())),m=leafMat(GRASS);
     const wild=scatter(2200,(o,c: number)=>{const near=c<70,x=near?rnd(-26,26):rnd(-280,280),z=near?rnd(-24,30):rnd(-480,-45),y=height(x,z);if(near&&(y<11.5||Math.hypot(x,z)<5)||!near&&fbm(x*.02,z*.02,2)<.45)return false;const s=near?rnd(.35,.8):rnd(.6,2);o.position.set(x,y-.04,z);o.rotation.set(0,rnd(6.28),0);o.scale.set(s,s*rnd(.7,1.1),s)});
    // more of it where water lingers: round the piers, the ruins and the bigger stones
    const spots=[...drifts.at];for(let i=0;i<17;i++)spots.push([-92+i*PITCH,-176-i*LEAN,2.6]);

@@ -1,7 +1,9 @@
 // Builds the scene behind the loading screen, in the order the player would notice it, then starts the round.
+import {halfway} from './world.ts';
 import {helped, running} from './helpers.ts';
 import * as T from 'three';
 import {makeSky, bake} from './core.ts';
+import {early} from './game/early.ts';
 import {bakePlumage} from './eagle.ts';
 import {LIGHT, groundFor, paintGround, split, stillSky} from './light.ts';
 import {camera} from './game/cameras.ts';
@@ -9,7 +11,7 @@ import {hangRange} from './game/targets.ts';
 import {makeBolts} from './game/bolts.ts';
 import {makeFootprints} from './game/footprints.ts';
 import {layFoundations, towers} from './game/garrison.ts';
-import {compile, draw, fenceShadows, requestResize, resize, shadows, warm} from './game/graphics.ts';
+import {compile, draw, fenceShadows, prime, requestResize, resize, shadows, warm} from './game/graphics.ts';
 import {gunPose, takeGun} from './game/gun.ts';
 import {away} from './game/input.ts';
 import {LATE, STAND, faces, late, ld, standIn, texture, tick, use} from './game/loading.ts';
@@ -78,7 +80,7 @@ function paint(sky: T.Mesh<T.SphereGeometry, T.ShaderMaterial>) {
 async function load() {
   for (const k in STAND) standIn(k as TextureKey);
   let skyReady = false;
-  const early = Promise.all(
+  const opening = Promise.all(
     (Object.keys(TEX) as TextureKey[])
       .filter(k => !LATE.includes(k) && !(LIGHT && k === 'pQuill'))
       .map(async k => {
@@ -87,27 +89,33 @@ async function load() {
       })
   );
   // A failure is reported where the start waits for these below.
-  early.then(
+  opening.then(
     () => LATE.forEach(late),
     () => {}
   );
-  bake(R);
-  if (!LIGHT) bakePlumage(R);
-  await tick(0.16, 'Raising the sky');
   const sky = makeSky(),
-    lighting = skylight(),
-    litBySky = skyReady;
-  lighting();
-  survive(lighting);
-  scene.environmentIntensity = 0.5;
-  gs.environmentIntensity = 0.62;
+    lighting = skylight();
   sky.renderOrder = 1;
   sky.frustumCulled = false;
   scene.add(sky);
   resize();
+  camera(0);
+  const bakes = () => {
+    bake(R);
+    if (!LIGHT) bakePlumage(R);
+    lighting();
+  };
+  early(bakes);
+  await tick(0.16, 'Raising the sky');
+  const litBySky = skyReady;
+  bakes();
+  survive(lighting);
+  scene.environmentIntensity = 0.5;
+  gs.environmentIntensity = 0.62;
   await tick(0.22, 'Laying the salt road');
   await running();
   openWorld();
+  halfway.run();
   if (!LIGHT) fenceShadows();
   compile(scene, cam);
   await tick(0.45, 'Waking the raiders');
@@ -126,8 +134,12 @@ async function load() {
   resize();
   $('story').insertAdjacentHTML('afterend', wayHome);
   S.mode = 'menu';
+  camera(0);
+  husks.draw();
+  gunPose(0);
+  prime();
   await tick(0.85, 'Counting the bolts');
-  await early;
+  await opening;
   if (!litBySky) lighting();
   if (LIGHT) {
     await tick(0.9, 'Painting the sand');
