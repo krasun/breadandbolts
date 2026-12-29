@@ -120,7 +120,7 @@ async function computer(){
   assert.ok(loads.length===1&&loads[0].startsWith('/br/'),'a computer loads the packed game once');
   assert.ok(!asked.some(x=>/sw\.js|webmanifest|percussion-phone/.test(x)));
   assert.ok(asked.some(x=>x.includes('epic-')));
-  assert.deepEqual(await p.evaluate(()=>[!!document.fullscreenElement,...['full','buzz'].map(id=>document.getElementById(id)!.parentElement!.hidden)]),[false,true,true]);
+  assert.deepEqual(await p.evaluate(()=>[!!document.fullscreenElement,...['full','buzz'].map(id=>getComputedStyle(document.getElementById(id)!.parentElement!).display)]),[false,'none','none']);
   await p.close()
 }
 try{

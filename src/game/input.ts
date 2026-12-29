@@ -34,10 +34,24 @@ const saved = +((mobile && recall(AIM)) || 1);
 let sens = saved >= 0.2 && saved <= 2.5 ? saved : 1;
 $('sens').value = String(sens);
 $('gfx').value = choice;
-$('gfx').onchange = e => {
-  choose((e.target as HTMLInputElement).value);
+// New graphics reload the page, so a round in progress is only given up after a yes.
+function regraph() {
+  choose($('gfx').value);
   history.replaceState(null, '', location.pathname + location.search);
   location.reload();
+}
+function keepGraphics() {
+  $('gfx').value = choice;
+  $('ask').hidden = true;
+}
+$('gfx').onchange = () => {
+  if (S.mode !== 'pause') regraph();
+  else $('ask').hidden = $('gfx').value === choice;
+};
+$('yes').onclick = regraph;
+$('no').onclick = () => {
+  keepGraphics();
+  $('gfx').focus();
 };
 $('sens').oninput = e => (sens = +(e.target as HTMLInputElement).value);
 $('sens').onchange = () => {
@@ -47,6 +61,7 @@ $('sens').onchange = () => {
 $('vol').oninput = e => mix(+(e.target as HTMLInputElement).value, false);
 $('vol').onchange = e => setMix(+(e.target as HTMLInputElement).value);
 $('go').onclick = e => {
+  keepGraphics();
   (e.currentTarget as HTMLElement).blur();
   begin();
 };
@@ -128,7 +143,10 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'Escape') {
     if (e.repeat) return;
-    if (S.mode === 'pause') return begin();
+    if (S.mode === 'pause') {
+      keepGraphics();
+      return begin();
+    }
     if (S.view === 'cmd' && S.sel) return select(null);
     return pause();
   }

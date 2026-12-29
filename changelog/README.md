@@ -2,6 +2,11 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 29 December 2026: a safer graphics setting
+
+- **Asks before restarting.** Changing Graphics during a round now asks before it restarts the round.
+- **Fixed: phone settings on computers.** Full screen and Vibration no longer appear in the menu on a computer, where they did nothing.
+
 ## 29 December 2026: messages you have time to read
 
 A player said the messages went by too quickly and did not make clear what to shoot.
