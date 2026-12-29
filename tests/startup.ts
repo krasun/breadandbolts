@@ -13,10 +13,11 @@ const root=new URL('../dist',import.meta.url).pathname;
 const types={html:'text/html',js:'text/javascript',jpg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',m4a:'audio/mp4'};
 const server=http.createServer((q,r)=>{
   const path=new URL(q.url!,'http://x').pathname,ext=path.split('.').pop();
-  let data;try{data=fs.readFileSync(root+path)}catch{r.writeHead(404);return r.end()}
-  const zip=ext==='html'||ext==='js';
+  // As the Worker does it, and with the site's caching.
+  const packed=path.startsWith('/br/'),zip=!packed&&(ext==='html'||ext==='js');
+  let data;try{data=fs.readFileSync(root+(packed?path.replace('/br/','/assets/')+'.br':path))}catch{r.writeHead(404);return r.end()}
   if(ext==='html')data=Buffer.from(data.toString().replace('progress=value;','progress=value;(window.marks||=[]).push([label||"",value,performance.now()|0]);'));
-  r.writeHead(200,{'content-type':(types as Record<string,string>)[ext!],'access-control-allow-origin':'*',...zip&&{'content-encoding':'gzip'}});
+  r.writeHead(200,{'content-type':(types as Record<string,string>)[ext!],'access-control-allow-origin':'*','cache-control':ext==='html'?'no-cache':'public, max-age=31536000, immutable',...packed&&{'content-encoding':'br'},...zip&&{'content-encoding':'gzip'}});
   r.end(zip?gzipSync(data):data)
 }).listen(0);
 await new Promise(r=>server.once('listening',r));

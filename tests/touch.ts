@@ -11,7 +11,8 @@ try{
     const path=new URL(route.request().url()).pathname;
     if(path.startsWith('/static/')||path.startsWith('/p/'))return route.abort(); // Analytics
     if(path.startsWith('/br/'))return route.fulfill({status:404}); // Without the Worker the page takes the plain file.
-    requests.push(path);
+    // The helper threads read the script once more, on the site from the browser's cache.
+    if(!(path.endsWith('-game.js')&&requests.includes(path)))requests.push(path);
     return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
   });
   await p.goto('https://game.test/index.html#test');

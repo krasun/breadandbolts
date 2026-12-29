@@ -2,7 +2,7 @@
 // Only the media paths in wrangler.jsonc and paths without a file reach this Worker. The edge cache answers the ranges.
 import {analytics, type Env} from './analytics.ts';
 
-// The game for phones, packed at the highest setting by the build. A 404 sends the page to the plain file.
+// The scripts, packed at the highest setting by the build. A 404 sends the page to the plain file.
 async function packed(request: Request, env: Env, url: URL) {
   const none = () => new Response('Not found', {status: 404, headers: {'Cache-Control': 'no-store'}});
   const accepts = String(request.cf?.clientAcceptEncoding ?? request.headers.get('Accept-Encoding') ?? '');

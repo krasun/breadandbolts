@@ -117,7 +117,7 @@ async function computer(){
   await p.goto(site);await p.waitForSelector('#load',{state:'detached',timeout:60000});
   await p.mouse.click(640,300);await p.waitForTimeout(13000);
   const loads=asked.filter(x=>x.endsWith('-game.js'));
-  assert.ok(loads.length===1&&loads[0].startsWith('/assets/'));
+  assert.ok(loads.length===1&&loads[0].startsWith('/br/'),'a computer loads the packed game once');
   assert.ok(!asked.some(x=>/sw\.js|webmanifest|percussion-phone/.test(x)));
   assert.ok(asked.some(x=>x.includes('epic-')));
   assert.deepEqual(await p.evaluate(()=>[!!document.fullscreenElement,...['full','buzz'].map(id=>document.getElementById(id)!.parentElement!.hidden)]),[false,true,true]);

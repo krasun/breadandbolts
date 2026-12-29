@@ -4,7 +4,7 @@ const VERSION='{{VERSION}}',START=/*START*/[],LATER=/*LATER*/[];
 const packed=path=>path.replace('/assets/','/br/');
 // The compressed copy first, as the page does. Both are kept under the plain name.
 async function take(path){
-  if(path.endsWith('-game.js')){const r=await fetch(packed(path)).catch(()=>null);if(r?.ok)return r}
+  if(path.endsWith('.js')){const r=await fetch(packed(path)).catch(()=>null);if(r?.ok)return r}
   const r=await fetch(path,path==='/'?{cache:'no-cache'}:{});
   if(!r.ok)throw new Error(path+' '+r.status);
   return r

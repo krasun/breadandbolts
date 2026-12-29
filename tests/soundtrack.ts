@@ -8,6 +8,8 @@ try {
   const errors: string[]=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(new URL('../bread-and-bolts.html',import.meta.url).href);
+  // Every look into the page counts as a gesture for a few seconds. The game now starts faster than that, so look late.
+  await new Promise(r=>setTimeout(r,8000));
   await p.waitForSelector('#load',{state:'detached'});
   const audio=p.locator('#soundtrack');
   const state=()=>audio.evaluate((el: HTMLAudioElement)=>[el.currentTime,el.paused,el.volume,el.duration]);
@@ -109,6 +111,7 @@ try {
   await web.route('https://game.test/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path.startsWith('/static/')||path.startsWith('/p/'))return route.abort(); // Analytics
+    if(path.startsWith('/br/'))return route.fulfill({status:404}); // Without the Worker the page takes the plain files.
     if(path.includes('percussion')&&!tries++)return route.fulfill({status:503});
     return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
   });
