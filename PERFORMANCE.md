@@ -1,6 +1,6 @@
 # Performance notes
 
-Measured on 29 December 2026 on an M1 Max with Chrome 159, against commit 9136529. Old and new builds took turns, and the numbers are medians. The picture and the battle are the same: `tests/golden.ts` finds no visible difference.
+Measured on 29 December 2026 on an M1 Max with Chrome 159, against commit 0d51e6b. Old and new builds took turns, and the numbers are medians. The picture and the battle are the same: `tests/golden.ts` finds no visible difference.
 
 | | Before | After |
 |---|---|---|
