@@ -5,6 +5,7 @@ import {V,Kit,hullMat,upload,clamp,lerp,sstep,rnd} from './core.ts';
 import {height} from './world.ts';
 import {near,depth,OUT} from './bodies.ts';
 import {outfits,Crowd,DIM,J as RJ,aimLimb,roll} from './body.ts';
+import {indexed} from './weld.ts';
 import {bowGeo,xbowGeo,arrowGeo} from './weapons.ts';
 import type {Foot, Hit, HitPart, Husk, RaiderType, Solid, Vec, XYZ} from './types.ts';
 const RP=V(0,RJ.hipL.y,RJ.hipL.z),RC=V(0,RJ.shL.y,RJ.shL.z),RH=V(0,1.647,.05);
@@ -81,7 +82,7 @@ export class Husks{
   declare onDrop?: (p: Vec, v: number, h: Husk) => void;
   declare onStep?: (p: Vec, h: Husk, i: number) => void;
   constructor(scene: T.Scene){this.L=[];this.G=[];this.hm=hullMat({side:T.DoubleSide});this.lm=new T.MeshBasicMaterial({color:new T.Color(0xd8781c).multiplyScalar(.7),fog:false});this.m={};const P: Record<string,T.BufferGeometry>=parts(),mul: Record<string,number>={str:2};const OF: Record<string,T.BufferGeometry>=outfits();this.C={};for(const n in OF)this.C[n]=new Crowd(scene,OF[n],n=='gA'?24:n=='gT'?40:MAXH);
-   for(const n in P){const glow=n=='cell';const q=new T.InstancedMesh(LIGHT?simplify(P[n],.035):P[n],glow?this.lm:this.hm,MAXH*(mul[n]||1));q.frustumCulled=false;q.castShadow=!glow;q.receiveShadow=!glow;q.count=0;scene.add(q);this.m[n]=q}}
+   for(const n in P){const glow=n=='cell';const q=new T.InstancedMesh(LIGHT?simplify(P[n],.035):indexed(P[n]),glow?this.lm:this.hm,MAXH*(mul[n]||1));q.frustumCulled=false;q.castShadow=!glow;q.receiveShadow=!glow;q.count=0;scene.add(q);this.m[n]=q}}
   spawn(type: RaiderType,p: Vec,o: Partial<Husk>={}): Husk{const h: Husk={type,p:p.clone(),yaw:0,v:0,ph:rnd(1),hp:type==='chief'?8:1,st:'run',cr:0,aim:0,t:rnd(2),tgt:null,pts:Array.from({length:13},()=>V()),old:null,stag:0,scale:type=='shield'?1.04:type=='chief'?1.07:type=='lob'?1.08:1,fire:rnd(1,3),sp:type=='shield'?1.5:type=='lob'?1.9:rnd(2.5,3.2),lean:0,cell:type=='lob',...o} as Husk;h.maxHP=h.hp;h.scale*=rnd(.95,1.05);h.wd=rnd(.94,1.13);h.sk=rnd(.70,1.10);this.L.push(h);this.pose(h,0);return h}
   // ---- locomotion: feet are planted in the world and the body travels over them ----
   pose(h: Husk,dt: number){if(dt>0)this.settle?.(h,dt);const s=h.scale,P=h.pts,b=h.p,c=Math.cos(h.yaw),n=Math.sin(h.yaw),v=h.v,cr=h.cr,a=h.aim,TAU=6.2832,W=(o: Vec,x: number,y: number,z: number)=>o.set(b.x+(c*x+n*z)*s,b.y+y*s,b.z+(-n*x+c*z)*s),gr=(x: number,z: number)=>h.guard&&!h.ally?b.y:height(x,z);

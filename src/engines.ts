@@ -1,3 +1,4 @@
+import {indexed} from './weld.ts';
 import {LIGHT,simplify} from './light.ts';
 import * as T from 'three';
 import {V,Kit,hullMat,noise,sstep} from './core.ts';
@@ -231,7 +232,7 @@ function solid(type: string){
 }
 const cast=T.Mesh.prototype.raycast;
 export function engine(type: string){
-  if(!cache.has(type))cache.set(type,[...geometry(type).map(g=>LIGHT?simplify(g,.06):g),...solid(type)]);
+  if(!cache.has(type))cache.set(type,[...geometry(type).map(g=>LIGHT?simplify(g,.06):indexed(g)),...solid(type)]);
   const [base,action,rim,hitBase,hitAction,hitRim]=cache.get(type)!,group=new T.Group(),mat=hullMat();mat.userData.soil=1;
   function put(g: Geometry,hit: Geometry){
     const m=new T.Mesh(g,mat);m.raycast=(ray,out)=>{m.geometry=hit;cast.call(m,ray,out);m.geometry=g};m.castShadow=m.receiveShadow=true;group.add(m);return m

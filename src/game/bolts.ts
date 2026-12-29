@@ -8,6 +8,7 @@ import {DECK} from '../towers.ts';
 import {makeTrails} from '../trails.ts';
 import {form} from '../waves.ts';
 import {arrowGeo} from '../weapons.ts';
+import {indexed} from '../weld.ts';
 import {COL, height} from '../world.ts';
 import {assault} from './caravan.ts';
 import {towers} from './garrison.ts';
@@ -250,7 +251,7 @@ function wallHit(p: Vec, d: Vec, st: number) {
   return null;
 }
 export function makeBolts() {
-  AM = new T.InstancedMesh(arrowGeo(), hullMat({side: T.DoubleSide}), 400);
+  AM = new T.InstancedMesh(indexed(arrowGeo()), hullMat({side: T.DoubleSide}), 400);
   AM.frustumCulled = false;
   AM.castShadow = true;
   AM.count = 0;

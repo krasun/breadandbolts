@@ -1,3 +1,4 @@
+import {indexed} from './weld.ts';
 import * as T from 'three';
 import {V,hullMat,rnd,hash,noise,sstep} from './core.ts';
 import {LIGHT} from './light.ts';
@@ -31,7 +32,7 @@ function assemble(k: Frame): {mesh: Geometry; parts: Piece[]}{
     return {g:[g,...rides.get(g)??[]],at:k.at![i],p:g.boundingBox!.getCenter(V()),c:new T.Color(c.getX(0),c.getY(0),c.getZ(0))} as Piece&{g:Geometry[]}
   }).sort((a,b)=>a.at-b.at);
   let end=0;for(const q of parts)q.end=end+=q.g.reduce((n,g)=>n+g.attributes.position.count,0);
-  k.g=parts.flatMap(q=>q.g);const mesh=k.done();
+  k.g=parts.flatMap(q=>q.g);const mesh=LIGHT?k.done():indexed(k.done());
   return {mesh,parts:parts.map(({at,p,c,end})=>({at,p,c,end}))}
 }
 // A tied sheaf of reeds, hanging from its thin top at z=-l/2 to a ragged foot.

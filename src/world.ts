@@ -9,6 +9,7 @@ import {PH,V,U,SUN,Kit,hullMat,clamp,sstep,noise,fbm,rnd} from './core.ts';
 import {LIGHT,COARSE,lit,ground,simplify,split} from './light.ts';
 import {mobile} from './game/state.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
+import {indexed} from './weld.ts';
 import type {Water} from './water.ts';
 // Dressing draws from its own generator. The shared rnd() also drives the fight.
 let dice=11;const lr=(a=0,b=1)=>{dice=Math.imul(dice^dice>>>15,dice|1);dice^=dice+Math.imul(dice^dice>>>7,dice|61);return a+(b-a)*(((dice^dice>>>14)>>>0)/4294967296)};
@@ -550,7 +551,7 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
    inst(g,m,grown,scatter(900,(o,c: number)=>{const[x0,z0,r]=spots[c%spots.length],a=lr(0,6.283),q=r*lr(.75,1.5),x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q,s=lr(.3,1.1);if(fbm(x*.05,z*.05+3,2)<.42)return false;o.position.set(x,height(x,z)-.04,z);o.rotation.set(0,lr(0,6.28),0);o.scale.set(s,s*lr(.6,1),s)}))}
 
   // Everything that never moves is drawn as one batch.
-  const still: [T.BufferGeometry,T.Matrix4][]=[];const put=(k: Timber,x: number,z: number,ry=0,dy=0)=>still.push([LIGHT?simplify(k.done(),.08*COARSE):k.done(),new T.Matrix4().makeRotationY(ry).setPosition(x,height(x,z)+dy,z)]);
+  const still: [T.BufferGeometry,T.Matrix4][]=[];const put=(k: Timber,x: number,z: number,ry=0,dy=0)=>still.push([LIGHT?simplify(k.done(),.08*COARSE):indexed(k.done()),new T.Matrix4().makeRotationY(ry).setPosition(x,height(x,z)+dy,z)]);
   const S=STATION;S.y=height(S.x,S.z);
   // the caravan
   convoy((k,x: number,z: number,ry: number,dy: number,kind)=>{
