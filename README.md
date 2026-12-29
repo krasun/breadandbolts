@@ -1,24 +1,6 @@
 # Bread and Bolts
 
-Defend the caravan and get back home
-
-[![Shooting an arbalest from the ledge as an oil jar bursts among the raiders](src/share/og.gif)](https://breadandbolts.dmytrokrasun.com/)
-
-**[Play it in your browser](https://breadandbolts.dmytrokrasun.com/)** · [Watch the trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4)
-
-## Contents
-
-- [Story](#story)
-- [Play](#play)
-- [How to play](#how-to-play)
-- [Your team](#your-team)
-- [The attack](#the-attack)
-- [Combat rules](#combat-rules)
-- [Look and sound](#look-and-sound)
-- [Development](#development)
-- [License](#license)
-
-## Story
+Get back home alive
 
 After years of battle on the borders of the Roman world, you are on the road home from the East, back to your family.
 
@@ -29,6 +11,21 @@ It is your only hope of food and rest. But raiders are coming.
 You have your fellow legionaries, one arbalest and 100 bolts. Hold out until the raiders give up.
 
 From a ledge above the wagons, you can see scouts coming through the arches. Behind them come shield bearers, siege crews and finally Tacfarinas, the bronze-armored chief. Keep the wagons intact until dawn so the caravan can take the salt road again.
+
+[![Shooting an arbalest from the ledge as an oil jar bursts among the raiders](src/share/og.gif)](https://breadandbolts.dmytrokrasun.com/)
+
+**[Play it in your browser](https://breadandbolts.dmytrokrasun.com/)** · [Watch the trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4)
+
+## Contents
+
+- [Play](#play)
+- [How to play](#how-to-play)
+- [Your team](#your-team)
+- [The attack](#the-attack)
+- [Combat rules](#combat-rules)
+- [Look and sound](#look-and-sound)
+- [Development](#development)
+- [License](#license)
 
 ## Play
 
