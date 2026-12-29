@@ -411,7 +411,7 @@ export class Crowd{
    this.far=S.slots;this.near=S.slots+max;S.slots+=max+NEAR;this.m=mesh(far,max,this.far);this.c=mesh(geo,NEAR,this.near);S.L.push(this);
    // Shadows come from the far bodies alone, less the pieces too small to matter.
    this.m.castShadow=true;let k=0;this.m.onBeforeShadow=()=>{k=this.m.count;if(this.n)this.m.count=this.n;far.setDrawRange(0,shade)};this.m.onAfterShadow=()=>{this.m.count=k;far.setDrawRange(0,Infinity)}}
-  sort(c: T.Camera){const n=this.n,S=this.S;if(!n)return 0;const e=c.matrixWorld.elements,z=c.projectionMatrix.elements[5]/CLOSE,E=S.eye,d=S.d;let near=0,moved=0;
+  sort(c: T.Camera){const n=this.n,S=this.S;if(!n)return 0;const e=c.matrixWorld.elements,z=(c.userData.tall||c.projectionMatrix.elements[5])/CLOSE,E=S.eye,d=S.d;let near=0,moved=0;
     for(let i=0;i<n;i++){const o=this.rows[i]*3,q=near<NEAR&&(E[o]-e[12])**2+(E[o+1]-e[13])**2+(E[o+2]-e[14])**2<z*z;this.big[i]=q?1:0;if(q)near++}
     for(let i=0,a=this.far,b=this.near,f=this.far+n-near;i<n;i++){const r=this.rows[i]+HEAD;if(this.big[i]){if(d[b]!==r||d[f]!==r)moved=1;d[b++]=d[f++]=r}else{if(d[a]!==r)moved=1;d[a++]=r}}
     this.m.count=n-near;this.c.count=near;this.m.visible=true;this.c.visible=near>0;return moved}

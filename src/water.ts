@@ -53,7 +53,7 @@ void main(){
  c=mix(c,h.rgb*a,h.a);gl_FragColor=vec4(c,a)*shore;
 }`}));
   water.renderOrder=-1;scene.add(water);
-  const ball=box.getBoundingSphere(new T.Sphere()),view=new T.Frustum(),M=new T.Matrix4(),eye=new T.PerspectiveCamera(),v=new T.Vector3(),look=new T.Vector3(),cutter=new T.Plane(),clip=new T.Vector4(),Q=new T.Vector4();let rt: null | T.WebGLRenderTarget=null,hide: T.Object3D[] | null=null,turn=0;
+  const ball=box.getBoundingSphere(new T.Sphere()),view=new T.Frustum(),M=new T.Matrix4(),crop=new T.Matrix4(),eye=new T.PerspectiveCamera(),v=new T.Vector3(),look=new T.Vector3(),cutter=new T.Plane(),clip=new T.Vector4(),Q=new T.Vector4();let rt: null | T.WebGLRenderTarget=null,hide: T.Object3D[] | null=null,turn=0;
   // Draw the scene as seen from under the water. `calm` is false when frames run late: then every other one is reused.
   water.reflect=(R: T.WebGLRenderer,cam: T.PerspectiveCamera,w: number,h: number,on: boolean,calm: Flag | undefined)=>{
     if(!on){uniforms.on.value=0;if(rt){rt.dispose();rt=null}return}
@@ -74,7 +74,10 @@ void main(){
     cutter.setFromNormalAndCoplanarPoint(v.set(0,1,0),look.set(0,LEVEL-.02,0)).applyMatrix4(eye.matrixWorldInverse);clip.set(cutter.normal.x,cutter.normal.y,cutter.normal.z,cutter.constant);
     const e=eye.projectionMatrix.elements;Q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);clip.multiplyScalar(2/clip.dot(Q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     const was=hide.map(o=>o.visible);for(const o of hide)o.visible=false;
-    rt.scissorTest=true;rt.scissor.set(x0*w|0,y0*h|0,Math.ceil((x1-x0)*w),Math.ceil((y1-y0)*h));
+    // The camera is narrowed to that part, so whatever stands outside it is culled and never sent.
+    const X=x0*w|0,Y=y0*h|0,W=Math.min(w-X,Math.ceil((x1-x0)*w)),H=Math.min(h-Y,Math.ceil((y1-y0)*h)),kx=w/W,ky=h/H;
+    crop.set(kx,0,0,kx-1-2*X/W,0,ky,0,ky-1-2*Y/H,0,0,1,0,0,0,0,1);eye.userData.tall=cam.projectionMatrix.elements[5];eye.projectionMatrix.premultiply(crop);eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+    rt.scissorTest=true;rt.scissor.set(X,Y,W,H);rt.viewport.set(X,Y,W,H);
     R.setRenderTarget(rt);R.autoClear=true;R.render(scene,eye);hide.forEach((o,i)=>{o.visible=was[i]});
     uniforms.mirror.value=rt.texture;uniforms.on.value=1
   };
