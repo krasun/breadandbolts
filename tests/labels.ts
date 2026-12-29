@@ -69,8 +69,27 @@ try {
   await page.reload();await page.waitForFunction(()=>window.G);
   assert.deepEqual(await hints(),['bal',0,0]);
   await page.waitForSelector('#tut',{state:'hidden'});await page.waitForSelector('#walk',{state:'hidden'});
+  // After a second round past practice, rounds open with the first wave, its raiders already at the arches.
+  await page.evaluate(()=>{G.god(true);for(let i=0;i<60*50&&G.S.phase==='bal';i++)G.step(1/60)});
+  await page.reload();await page.waitForFunction(()=>window.G);
+  assert.deepEqual(await hints(),['war',0,0]);
+  const opening=()=>page.evaluate(()=>({clock:G.S.clock,wave:G.S.wave,msg:document.getElementById('msg')!.textContent,
+    from:G.husks.L.map(h=>[h.p.x,h.p.z]),apart:Math.min(...G.husks.L.flatMap((a,i)=>G.husks.L.slice(i+1).map(b=>a.p.distanceTo(b.p))))}));
+  let start=await opening();console.log(JSON.stringify(start));
+  assert.ok(start.clock<.1);assert.equal(start.wave,0);assert.match(start.msg!,/Dust on the road/);
+  assert.ok(start.from.filter(p=>p[1]>-215).length>=2&&start.from.every(p=>p[1]<-170));assert.ok(start.apart>.6);
+  if(process.env.SHOT){await page.waitForTimeout(400);await page.screenshot({path:process.env.SHOT+'-war.png'})}
+  assert.ok(await page.evaluate(()=>{for(let i=0;i<60*12;i++)G.step(1/60);return G.husks.L.some(h=>!h.gate&&h.st!=='dead')}));
+  // The later waves spread out over the full five minutes, and the last one leaves time before dawn.
+  const waves=await page.evaluate(()=>{const {S}=G,at: number[]=[];let last=0;
+    while(!S.over){S.st=100;for(const m of G.assault.engines)if(m.type==='ram')for(const h of m.crew)G.killHusk(h,G.V(),'body','p');G.step(1/30);if(S.wave!==last){last=S.wave;at.push(Math.round(S.clock))}}
+    return [...at,Math.round(S.clock)]});
+  assert.deepEqual(waves,[35,94,167,258,300]);
+  // Playing again in the same visit opens the same way.
+  await page.evaluate(()=>{G.S.mode='end'});assert.deepEqual(await hints(),['war',0,0]);
+  start=await opening();assert.ok(start.clock<.1);assert.equal(start.wave,0);
   assert.deepEqual(errors,[]);
-  console.log('Passed opening labels: place, keys, clicks, dimming, hiding together and staying away for returning players, and the prompt to build.');
+  console.log('Passed opening labels: place, keys, clicks, dimming, hiding together and staying away for returning players, the prompt to build, and rounds without practice.');
 } finally {
   await browser.close();
 }

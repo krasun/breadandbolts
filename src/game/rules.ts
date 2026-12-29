@@ -10,6 +10,11 @@ import {WAVES} from '../waves.ts';
 export const ROUND = 300;
 // Practice lasts until the first wave. Four scouts are already running in meanwhile.
 export const TRAINING = WAVES[0][0];
+// After this many rounds that lasted past practice, a player's rounds open with the first wave.
+export const TRAINED = 2;
+// When a wave starts. Without practice the first comes at once, and the rest spread out to fill the round.
+export const startOf = (wave: number, trained?: boolean) =>
+  trained ? ((WAVES[wave][0] - TRAINING) * ROUND) / (ROUND - TRAINING) : WAVES[wave][0];
 // A wave sets out this long before its start, so that everyone reaches the aqueduct on time.
 export const NOTICE = 55;
 // The prompt to build a tower comes this long into practice, and leaves with the second wave.

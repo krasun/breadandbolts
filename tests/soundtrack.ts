@@ -103,7 +103,8 @@ try {
   assert.ok(result.before[4]);
   assert.ok(result.after[0]&&Math.abs(+result.after[1]-300)<.01&&result.after[2]&&+result.after[3]>0);
   assert.match(result.title,/rolls on/);
-  assert.deepEqual(result.replay,[0,0,-1,0]);
+  // Two rounds went past practice by now, so this one opens with the first wave.
+  assert.deepEqual(result.replay,[0,0,0,0]);
   // The web build on a host that ignores range requests, with one failed download.
   const web=await browser.newPage({viewport:{width:960,height:540}});
   web.on('pageerror',e=>errors.push(e.message));

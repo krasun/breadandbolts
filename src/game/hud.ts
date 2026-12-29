@@ -10,8 +10,7 @@ import {pads} from './garrison.ts';
 import {fadeMessage} from './notices.ts';
 import {husks} from './people.ts';
 import {team} from './roster.ts';
-import {PROMPT, SPEED} from './rules.ts';
-import {WAVES} from '../waves.ts';
+import {PROMPT, SPEED, startOf} from './rules.ts';
 import {cam} from './stage.ts';
 import {$, S, reduced, remaining, set, touching} from './state.ts';
 
@@ -36,7 +35,7 @@ export function hud(dt: number) {
   if (S.view === 'archer' && S.speed > 0.05) S.walk = 0;
   set('walk', S.walk > 0 && S.view === 'archer' && !S.over, v => $('walk').classList.toggle('on', v));
   // Until a first tower stands: how to reach the tower view, then what to pick there.
-  const ask = S.raise && !S.over && !S.dead && S.clock >= PROMPT && S.clock < WAVES[1][0] && !(S.sel && !S.sel.tw);
+  const ask = S.raise && !S.over && !S.dead && (S.trained || S.clock >= PROMPT) && S.clock < startOf(1, S.trained) && !(S.sel && !S.sel.tw);
   set('raise', ask ? S.view + touching : '', v => {
     const e = $('raise');
     if (v)

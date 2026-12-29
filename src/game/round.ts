@@ -22,10 +22,10 @@ import {husks} from './people.ts';
 import {letSleep, stayAwake} from './phone.ts';
 import {ledge} from './player.ts';
 import {expectPointer, lock, releasePointer} from './pointer.ts';
-import {clearRaiders, onField, spawn} from './raiders.ts';
+import {advance, clearRaiders, onField, spawn} from './raiders.ts';
 import {finished, started} from './report.ts';
 import {team} from './roster.ts';
-import {GARRISON, ENGINES, FREE, NOTICE, RELIEF, ROUND, TRAINING} from './rules.ts';
+import {GARRISON, ENGINES, FREE, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {playTrack, track} from './soundtrack.ts';
 import {clearEffects, fx} from './stage.ts';
@@ -138,11 +138,25 @@ function approach() {
     });
   }
 }
-// Set once a player has been through a whole practice. Later rounds leave out the opening key hints.
+// How many rounds this player has kept going past practice. After the first, the opening key hints
+// stay away. From TRAINED on, rounds open with the first wave.
 const PLAYED = 'bread-and-bolts-played';
+const played = () => Number(recall(PLAYED)) || 0;
+// Skip practice: the first wave starts with the round, and whoever set out before then is on his way.
+function invade() {
+  S.phase = 'war';
+  sendDue();
+  const due = S.q.filter(q => q.at < S.clock);
+  S.q = S.q.filter(q => q.at >= S.clock);
+  for (const q of due) {
+    const h = spawn(q.type, q.side, false, q.from, q.wave);
+    if (h) advance(h, (S.clock - q.at) * h.sp);
+  }
+  wave(0);
+}
 function finishPractice() {
   if (S.phase !== 'bal') return;
-  keep(PLAYED, '1');
+  keep(PLAYED, String(played() + 1));
   S.phase = 'war';
   S.rest = 0;
   S.tut = S.walk = 0;
@@ -152,7 +166,7 @@ export function send(i: number) {
   const queue = (type: WaveType, delay: number, side: number, group?: Queued['group']) => {
     const from = origin(side),
       way = type === 'wall' ? arrival(type, wallLane(i)) : ENGINES.includes(type) ? arrival(type, side) : null;
-    S.q.push({at: WAVES[i][0] + delay - (way ? way.lead : lead(from)), wave: i, type, side, from, group});
+    S.q.push({at: startOf(i, S.trained) + delay - (way ? way.lead : lead(from)), wave: i, type, side, from, group});
   };
   for (const [n, type, delay, side = 0] of groups(i, team.humans)) {
     // One shared shift keeps a group together.
@@ -166,6 +180,10 @@ export function send(i: number) {
     if (i === 2) queue('onager', 2, 0);
     for (const [n, type, delay, side] of GARRISON.party) for (let k = 0; k < n; k++) queue(type, delay + k * 0.8, side!);
   }
+}
+// Waves set out ahead of their start.
+function sendDue() {
+  while (S.sent < WAVES.length && S.clock >= startOf(S.sent, S.trained) - NOTICE) send(S.sent++);
 }
 export function wave(i: number) {
   const [, title, , note] = WAVES[i];
@@ -192,7 +210,7 @@ export function flow(dt: number, elapsed: number) {
     return end(false, 'The wagons burned, so keep raiders and fire away from them.');
   }
   if (S.clock >= ROUND) return end(true, 'Dawn breaks, and the caravan rolls on down the salt road.');
-  while (S.sent < WAVES.length && S.clock >= WAVES[S.sent][0] - NOTICE) send(S.sent++);
+  sendDue();
   S.q = S.q.filter(q => {
     const g = q.group;
     let at = q.at;
@@ -224,7 +242,7 @@ export function flow(dt: number, elapsed: number) {
     if (S.rest) return;
     finishPractice();
   }
-  while (S.clock >= WAVES[S.wave + 1]?.[0]) wave(S.wave + 1);
+  while (S.wave + 1 < WAVES.length && S.clock >= startOf(S.wave + 1, S.trained)) wave(S.wave + 1);
 }
 export function end(win: boolean, txt: string) {
   if (S.over) return;
@@ -268,15 +286,19 @@ export function begin(first?: boolean) {
   if (S.mode == 'menu' || S.over || S.mode == 'end') {
     const replay = S.mode !== 'menu';
     if (replay) reset();
+    S.trained = played() >= TRAINED;
+    if (S.trained) invade();
+    else {
+      approach();
+      say('Protect the caravan', 6);
+    }
     started(replay);
     track.currentTime = 0;
-    approach();
-    if (!recall(PLAYED)) {
+    if (!played()) {
       S.tut = 7;
       S.walk = 1;
     }
     S.raise = !recall(BUILT);
-    say('Protect the caravan', 6);
   }
   const resumed = S.mode === 'pause';
   S.mode = 'play';

@@ -490,6 +490,7 @@ export interface GameState extends Feel {
   sent: number;
   form: number;
   rally: number;
+  trained?: boolean; // This round has no practice.
   over: number;
   ownGoal?: boolean;
   bal: Ware[];

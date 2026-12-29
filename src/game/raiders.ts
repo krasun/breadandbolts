@@ -67,6 +67,27 @@ export function spawn(type: WaveType, side = 0, near = false, from = origin(side
   }
   return h;
 }
+// Put a newcomer this many metres further along his way in, but still short of his arch.
+export function advance(h: Husk, metres: number) {
+  for (;;) {
+    const to = h.tgt!,
+      x = to.x - h.p.x,
+      z = to.z - h.p.z,
+      d = Math.hypot(x, z);
+    h.yaw = Math.atan2(x, z);
+    if (h.route.length && metres >= d) {
+      metres -= d;
+      h.p.set(to.x, 0, to.z);
+      h.tgt = h.route.shift()!;
+      continue;
+    }
+    const k = Math.min(metres, Math.max(0, d - 1.5)) / (d || 1);
+    h.p.x += x * k;
+    h.p.z += z * k;
+    h.p.y = height(h.p.x, h.p.z);
+    return;
+  }
+}
 // Decide where to go next: his task, then cover to cover, and finally the wagons.
 export function plan(h: Husk, reroute = false) {
   h.st = 'run';
