@@ -20,6 +20,14 @@ node trailer/clip.ts             # og.mp4, og.jpg and og.gif in trailer/out/, ab
 
 `og.mp4` is four seconds of shooting from the ledge with the whole interface: three bolts, three oil jars. `og.jpg` is its exact first frame, so a page can show the picture and play the video on hover without a jump. The end leads back into the start, so it can loop. `og.gif` is the same loop, smaller and silent. The shot is `clip` in `page/shots.ts` and is not part of the film. To publish, copy all three files to `src/share/` together, then push to `main`.
 
+## The changelog video
+
+```sh
+node trailer/posts.ts            # posts.mp4, posts-web.mp4 and posts.jpg in trailer/out/, about two minutes
+```
+
+Eleven seconds in one take: three bolts from the ledge, a click on Mine in tower view, and three bolts from the mine. The shot is `posts` in `page/shots.ts` and is not part of the film. The lighter `posts-web.mp4` and its picture are kept in [changelog](../changelog/README.md).
+
 ## The opening
 
 The film opens with 23 seconds, 85 steps of the music, on the first view of the game. The menu's map (`src/way-home.svg`, read as it is) lies over it without the menu. An old legionary says slowly:

@@ -20,7 +20,7 @@ const cine=(pos: T.Vector3,tar: T.Vector3,fov=36)=>{gun.visible=false;cam.positi
 const run=(type: RaiderType,x: number,z: number,sp: number,id: number,o: Partial<Husk>={})=>husks.spawn(type,at(x,0,z),{sp,v:sp,tgt:at(x,0,-60),id,yaw:0,gate:false,stage:1,...o});
 let keep=false,clock=0,quiet=false,caravan=100;document.querySelector('#hud').classList.add('on');
 const war=(c=92)=>{S.phase='war';S.wave=[75,125,187,264].filter(t=>t<=c).length;S.rest=0;clock=c};
-const step=(n: number,ts=1)=>{for(let i=0;i<n;i++){S.stop=0;S.tut=0;if(quiet)for(const w of G.towers)hold(w,2);S.clock=clock||=1;clock+=clock>1?ts/60:0;S.nextBuild=0;S.sent=9;S.q=[];S.reinforce=999;if(!keep){S.lastCam=9999;S.ac=null}S.st=caravan;S.hp=100;S.slow=0;G.step(ts/60)}};
+const step=(n: number,ts=1)=>{for(let i=0;i<n;i++){S.stop=0;S.tut=0;if(quiet)for(const w of G.towers)if(!w.low)hold(w,2);S.clock=clock||=1;clock+=clock>1?ts/60:0;S.nextBuild=0;S.sent=9;S.q=[];S.reinforce=999;if(!keep){S.lastCam=9999;S.ac=null}S.st=caravan;S.hp=100;S.slow=0;G.step(ts/60)}};
 const chest=(h: Husk)=>h.pts[2].clone().lerp(h.pts[3],.5).setY(h.pts[2].y-.16);
 const shoot=(h: Husk,v: number,who: Side,o: T.Vector3,x?: boolean)=>{const q=chest(h),dt=q.distanceTo(o)/v;q.x+=Math.sin(h.yaw)*dt*h.v;q.z+=Math.cos(h.yaw)*dt*h.v;return G.loose(o.clone(),G.lob(o,q,v),v,{o:o.clone(),x,who})};
 const eyeOf=()=>S.p.clone().add(V(0,1.66,0));
@@ -30,7 +30,7 @@ const potAt=(b: Ware,dt: number)=>{const t=S.t+dt,a=b.amp*Math.sin(t*b.w+b.ph),c
 const TY: RaiderType[]=['husk','husk','shield','husk','husk','glint','husk'];
 const army=(x0: number,z0: number,n: number,sp=3.3,o={})=>{const a=[];for(let i=0;i<n;i++)a.push(run(TY[i%7],x0+(i%7-3)*2.7+(i*37%10)*.09,z0-(i%3)*1.7-5.5*Math.floor(i/7),sp+(i%4)*.12,20+i,o));return a};
 const tower=(i: number,old: boolean,men=2)=>{if(G.pads[i].tw)return G.pads[i].tw;G.build(G.pads[i],old);G.select(null);const w=G.pads[i].tw;return w};
-const ready=(w: Tower)=>{w.grow=1;w.m.scale.y=1;for(const h of w.men)h.way=null;w.men.forEach((h,i: number)=>h.p.set(w.x+[-.75,.75,0,.4][i],w.y+5.65,w.z-.85+(i>1?.9:0)));return w};
+const ready=(w: Tower)=>{w.grow=1;w.m.scale.y=1;for(const h of w.men)h.way=null;w.men.forEach((h,i: number)=>h.p.set(w.x+[-.75,.75,0,.4][i],w.y+(w.deck??5.6)+.05,w.z-.85+(i>1?.9:0)));return w};
 const hold=(w: Tower,t: number)=>{for(const h of w.men)h.fire=Math.max(h.fire,t)};
 const dep=(type: EngineType,x: number,z: number,wait=99)=>{assault.deploy(type,0,true);const m=assault.engines.at(-1);m!.p.copy(at(x,0,z));m!.wait=wait;m!.crew.forEach(h=>{h.p.x=x+h.dx;h.p.z=z+h.dz});return m};
 const face=(h: Husk,dist: number,side: number,up: number,fov: number)=>{const p=h.p.clone().add(V(0,1.60*h.scale,.1));cine(p.clone().add(V(Math.sin(h.yaw+side)*dist,up,Math.cos(h.yaw+side)*dist)),p,fov)};
@@ -117,6 +117,26 @@ D.clip={b:[0,329/60/BEAT],pov:1,hud:1,setup(){quiet=true;war(128);document.head.
    const hit=husks.hit.bind(husks);husks.hit=(...a)=>{const q=hit(...a);if(q&&this.v.includes(q.h!))q.part='cell';return q};this.at(1)},
   at(k: number,n=0){const h=this.v[n],q=h.cellP?h.cellP.clone():chest(h),dt=q.distanceTo(eyeOf())/112;q.z+=h.v*dt*Math.cos(h.yaw);q.x+=h.v*dt*Math.sin(h.yaw);look(q,k)},
   tick(t,i: number){S.want=true;[12,135,253].forEach((f,n,a)=>{if(i<=f&&i>(n?a[n-1]+58:-1))this.at(i>f-8?.5:.09,n);if(i===f){S.foc=1;S.rel=0;G.press()}if(i===f+60)CHECK('clip'+(n+1))})},cam(){}};
+// ---- not in the film: the changelog's video of the two posts, see posts.ts. From the ledge to the mine in one go ----
+D.posts={b:[0,642/60/BEAT],pov:1,hud:1,setup(){quiet=true;war(131);document.head.append(Object.assign(document.createElement('style'),{textContent:'#modes,#help,#speaker{display:none!important}'}));
+   for(const i of[2,4])ready(tower(i,false,2)!);
+   for(const i of[3,6]){G.build(G.pads[i],false,true);G.select(null);ready(G.pads[i].tw!)}
+   this.v=[[-1,-83],[4.5,-89],[.5,-97],[-13,-101],[-9,-106],[-13.5,-116]].map(([x,z],i)=>run('lob',x,z,3,31+i));
+   for(const [k,h] of this.v.entries())for(const [i,[dx,dz]] of[[-1.7,-.6],[1.6,-1],[.4,-2.2],[-2.8,-2.6],[3,-2.4]].entries())run('husk',h.p.x+dx,h.p.z+dz,3,41+k*5+i);
+   army(6,-106,28,3.1);army(-9,-132,21,3.1);dep('ram',4.5,-128);dep('onager',-24,-150);S.view='archer';S.want=true;S.foc=1;step(40);S.shots=S.hits=S.kills=21;S.chain=2;S.ttl=6;
+   const hit=husks.hit.bind(husks);husks.hit=(...a)=>{const q=hit(...a);if(q&&this.v.includes(q.h!))q.part='cell';return q};this.at(1);
+   this.c=document.body.appendChild(Object.assign(document.createElement('div'),{id:'cur',innerHTML:'<svg viewBox="0 0 16 22"><path d="M1 1v16l4-3.6 2.7 6 2.6-1.2-2.6-5.8H13z" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>'}));this.c.style.display='none'},
+  at(k: number,n=0){D.clip.at!.call(this,k,n)},
+  tick(t,i: number){const fire=[12,122,232,372,482,592],tab=274,click=340;
+   fire.forEach((f,n,a)=>{if(i<=f&&i>(n===3?click:n?a[n-1]+50:-1))this.at(i>f-8?.5:.09,n);if(i===f){S.rel=0;if(n<3)S.foc=1;G.press()}if(i===f+(n<3?60:44))CHECK('posts'+(n+1))});
+   S.want=i<tab||i>425;
+   // The archers beside the mine shoot at raiders the player leaves alone.
+   for(const w of G.towers)if(w.low)w.focus=husks.L.filter(h=>h.st!=='dead'&&!this.v.includes(h)&&Math.hypot(h.p.x-w.x,h.p.z-w.z)<39).sort((a,b)=>a.p.distanceTo(w.m.position)-b.p.distanceTo(w.m.position))[0]??null;
+   // An onager stone brings a tower down between two shots.
+   if(i===176){const w=G.pads[2].tw!;G.burst(V(w.x,w.y+4.6,w.z-1),'g');fx.fire(V(w.x,w.y+3,w.z),1.6,7);G.hurtTower(w,999)}
+   if(i===tab){G.view('cmd');S.foc=0;this.c.style.display=''}
+   if(i>=tab&&i<=click){const b=document.querySelector('#mine')!.getBoundingClientRect(),u=ease((i-tab-8)/(click-tab-16)),x=lerp(innerWidth*.5,b.x+b.width/2,u),y=lerp(innerHeight*.55,b.y+b.height/2,u);
+     this.c.style.transform=`translate(${x}px,${y}px) scale(${i>click-8?.8:1})`;if(i===click){this.c.style.display='none';G.cmdClick(x,y);if(!S.dock)throw Error('the click missed the mine');S.foc=0;this.at(1,3);S.yaw+=.12;console.log('check posts Mine')}}},cam(){}};
 const late: [number,()=>void][]=[];let now=0;window.setTimeout=((f: ()=>void,ms=0)=>{late.push([now+ms,f]);return late.length}) as typeof window.setTimeout;
 const animate=()=>{now+=1000/60;for(let i=late.length;i--;)if(late[i][0]<=now)late.splice(i,1)[0][1]();
  for(const a of document.getAnimations() as (Animation&{film?: number})[]){if(a.film===undefined){a.film=0;a.pause()}else a.film!+=1000/60;const end=a.effect?.getComputedTiming().endTime??0;if(a.film!>=+end)a.finish();else a.currentTime=a.film!}};
