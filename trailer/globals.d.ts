@@ -44,6 +44,7 @@ interface Scene {
 }
 interface Window {
   BEAT: number;
+  MORE: number;
   VT: number;
   EV: Heard[];
   D: Record<string, Scene>;

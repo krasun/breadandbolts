@@ -247,7 +247,7 @@ Browsers keep hashed assets for a year, check the page itself on every visit, an
 
 ### Trailer and previews
 
-The trailer opens on the first view of the game under the menu's map of the road home, told by an old legionary with captions, followed by a 30-second film with a fixed, approved scenario. [trailer/README.md](trailer/README.md) describes it, and `node trailer/make.ts` films it again with the current game.
+The trailer opens on the first view of the game under the menu's map of the road home, told by an old legionary with captions, followed by a 33-second film with a fixed, approved scenario. It ends on the last seconds of a round: raiders swarm the wagons, the clock runs out, and the caravan is safe. [trailer/README.md](trailer/README.md) describes it, and `node trailer/make.ts` films it again with the current game.
 
 Link previews use [og.jpg](src/share/og.jpg), a shot from the ledge as an oil jar bursts among the raiders, and [og.mp4](src/share/og.mp4), a four-second loop that starts on exactly that picture. [og.gif](src/share/og.gif) is the same loop, smaller and silent, for places that take no video, such as the top of this page. All three have plain addresses for other sites: [og.jpg](https://breadandbolts.dmytrokrasun.com/og.jpg), [og.mp4](https://breadandbolts.dmytrokrasun.com/og.mp4) and [og.gif](https://breadandbolts.dmytrokrasun.com/og.gif). `node trailer/clip.ts` films them again with the current game.
 

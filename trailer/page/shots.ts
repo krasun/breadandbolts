@@ -7,6 +7,7 @@ type Film=Window['G']&{say:(text: string,seconds?: number,number?: string,note?:
 interface Take{c:number;chain:number;pad:number;shots:number;f:number;f2?:number;d?:number;x?:number;ax?:number;type?:RaiderType;part?:string;id?:number;hp?:number;foc?:number;hold?:number;off?:number;msg?:[string,number,string];near?:[number,number,RaiderType?][]}
 window.CHECK=(n: string)=>console.log('check '+n+' '+(G.S.reward>0?document.querySelector('#reward').ariaLabel:'nothing'));
 window.FILM=()=>{
+const MORE=window.MORE; // Steps the last seconds add before the closing title.
 const {S,cam,V,T,height,husks,gun,STATION,assault,fx}=G,F=(G as Film).F??G.post.fin.uniforms,BEAT=window.BEAT,Q=.26772/BEAT;
 const at=(x: number,y: number,z: number)=>V(x,height(x,z)+y,z),lerp=(a: number,b: number,k: number)=>a+(b-a)*k,cl=(x: number)=>Math.min(1,Math.max(x,0)),ease=(t: number)=>cl(t)**2*(3-2*cl(t));
 const mid=(a: Vec3,b: Vec3,u: number)=>a.clone().lerp(b,u);
@@ -17,9 +18,9 @@ const bar=(v: number)=>bars.forEach(b=>b.style.height=(v*10.5)+'vh');
 husks.L=[];S.sent=9;S.q=[];window.EV=[];window.VT=-1;
 const cine=(pos: T.Vector3,tar: T.Vector3,fov=36)=>{gun.visible=false;cam.position.copy(pos);cam.lookAt(tar);cam.fov=fov};
 const run=(type: RaiderType,x: number,z: number,sp: number,id: number,o: Partial<Husk>={})=>husks.spawn(type,at(x,0,z),{sp,v:sp,tgt:at(x,0,-60),id,yaw:0,gate:false,stage:1,...o});
-let keep=false,clock=0,quiet=false;document.querySelector('#hud').classList.add('on');
+let keep=false,clock=0,quiet=false,caravan=100;document.querySelector('#hud').classList.add('on');
 const war=(c=92)=>{S.phase='war';S.wave=[75,125,187,264].filter(t=>t<=c).length;S.rest=0;clock=c};
-const step=(n: number,ts=1)=>{for(let i=0;i<n;i++){S.stop=0;S.tut=0;if(quiet)for(const w of G.towers)hold(w,2);S.clock=clock||=1;clock+=clock>1?ts/60:0;S.nextBuild=0;S.sent=9;S.q=[];S.reinforce=999;if(!keep){S.lastCam=9999;S.ac=null}S.st=100;S.hp=100;S.slow=0;G.step(ts/60)}};
+const step=(n: number,ts=1)=>{for(let i=0;i<n;i++){S.stop=0;S.tut=0;if(quiet)for(const w of G.towers)hold(w,2);S.clock=clock||=1;clock+=clock>1?ts/60:0;S.nextBuild=0;S.sent=9;S.q=[];S.reinforce=999;if(!keep){S.lastCam=9999;S.ac=null}S.st=caravan;S.hp=100;S.slow=0;G.step(ts/60)}};
 const chest=(h: Husk)=>h.pts[2].clone().lerp(h.pts[3],.5).setY(h.pts[2].y-.16);
 const shoot=(h: Husk,v: number,who: Side,o: T.Vector3,x?: boolean)=>{const q=chest(h),dt=q.distanceTo(o)/v;q.x+=Math.sin(h.yaw)*dt*h.v;q.z+=Math.cos(h.yaw)*dt*h.v;return G.loose(o.clone(),G.lob(o,q,v),v,{o:o.clone(),x,who})};
 const eyeOf=()=>S.p.clone().add(V(0,1.66,0));
@@ -77,9 +78,10 @@ const extra=(n: number)=>{for(let i=0;i<n;i++){const x=STATION.x-9+i*3.1,z=STATI
 const melee=(prs: [Husk,number,RaiderType?,number?][],pre: number,hp=4)=>{const r=prs.map(([a,id,type,dx=.2],i: number)=>{const h=run(type||'husk',a.p.x+dx,a.p.z-2.5,3,id);h.sap=1;h.foe=a;h.blade=1;h.cd=.05+(i*.37%.5);h.swg=-1;h.hp=hp;a.foe=h;a.cd=.2+(i*.53%.5);a.hp=9;return h});step(pre);return r};
 D.brawl={b:[95*Q,97.5*Q],setup(){step(10);extra(7);const A=G.allies;this.r=melee(A.map((a,i)=>[a,21+i]),62);army(4,-88,14,3.5);step(12);this.r.forEach((h,i: number)=>{if(i%3===0)h.hp=.3})},ts:()=>1,
  cam(u: number){cine(at(lerp(-11.5,-9.8,u),2.5,-82),at(3.5,.6,-73),36)}};
+// Only in the approved film. The current one has the last seconds below in its place.
 D.breach={b:[101.5*Q,104*Q],setup(){const m=this.m=dep('ram',4.4,-71.6,0)!;army(4,-80,10,2.5);step(24)},tick(t,i: number){if(i===2){const s=STATION;[[0,-6.2,1.3,0],[2,-1.8,1.4,8],[-4.6,1.8,1.4,16],[5.2,3.6,1.4,24]].forEach(([x,z,y,f])=>this.l=[...(this.l||[]),[i+f,V(s.x+x,s.y+y,s.z+z)]])}for(const [f,p] of this.l||[])if(f===i){G.burst(p,'e');fx.fire(p.clone().setY(height(p.x,p.z)),1.6,9)}},
  cam(u: number,t: number){const k=.5+.5*Math.exp(-t*2);cine(at(lerp(-9.5,-10.2,u),3.0,-78).add(V(.10*k*Math.sin(t*58),.13*k*Math.sin(t*73),0)),at(3.5,1.9,-64),54)}};
-D.end={b:[104*Q,113*Q],setup(){for(const i of[5,2,6,3,4])ready(tower(i,false,2)!);army(2,-124,35,3.1);dep('onager',-6,-150);for(const [x,z] of[[-2,-108],[9,-116],[-18,-104]])fx.fire(at(x,0,z),1.8,30);step(70)},cam(u: number,t){F.blur.value=0;cine(V(lerp(-6,-3,u),lerp(23,25.5,u),-40),V(5,9,-96),46)}};
+D.end={b:[(104+MORE)*Q,(113+MORE)*Q],setup(){for(const i of[5,2,6,3,4])ready(tower(i,false,2)!);army(2,-124,35,3.1);dep('onager',-6,-150);for(const [x,z] of[[-2,-108],[9,-116],[-18,-104]])fx.fire(at(x,0,z),1.8,30);step(70)},cam(u: number,t){F.blur.value=0;cine(V(lerp(-6,-3,u),lerp(23,25.5,u),-40),V(5,9,-96),46)}};
 // ---- first person: one real shot each, from a tower ----
 const fp=(name: string,b: number[],o: Take)=>D[name]={b,pov:1,hud:1,setup(){quiet=true;war(o.c);const w=ready(tower(o.pad,false,2)!);const [x,z]=[w.x+(o.x||0),w.z-(o.d||26)];this.h=run(o.type||'husk',x,z-4.5,3.2,o.id||31);if(o.hp)this.h.hp=o.hp;
    for(const [i,[dx,dz,ty]] of (o.near||[]).entries())run(ty||'husk',x+dx,z-4.5+dz,3.2,41+i);army(x+(o.ax||0),z-14,21,3.3);S.view='archer';step(38);G.enter(w);S.want=true;S.foc=o.foc??.6;step(6);S.shots=o.shots;S.hits=o.shots;S.kills=o.shots;S.chain=o.chain;S.ttl=o.chain?6:0;if(o.part==='cell'||o.type==='shield'){const hit=husks.hit.bind(husks);husks.hit=(...a)=>{const q=hit(...a);if(q&&q.h===this.h){if(o.part==='cell')q.part='cell';else if(!q.h!.broken)q.part='shield'}return q}}this.at();S.yaw+=o.off||.05;S.pitch+=.015},
@@ -89,6 +91,23 @@ fp('fphead',[48*Q,54*Q],{c:101,chain:1,pad:3,d:24,part:'head',f:15,id:26,shots:7
 fp('fpjar',[77*Q,83*Q],{c:128,chain:3,msg:['Oil and flame',1.0,'III.'],pad:1,d:22,type:'lob',part:'cell',f:2,id:33,shots:19,near:[[-1.7,-.6],[1.6,-1],[.4,-2.2],[-3,-3]],off:.004});
 fp('fpshield',[86*Q,95*Q],{c:134,chain:4,pad:2,d:21,type:'shield',f:4,f2:114,hold:999,shots:24,near:[[-2.2,-1,'shield'],[2.3,-1.4,'shield']],off:-.06});
 fp('fpvask',[97.5*Q,101.5*Q],{c:270,chain:6,msg:['Tacfarinas',.8,'V.'],pad:4,d:23,type:'chief',hp:.5,f:14,shots:41,near:[[-2.6,-2],[2.8,-2.4]],ax:-3});
+// ---- the last seconds: the wagons are overrun, the clock runs out, and the game itself says the caravan is safe ----
+// A second here is 3.5 steps, 6% short of a real one, so every change of the clock falls on the music.
+D.last={b:[101.5*Q,(104+MORE)*Q],pov:1,hud:1,setup(){quiet=true;war(290);caravan=26;for(const i of[2,4])ready(tower(i,false,2)!);
+   const raid=(x: number,z: number,id: number,sp=3.6)=>{const a=Math.atan2(z-STATION.z,x-STATION.x);return run(TY[id%7]==='shield'?'husk':TY[id%7],x,z,sp,id,{sap:1,stage:9,tgt:at(STATION.x+Math.cos(a)*6.5,0,STATION.z+Math.sin(a)*6.5)})};
+   for(let i=0;i<20;i++)raid(-12+i*1.7,-70.5-(i*5%4)*1.2,60+i);
+   for(let i=0;i<40;i++)raid(-17+(i%10)*4.3+(i*7%5)*.5,-78-Math.floor(i/10)*4.5-(i*3%4),80+i,4.3);
+   S.view='archer';S.want=true;S.foc=1;step(64);
+   // Some have got past the guards already. The last bolt is for the first of them.
+   this.h=run('husk',-9.5,-61.5,3.4,31,{sap:1,stage:9,tgt:at(-1,0,-57.5),yaw:1.1});this.h.hp=.5;raid(-15,-63,33);raid(-13.4,-60.6,34);raid(-17.5,-60,36);raid(17,-60,38);raid(19.5,-62.5,40);
+   step(26);S.shots=S.hits=S.kills=46;S.chain=6;S.ttl=6;aimAt(this.h);S.yaw-=.05;S.pitch+=.012;document.querySelector('#tm').style.transformOrigin='top'},
+  tick(t,i: number){const f=50,left=3+(1.5*.26772-t)/(3.5*.26772);clock=300-Math.max(0,left);caravan=Math.max(6,26-t*6);
+   // The clock jumps at each second.
+   document.querySelector('#tm').style.scale=String(1.45+.4*Math.exp(-(left>3?1:left>0?Math.ceil(left)-left:-left)*6));
+   if(S.over)return;S.want=true;if(i<=f)aimAt(this.h,i>f-8?.5:.12);else if(i<f+44&&this.h.st!=='dead')look(chest(this.h),.12);if(i===f){S.foc=1;S.rel=0;G.press()}if(i===f+45)CHECK('last');
+   // Then from one raider to the next, with no time left for another bolt.
+   if(i>f+48){const x=i<f+92?9:-3,far=(h: Husk)=>Math.abs(h.p.x-x)+(h.p.z<-74?99:0),n=husks.L.filter(h=>h.st!=='dead').sort((a,b)=>far(a)-far(b))[0];if(n)aimAt(n,.07)}},
+  cam(){},post(u,t){if(S.over&&!this.hit){this.hit=1;console.log('check safe '+document.querySelector('#msg h2')!.textContent+' '+document.querySelector('#tm').textContent)}}};
 // ---- not in the film: the link preview, from the ledge. Three oil jars; clip.ts keeps frames 88 to 328 ----
 // It starts and ends 76 frames after a shot, with the fireball up, so the last frame leads back into the first.
 D.clip={b:[0,329/60/BEAT],pov:1,hud:1,setup(){quiet=true;war(128);document.head.append(Object.assign(document.createElement('style'),{textContent:'#modes,#help,#speaker{display:none!important}'}));for(const i of[2,4])ready(tower(i,false,2)!);

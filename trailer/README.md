@@ -1,6 +1,6 @@
 # The trailer
 
-This is the approved 30-second scenario. Keep its shots, order, timing, eagle and music when making the trailer again. Change only what is asked for.
+This is the approved scenario: 30 seconds, and since 29 December 2026 the last seconds of a round before the title, 33.5 in all. Keep its shots, order, timing, eagle and music when making the trailer again. Change only what is asked for.
 
 ```sh
 node trailer/make.ts --draft     # small pictures of every shot, about a minute
@@ -26,9 +26,9 @@ The film opens with 23 seconds, 85 steps of the music, on the first view of the 
 
 > After all these years of war… we are finally going home. There's a caravan ahead. Food… at last. But raiders are coming. A few more battles… and we'll see our families again.
 
-A line marches in from the eastern border and becomes the red point where he stands. The dashed road home is drawn, and after "There's a caravan ahead" the map slowly fades away while he keeps talking over the game. Captions sit a little above the bottom, and each letter turns gold as it is spoken. Then the 30-second scenario below runs unchanged. `--approved` leaves the opening out.
+A line marches in from the eastern border and becomes the red point where he stands. The dashed road home is drawn, and after "There's a caravan ahead" the map slowly fades away while he keeps talking over the game. Captions sit a little above the bottom, and each letter turns gold as it is spoken. Then the scenario below runs unchanged. `--approved` leaves the opening out.
 
-`page/shots.ts` films the view (`map`), `page/map.ts` moves the map and the captions, and `map.ts` puts them together. `sound/story.json` holds the start and end of every spoken word, which drive the pictures and captions. `sound/story.f32` is the voice: Codex's Sound tool, voice `voice_vc_e73ffe29789c_fc31b6b44b834637a25a355e3dfd4259`, the same as the shouts, asked to sound old, deep, hoarse and slow, then slowed to 94%, raised a semitone, and made gentler: less rasp, softer attacks and a warmer tone. A rougher version with added grit was rejected as too brutal.
+`page/shots.ts` films the view (`map`), `page/map.ts` moves the map and the captions, and `map.ts` puts them together. `sound/story.json` holds the start and end of every spoken word, which drive the pictures and captions. `sound/story.f32` is the voice: Codex's Sound tool, voice `voice_vc_e73ffe29789c_fc31b6b44b834637a25a355e3dfd4259`, the same as the shouts, asked to sound like a gentle old soldier telling his grandchildren a story, then slowed to 94% and warmed a little. Rougher, growling versions were rejected as too brutal. This recording is approved: keep `story.f32` and `story.json` as they are.
 
 ## Scenario
 
@@ -51,8 +51,15 @@ One step is 0.26772 seconds, the pulse of the music. Cuts sit on steps.
 | 86–95 | `fpshield` | A shield breaks, a full reload, and the next bolt kills. |
 | 95–97.5 | `brawl` | One short sword fight at the wagons. |
 | 97.5–101.5 | `fpvask` | The enemy chief falls, banner "V. Tacfarinas". Streak of 7. |
-| 101.5–104 | `breach` | The caravan explodes. |
-| 104–112 | `end` | The battlefield and the game's name, on the last hits of the music. |
+| 101.5–117 | `last` | The last seconds, from the ledge with the whole interface. The clock runs from 0:04 to 0:00, raiders swarm the wagons and the caravan's ring is red. The last bolt kills one, more keep coming, and there is no time for another. At 0:00 the view opens up and the game's own banner says "The caravan is safe". |
+| 117–125 | `end` | The battlefield and the game's name, on the last hits of the music. |
+
+### The last seconds
+
+They show the rush of being overwhelmed and just scraping through, only with the picture and the music: no voice and no quote. The shot replaced `breach`, where the caravan exploded, since it cannot blow up and then be safe. `--approved` still films `breach` and its 30 seconds.
+
+- The clock, the end of the round and the banner are the game's own. `make.ts` checks the banner and the 0:00. A second here lasts 3.5 steps, 6% less than a real one, so the clock changes on the pulse at steps 103, 106.5, 110 and 113.5. The clock is drawn larger in this shot and jumps at each change.
+- The shot is 13 steps longer than `breach`. `mix.py` plays steps 88.5–101.5 of the music again, where the drums fall the same way, so the pulse never breaks. A heartbeat of drums from `effects.ts` quickens to the end. The music holds its breath for half a step, then lands on 0:00.
 
 ## Rules that made it work
 

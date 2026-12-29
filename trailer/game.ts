@@ -1,5 +1,5 @@
 // Builds a private copy of the current game with a sound log and a few internals exposed.
-// The game itself is not touched.
+// The game itself is not touched. Its page shapes the world without the workers, so FILM reaches all of it.
 import type {PluginBuild} from 'esbuild';import {build} from 'esbuild';import fs from 'node:fs';
 const root=new URL('../',import.meta.url).pathname,[out]=process.argv.slice(2);
 // Film quality. No machine has to keep up with a film, so everything the game saves on is turned up:
@@ -18,7 +18,7 @@ const FILM: Record<string,[string,string][]>={
   ['texelFetch(ao,min(ivec2(gl_FragCoord.xy)/2,textureSize(ao,0)-1),0)','texelFetch(ao,min(ivec2(v*vec2(textureSize(ao,0))),textureSize(ao,0)-1),0)']]};
 const finest={name:'finest',setup(b: PluginBuild){b.onLoad({filter:/src\/(core|world|water|flock|game\/(graphics|stage|loading))\.ts$/},a=>{let code=fs.readFileSync(a.path,'utf8');
  for(const [x,y] of FILM[a.path.slice(root.length)]){if(!code.includes(x))throw Error('The game changed. Update FILM in game.ts: '+x);code=code.replace(x,()=>y)}return{contents:code,resolveDir:a.path.slice(0,a.path.lastIndexOf('/')),loader:'ts'}})}};
-const r=await build({absWorkingDir:root,entryPoints:['src/main.ts'],bundle:true,loader:{'.m4a':'dataurl','.svg':'text'},format:'iife',write:false,target:'es2022',tsconfigRaw:{},plugins:[finest,{name:'film',setup(b: PluginBuild){
+const r=await build({absWorkingDir:root,entryPoints:['src/start.ts'],bundle:true,loader:{'.m4a':'dataurl','.svg':'text'},format:'iife',write:false,target:'es2022',tsconfigRaw:{},define:{SHAPER:'false'},plugins:[finest,{name:'film',setup(b: PluginBuild){
  // Sounds are only written down here, with their time. effects.ts plays them later.
  b.onLoad({filter:/src\/audio\.ts$/},a=>{const names=[...fs.readFileSync(a.path,'utf8').matchAll(/^export (?:const|let|function) (\w+)/gm)].map(m=>m[1]).filter(n=>n!=='play');
   return{contents:'export const play=(n,o={})=>{window.EV?.push({t:window.VT,n,o:{...o}})};'+names.map(n=>`export const ${n}=()=>{};`).join('')}});
@@ -28,5 +28,5 @@ const r=await build({absWorkingDir:root,entryPoints:['src/main.ts'],bundle:true,
 const t=fs.readFileSync(root+'src/index.html','utf8').replace('/*TOUCH*/',fs.readFileSync(root+'src/touch.css','utf8'));
 const in_=(n: string,y: string)=>'data:'+y+';base64,'+fs.readFileSync(root+'src/'+n).toString('base64');
 const code=r.outputFiles[0].text.replaceAll('</script','<\\/script');
-const g=t.split('<!--game-->')[1].replace('{{BODY}}',()=>fs.readFileSync(root+'src/tex/BODY.bin').toString('base64')).replace('/*BUNDLE*/',()=>code).replace(/\{\{T:(\w+)\}\}/g,(_,k)=>['QUILL','SKY','FACES'].includes(k)?in_('tex/'+k+'.webp','image/webp'):in_('tex/'+k+'.jpg','image/jpeg'));
-fs.writeFileSync(out,t.replace(/<!--game-->[\s\S]*?<!--game-->/,()=>'<script>'+g+'</script>').replace(/\{\{F:([\w-]+)\}\}/g,(_,k)=>in_('fonts/'+k+'.woff2','font/woff2')).replace('{{OPEN}}','').replace('{{WAGON}}',in_('tex/caravan.webp','image/webp')).replace('{{AUDIO}}',''));
+const g=t.split('<!--game-->')[1].replace('{{BODY}}',()=>fs.readFileSync(root+'src/tex/BODY.pack').toString('base64')).replace('/*BUNDLE*/',()=>code).replace(/\{\{T:(\w+)\}\}/g,(_,k)=>['QUILL','SKY','FACES'].includes(k)?in_('tex/'+k+'.webp','image/webp'):in_('tex/'+k+'.jpg','image/jpeg'));
+fs.writeFileSync(out,t.replace(/<!--game-->[\s\S]*?<!--game-->/,()=>'<script>'+g+'</script>').replace(/\{\{F:([\w-]+)\}\}/g,(_,k)=>in_('fonts/'+k+'.woff2','font/woff2')).replace('{{SHARE}}','').replace('{{ICON}}','').replace('{{CREW}}','').replace('{{OPEN}}','').replace('{{WAGON}}',in_('tex/caravan.webp','image/webp')).replace('{{AUDIO}}',''));
