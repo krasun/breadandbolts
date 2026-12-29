@@ -76,6 +76,8 @@ export function crewWork(wanted: boolean): Promise<Parts | null>{
       if(ground&&convoy&&rest)end(convoy.after.join()===rest.after.join()?[ground,convoy,rest]:null)
     };
     if(!wanted)return end(null);
-    crew.hear=hear;crew.news.forEach(hear)
+    crew.hear=hear;crew.news.forEach(hear);
+    // A stalled download or a worker that never answers must not hold up the game.
+    setTimeout(()=>{if(!crew.done)end(null)},15000)
   })
 }

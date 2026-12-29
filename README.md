@@ -237,7 +237,7 @@ The wave is `practice` or 1 to 5, and kills and accuracy are sent as ranges of t
 
 ### Loading and hosting
 
-For web play, serve the whole `dist/` directory over HTTP with gzip or Brotli for HTML and JavaScript. Keep the generated index alongside its assets. The page loads the game and the opening view's textures in parallel, builds the scene while they download, and one opening screenshot sharpens as the scene becomes ready. Up to six [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) share the building. Three shape the world and start before the game itself has arrived, three more make the people, the arbalest and the siege engines. Meanwhile the page hands its shaders to the graphics driver and decodes textures in the background. Where workers cannot run, the page builds the same scene alone. The rock detail on the cliffs, the soldiers' faces and the eagles' feathers load last and never hold up the start. On a slow connection the round opens with plain cliffs and empty roster circles, which fill in a few seconds later. If one of these downloads fails, the game keeps retrying it while you play.
+For web play, serve the whole `dist/` directory over HTTP with gzip or Brotli for HTML and JavaScript. Keep the generated index alongside its assets. The page loads the game and the opening view's textures in parallel, builds the scene while they download, and one opening screenshot sharpens as the scene becomes ready. Up to six [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) share the building. Three shape the world and start before the game itself has arrived, three more make the people, the arbalest and the siege engines. Meanwhile the page hands its shaders to the graphics driver and decodes textures in the background. Where workers cannot run or do not answer within 15 seconds, the page builds the same scene alone. The rock detail on the cliffs, the soldiers' faces and the eagles' feathers load last and never hold up the start. On a slow connection the round opens with plain cliffs and empty roster circles, which fill in a few seconds later. If one of these downloads fails, the game keeps retrying it while you play.
 
 The shouts download with your first input. Content hashes let returning players reuse cached files. The web soundtrack starts downloading on input, plays once the whole file has arrived, and follows the round clock, including its loops. It does not need the host to support range requests, which Cloudflare's static assets ignore. If the download fails, the next input tries again. Slow or unavailable audio never holds up the battle.
 
@@ -294,6 +294,7 @@ node tests/caravan.ts
 node tests/respawn.ts
 node tests/friends.ts
 node tests/startup.ts
+node tests/workers.ts
 node tests/arrivals.ts
 node tests/pressure.ts
 node tests/standard.ts

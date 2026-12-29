@@ -15,12 +15,14 @@ function start(job: string){
     try{w=new Worker(url)}catch{return done()}
     const end=()=>{w.terminate();done()};
     w.onerror=end;
+    // One that never answers must not hold up the game.
+    setTimeout(end,15000);
     w.onmessage=e=>{if(e.data==='up')return ready();Object.assign(BUILT,unpack(e.data.made));end()};
     w.postMessage(job)
   })
 }
 // Without workers everything is still made on this thread, later.
-export const helped: Promise<unknown>=LIGHT||typeof Worker==='undefined'?Promise.resolve():(globalThis as unknown as {ME: ()=>Promise<string>}).ME().then(async me=>{
+export const helped: Promise<unknown>=LIGHT||typeof Worker==='undefined'?Promise.resolve():Promise.race([(globalThis as unknown as {ME: ()=>Promise<string>}).ME(),new Promise<never>((_,fail)=>{setTimeout(fail,15000)})]).then(async me=>{
   url=URL.createObjectURL(new Blob([me],{type:'text/javascript'}));
   await Promise.all(jobs.map(start));
   URL.revokeObjectURL(url)
