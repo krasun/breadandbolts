@@ -64,7 +64,13 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,haze.rgb,haze.a);
 T.ShaderChunk[k]=c.replace(a,a+`
 #ifdef USE_FOG
 directLight.color*=vCloud.x;
+#endif
+#if defined(USE_SHADOWMAP)&&!defined(WRAPPED)
+facing=dot(geometryNormal,directLight.direction);
 #endif`);
+// What faces away from the sun is dark already, so its shadow need not be worked out.
+{const k='shadowmap_pars_fragment',a='bool frustumTest = inFrustum && shadowCoord.z <= 1.0;',c=T.ShaderChunk[k],i=c.indexOf(a);if(i<0)throw Error('shadow chunk');
+T.ShaderChunk[k]='float facing=1.;\n'+c.slice(0,i)+'bool frustumTest = facing > 0.0 && inFrustum && shadowCoord.z <= 1.0;'+c.slice(i+a.length)}
 // A plain object is not cloned with the library, so every material reads this one clock.
 // Ten steps a second are too fine to see on a soft edge and spare most uniform calls.
 const cloudT={value:{get x(){return Math.floor(U.time.value*10)/10},get y(){return this.x}}};

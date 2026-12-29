@@ -368,7 +368,7 @@ function setup(scene: T.Scene){const d=new Float32Array(W*(HEAD+ROWS)*4),t=new T
     .replace('#include <begin_vertex>','vec3 transformed=(sM*vec4(rest(position),1.)).xyz;')
     .replace('#include <color_vertex>',`#include <color_vertex>
 ${PAINT}`);
-   s.fragmentShader=(K+VARY+'\n'+s.fragmentShader).replace('#include <common>',`#include <common>
+   s.fragmentShader=('#define WRAPPED\n'+K+VARY+'\n'+s.fragmentShader).replace('#include <common>',`#include <common>
       uniform sampler2D tFaces,tN;uniform highp sampler2DArray tS;
       const float FL[11]=float[](${FACE.map(f=>f[0].toFixed(1))}),GG[11]=float[](${FACE.map(f=>f[4].toFixed(3))});
       const vec4 FC[11]=vec4[](${FACE.map(f=>`vec4(${f[1].toFixed(2)},${f[2].toFixed(3)},${f[3].toFixed(3)},0.)`)});`)
