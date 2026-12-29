@@ -57,7 +57,7 @@ try {
   await page.keyboard.press('Tab');await step(1);assert.equal(await prompt(),'Click a free foundation');
   await page.evaluate(()=>G.select(G.pads.find(p=>!p.tw)!));await step(1);assert.equal(await prompt(),'');
   if(process.env.SHOT){await page.waitForTimeout(400);await page.screenshot({path:process.env.SHOT+'-pick.png'})}
-  await page.locator('#pn button').click();await step(1);
+  await page.locator('#pn button').first().click();await step(1);
   assert.deepEqual(await page.evaluate(()=>[G.S.built,G.S.raise,G.S.phase]),[1,false,'bal']);assert.equal(await prompt(),'');
   await page.evaluate(()=>{G.S.mode='end';G.begin()});assert.equal(await page.evaluate(()=>G.S.raise),false);
   // Once the first wave has come, later rounds and visits open without the labels and keycaps.

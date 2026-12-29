@@ -2,7 +2,6 @@
 import {free, near} from '../bodies.ts';
 import {V, clamp, rnd} from '../core.ts';
 import {PACE, arrival, entry, flank, hideout, openGround, origin, takeCover, wallLane} from '../tactics.ts';
-import {DECK} from '../towers.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, STATION, height} from '../world.ts';
 import {flight, lob} from './bolts.ts';
@@ -280,7 +279,7 @@ export function takeStandard(h: Husk) {
   S.rally = S.clock + BEARER.rally;
   if (saying()) feed('The tower crews rally');
   else say('The crews rally', 3);
-  for (const w of towers) if (w.grow >= 1) fx.sparks(V(w.x, w.y + DECK + 1.2, w.z), 8, [5, 3.8, 1.4], 0.4);
+  for (const w of towers) if (w.grow >= 1) fx.sparks(V(w.x, w.y + w.deck + 1.2, w.z), 8, [5, 3.8, 1.4], 0.4);
   order('hold', STATION);
 }
 export const onField = () => husks.L.reduce((n, h: Husk) => n + +(h.st !== 'dead' && h.p.z > -215), 0);

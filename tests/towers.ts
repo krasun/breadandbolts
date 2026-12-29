@@ -53,8 +53,8 @@ try{
   assert.equal(await page.locator('[role=meter]:visible').count(),0);
   await page.evaluate(()=>{G.enter(G.pads[0].tw!);run(.1)});await shot('inside');
   await page.evaluate(()=>{G.view('cmd');run(.1)});
-  assert.deepEqual(await page.locator('.pd.tw:not(#post):visible').allTextContents(),['2','2']);
-  assert.equal(await page.locator('.pd.tw:not(#post):visible *:not(b)').count(),0);
+  assert.deepEqual(await page.locator('.pd.tw:not(#post,#mine):visible').allTextContents(),['2','2']);
+  assert.equal(await page.locator('.pd.tw:not(#post,#mine):visible *:not(b)').count(),0);
   await shot('command');
 
   // Repairs put the pieces back over a few seconds.

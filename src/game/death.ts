@@ -7,7 +7,7 @@ import {MAPZ, PICKZ, view} from './command.ts';
 import {cut} from './graphics.ts';
 import {unsay} from './notices.ts';
 import {husks} from './people.ts';
-import {enter, eyeP, leave, ledge} from './player.ts';
+import {dock, enter, eyeP, leave, ledge} from './player.ts';
 import {RESPAWN} from './rules.ts';
 import {snd} from './sound.ts';
 import {$, S, hc, reduced, releaseKeys, set} from './state.ts';
@@ -20,7 +20,7 @@ export function setDead(n: number) {
   document.body.classList.toggle('down', n === 1);
   document.body.classList.toggle('pick', n === 2);
   $('down').hidden = !n;
-  $('post').hidden = true;
+  $('post').hidden = $('mine').hidden = true;
   $('down').children[0].textContent = n === 2 ? 'Choose where to fight from' : '';
   $('down').children[1].textContent = '';
 }
@@ -29,6 +29,7 @@ export function die(dir: Vec) {
     h = husks.guard(S.p.clone());
   // The player has no body in first person, so one falls in his place.
   Object.assign(h, {type: 'glint', tower: w, yaw: S.yaw + Math.PI, cr: Math.min(1, S.cr), id: faceId(SEATS[0].face, 700)});
+  if (S.dock) h.floor = dock(V()).y;
   husks.pose(h, 0);
   husks.kill(h, V(dir.x, 0, dir.z).normalize().multiplyScalar(2.6));
   snd('ugh', S.p, {g: 1.1});
@@ -68,15 +69,22 @@ export function dying(elapsed: number) {
   setDead(2);
   view('cmd');
 }
-export function respawn(w: Tower | null) {
+export function respawn(w: Tower | null, mine = false) {
   setDead(0);
   Object.assign(S, {hp: 100, hurt: 0, rel: 0, cx: 2, cy: -80, cz: MAPZ, czs: 0});
   if (w) enter(w);
+  else if (mine) takeDock();
   else takeLedge();
 }
 // Back to the opening position above the wagons.
 export function takeLedge() {
-  Object.assign(S, {at: null, yaw: -0.05, pitch: -0.16, pose: 0, cr: 0, air: 0, vy: 0});
+  Object.assign(S, {at: null, dock: false, yaw: -0.05, pitch: -0.16, pose: 0, cr: 0, air: 0, vy: 0});
   ledge(S.p);
+  view('archer');
+}
+// Down to the dock of the salt mine, facing the arches.
+export function takeDock() {
+  Object.assign(S, {at: null, dock: true, yaw: -0.35, pitch: -0.02, pose: 0, cr: 0, air: 0, vy: 0});
+  dock(S.p);
   view('archer');
 }

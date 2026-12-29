@@ -71,9 +71,13 @@ export function settle(h: Husk,others: Husk[][],moving: Solid[],dt: number){
 // for a runner stops once it has cleared what is close by (far); the rest is open ground.
 const STEP=.75;
 interface Node{i:number;j:number;g:number;f:number;done?:boolean;from?:Node}
-export function path(ax: number,az: number,bx: number,bz: number,{r=.45,far=18,moving=none,skip=()=>false}: {r?:number;far?:number;moving?:Solid[];skip?:(o: Solid)=>unknown}={}){
+export function path(ax: number,az: number,bx: number,bz: number,{r=.45,far=18,step=STEP,moving=none,skip=()=>false}: {r?:number;far?:number;step?:number;moving?:Solid[];skip?:(o: Solid)=>unknown}={}){
   const seen=new Map<number,Node>(),heap: Node[]=[],id=(i: number,j: number)=>(i+512)*1024+j+512;
-  const clear=(x: number,z: number)=>near(x,z).every((o: Solid) =>skip(o)||depth(o,x,z,r)<=0)&&moving.every((o: Solid) =>depth(o,x,z,r)<=0);
+  // Someone wedged between two things already stands closer to them than r. His first steps may be as
+  // tight as that, or no way out would ever be found.
+  const tight=new Map<Solid,number>();for(const o of [...near(ax,az),...moving]){const d=depth(o,ax,az,r);if(d>0)tight.set(o,d)}
+  const fits=(o: Solid,x: number,z: number)=>depth(o,x,z,r)<=(tight.size&&Math.hypot(x-ax,z-az)<1.6&&tight.get(o)||0);
+  const clear=(x: number,z: number)=>near(x,z).every((o: Solid) =>skip(o)||fits(o,x,z))&&moving.every((o: Solid) =>fits(o,x,z));
   const put=(n: Node)=>{let i=heap.push(n)-1;while(i){const p=(i-1)>>1;if(heap[p].f<=n.f)break;heap[i]=heap[p];i=p}heap[i]=n};
   const take=()=>{
     const top=heap[0],n=heap.pop();if(!heap.length)return top;
@@ -84,18 +88,18 @@ export function path(ax: number,az: number,bx: number,bz: number,{r=.45,far=18,m
   let end: Node | null=null,best: Node=first,bestLeft=Infinity;
   for(let tries=0;heap.length&&tries<6000;tries++){
     const n=take();if(n.done)continue;n.done=true;
-    const x=ax+n.i*STEP,z=az+n.j*STEP,left=Math.hypot(bx-x,bz-z);
+    const x=ax+n.i*step,z=az+n.j*step,left=Math.hypot(bx-x,bz-z);
     if(left<bestLeft){bestLeft=left;best=n}
-    if(left<STEP||n.g>far&&Math.hypot(x-ax,z-az)>far*.6){end=n;break}
+    if(left<step||n.g>far&&Math.hypot(x-ax,z-az)>far*.6){end=n;break}
     for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){
       if(!a&&!b)continue;
-      const i=n.i+a,j=n.j+b,u=ax+i*STEP,v=az+j*STEP,k=id(i,j),g=n.g+Math.hypot(a,b)*STEP,old=seen.get(k);
-      if(Math.abs(i)>500||Math.abs(j)>500||old&&old.g<=g||!clear(u,v))continue;
+      const i=n.i+a,j=n.j+b,u=ax+i*step,v=az+j*step,k=id(i,j),g=n.g+Math.hypot(a,b)*step,old=seen.get(k);
+      if(Math.abs(i)>500||Math.abs(j)>500||old&&old.g<=g||!clear(u,v)||!clear((x+u)/2,(z+v)/2))continue; // Both ends of a step may be clear with a pinch between them.
       const next={i,j,g,f:g+Math.hypot(bx-u,bz-v),from:n};seen.set(k,next);put(next)
     }
   }
-  const reached=end&&Math.hypot(bx-ax-end.i*STEP,bz-az-end.j*STEP)<STEP,line: XZ[]=[];
-  for(let n=end||best;n?.from;n=n.from)line.unshift([ax+n.i*STEP,az+n.j*STEP]);
+  const reached=end&&Math.hypot(bx-ax-end.i*step,bz-az-end.j*step)<step,line: XZ[]=[];
+  for(let n=end||best;n?.from;n=n.from)line.unshift([ax+n.i*step,az+n.j*step]);
   if(reached){line.pop();line.push([bx,bz])}
   // Cut the corners the grid left in.
   const open=([a,b]: number[],[c,d]: number[])=>{const n=Math.ceil(Math.hypot(c-a,d-b)/.3);for(let i=1;i<n;i++)if(!clear(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true};
@@ -127,7 +131,9 @@ export function seek(h: Husk,x: number,z: number,dt: number,moving: (h: Husk)=>S
   if(l<w.best-.4){w.best=l;w.idle=0}else if(!(h.stag>0))w.idle+=dt;
   if(w.idle>Math.min(MOST,Math.max(patience,w.way?DETOUR:0)*(1+w.tries))){
     w.tries++;w.left=Math.min(w.left,left);
-    fresh(path(p.x,p.z,x,z,{moving:moving(h),skip:(o: Solid) =>skips(h,o)}))
+    const round={moving:moving(h),skip:(o: Solid) =>skips(h,o)},way=path(p.x,p.z,x,z,round);
+    // No way at all, as in a niche with a narrow mouth: look close by again, finer, and only as wide as he is.
+    fresh(way.length?way:path(p.x,p.z,x,z,{...round,r:girth(h)+.02,step:.25,far:6}))
   }
   while(w.way&&Math.hypot(w.way[0][0]-p.x,w.way[0][1]-p.z)<.6)fresh(w.way.slice(1));
   // He moves on while thinking, so a corner he can already see past is behind him.

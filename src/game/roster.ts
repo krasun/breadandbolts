@@ -7,7 +7,7 @@ export let team: ReturnType<typeof makeTeam>;
 export function callRoster(faces: () => ImageBitmap | HTMLImageElement | null) {
   team = makeTeam($('mates'), $('caravan'), faces, {
     caravan: () => S.st / 100,
-    player: () => ({hp: S.hp, role: S.at ? towerName(S.at) : 'Arbalest'}),
+    player: () => ({hp: S.hp, role: S.at ? towerName(S.at) : S.dock ? 'Salt mine' : 'Arbalest'}),
     role: h => (h.tower ? towerName(h.tower) : 'Wagon guard')
   });
   if (!TEST) team.join(TEST_MATE, true);

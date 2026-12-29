@@ -47,6 +47,18 @@ try{
   // Two stones may finish the same tower in one step.
   await page.evaluate(()=>{const w=G.towers[0];G.hurtTower(w,500);G.hurtTower(w,500)});
   // ---- raiders ----
+  // A raider wedged between a pier and a rock, or inside a ruin, finds the way out instead of pushing into a gap too narrow for him.
+  const wedged=await page.evaluate(()=>{
+    const {S,V,husks}=G;let worst=0;
+    for(const [type,x,z,tx,tz] of [['shield',-35.67,-188.6,25.99,-108.5],['husk',22.05,-87.04,18,-103]] as ['shield'|'husk',number,number,number,number][])for(let k=0;k<12;k++){
+      S.mode='end';G.begin();S.manual=1;for(const w of [...G.towers])G.hurtTower(w,999);G.step(1/60);husks.L.length=0;
+      const h=husks.spawn(type,V(x,G.height(x,z),z),{sp:2.65,tgt:V(tx,0,tz),stage:1,yaw:k});let t=0;
+      for(;t<15*60&&Math.hypot(h.p.x-x,h.p.z-z)<3;t++){S.reinforce=1e9;S.st=100;S.q=[];husks.L=husks.L.filter(q=>q===h);G.step(1/60)}
+      worst=Math.max(worst,t/60)
+    }
+    return worst
+  });
+  assert.ok(wedged<9,'a raider stays wedged for '+wedged+' s');
   const minds=await page.evaluate(()=>{
     const {S,V,assault,husks}=G;let smoke=0;
     for(let k=0;k<4;k++){

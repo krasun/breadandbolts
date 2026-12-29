@@ -121,11 +121,11 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,snd,dust,smoke
   function volley(m: Engine,towers: Tower[]){
     const {p,type}=m,isBolt=type==='ballista';
     const targets=towers.filter(w=>w.grow>=1&&w.m.position.distanceTo(p)<=(isBolt?BALLISTA.reach:ONAGER.reach));
-    // Concentrate stones on a breach. Ballista crews seek occupied decks.
+    // Stones go to tall towers while any is in reach. Concentrate them on a breach. Ballista crews seek occupied decks.
     targets.sort((a,b)=>isBolt?b.men.length-a.men.length:
-      a.hp-b.hp||b.men.length-a.men.length||a.m.position.distanceTo(p)-b.m.position.distanceTo(p));
+      +a.low-+b.low||a.hp-b.hp||b.men.length-a.men.length||a.m.position.distanceTo(p)-b.m.position.distanceTo(p));
     const w=targets[0],aim=w?w.m.position.clone():STATION.clone();
-    aim.y+=w?4:1;
+    aim.y+=!w?1:w.low?1.4:4;
     const guard=isBolt&&targets.flatMap(t=>t.men).find((h: Husk) =>live(h)&&!h.gone);
     if(guard){aim.copy(guard.p);aim.y+=1.3}
     else if(isBolt&&!w)aim.x+=2;

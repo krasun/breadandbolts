@@ -42,8 +42,9 @@ You command the towers and shoot the arbalest yourself. Both jobs run on the sam
 | Click, E or Enter | Shoot in archer view |
 | F or right-click | Turn Focus on or off in archer view |
 | F in tower view | Zoom the map |
-| Click a marker after falling | Return to the ledge or that tower |
+| Click a marker after falling | Return to the ledge, the mine or that tower |
 | Click Ledge in tower view | Return to your opening position on the ledge |
+| Click Mine in tower view | Shoot from the loading dock of the salt mine |
 | Tab | Switch between archer and tower views |
 | WASD or arrow keys | Move in archer view, pan in tower view |
 | Shift, Space | Sprint, jump |
@@ -83,11 +84,17 @@ The dot marks where you aim, with a faint circle around it. The brighter circle 
 
 ### Towers and orders
 
-The round opens with two old watchtowers on the front foundations, each manned by two arbalesters. In tower view, select a free foundation to build an arbalest tower. You can build one tower during the opening practice. After that a free foundation shows a countdown until building opens fully with the first wave, and from then on each new tower must wait seven seconds after the last one. Every tower comes with its own crew of two, armed with crossbows. They run over from the hooded wagon and climb the ladder, which takes about 9 to 13 seconds. If the tower falls first, they go back. There are no archer towers. Select a tower and choose Shoot from here to take a shooting position, or click an enemy or patch of ground to direct its fire. To leave a tower, press Tab, then click the Ledge marker at the bottom of the tower view to return to your opening position above the wagons, or pick another tower. Pressing Tab again puts you back exactly where you were, on the same tower with the same aim and stance, even if you built something in between. You never leave your post while in tower view, so you can still be hit there, and you go down with your tower if it falls. A crewman shoots from your spot until you return. From there you can reach distant siege crews. Building is free. There are no coins or purchases.
+The round opens with two old watchtowers on the front foundations, each manned by two arbalesters. In tower view, select a free foundation and choose an arbalest tower or an archer tower. You can build one tower during the opening practice. After that a free foundation shows a countdown until building opens fully with the first wave, and from then on each new tower must wait seven seconds after the last one. Every tower comes with its own crew of two. They run over from the hooded wagon and climb the ladder, which takes about 9 to 13 seconds. If the tower falls first, they go back. Select a tower and choose Shoot from here to take a shooting position, or click an enemy or patch of ground to direct its fire. To leave a tower, press Tab, then click the Ledge marker at the bottom of the tower view to return to your opening position above the wagons, click Mine, or pick another tower. Pressing Tab again puts you back exactly where you were, on the same tower with the same aim and stance, even if you built something in between. You never leave your post while in tower view, so you can still be hit there, and you go down with your tower if it falls. A crewman shoots from your spot until you return. From there you can reach distant siege crews. Building is free. There are no coins or purchases.
+
+The two towers do different jobs. The arbalest tower is tall: you and its arbalesters see far from it, but onagers aim at it first and it falls sooner. The archer tower is low, walled in with logs and has no roof. It takes half as much damage again, and its archers shoot more than twice as often, but their arrows do less and reach only 40 metres. You shoot your own arbalest from either.
+
+### The mine
+
+The loading dock of the salt mine is a second post that nothing can destroy, a chest-high platform of cut salt blocks with a parapet on the west side of the field. Click its Mine marker in tower view, or after falling, to fight from there. It is much closer than the ledge: about 28 metres from the wagons and 95 from the ballista. In return you stand low, so towers, ruins and a palm hide part of the field, and raiders hit you more often. Sit behind the parapet to block more than half of the shots coming straight at you. You can move about on the dock but not step off it. When the dock is out of view, its marker waits at the edge of the screen.
 
 ### Falling and returning
 
-When you fall, the colours drain, black closes in from the edges of the screen, and the camera pulls back to show your body while a large number counts down from five. Then the map opens with a marker on the ledge and on each finished tower. Click or tap one to fight from there with full health. You can take as long as you like, but the battle never waits: the clock runs, raiders keep coming, and the wagons can still be lost. You keep your kills and remaining bolts, but your streak ends. You cannot build or give orders until you return. If dawn comes while you are down, the caravan is still safe and you win.
+When you fall, the colours drain, black closes in from the edges of the screen, and the camera pulls back to show your body while a large number counts down from five. Then the map opens with a marker on the ledge, on the mine and on each finished tower. Click or tap one to fight from there with full health. You can take as long as you like, but the battle never waits: the clock runs, raiders keep coming, and the wagons can still be lost. You keep your kills and remaining bolts, but your streak ends. You cannot build or give orders until you return. If dawn comes while you are down, the caravan is still safe and you win.
 
 ### On a phone
 
@@ -115,7 +122,7 @@ Each defender is a single face circle with a slightly different backdrop colour.
 
 When you, a soldier or the caravan is hit, that circle flushes red from the rim inward and fades, like the red effect on your screen when you are hit. Harder hits flush stronger, and a steady drain holds the circle red. The Tab (Towers) and Esc (Menu) buttons are small and muted, stacked in one column well below the roster, lined up with the caravan's circle. They brighten when you hover over them. The opening Focus hint appears at the bottom centre. On phones they sit on faint dark plates large enough for a thumb: Menu and the speaker stay below the roster, and Towers moves halfway down the left edge. The AI soldiers' circles are slightly muted. A soldier who dies flashes red once more, then leaves the roster for good.
 
-When you build a tower, its two arbalesters join the roster with their own names, faces and circles. Beyond ten soldiers the circles continue on a second row, and the buttons below move down. If a tower falls, its crew dies with it and their circles go too. Replacement wagon guards fight without a name or a circle.
+When you build a tower, its two arbalesters or archers join the roster with their own names, faces and circles. Beyond ten soldiers the circles continue on a second row, and the buttons below move down. If a tower falls, its crew dies with it and their circles go too. Replacement wagon guards fight without a name or a circle.
 
 ### Human teammates
 
@@ -154,8 +161,8 @@ Times are measured from the start of the round. The opening goal, "Protect the c
 
 ### Towers
 
-- **Towers.** You may build one tower during practice. The build button then greys out and counts down the seconds to the first wave. From there, new towers need at least seven seconds between them. An arbalest tower takes 1.3 seconds to build, has 100 health and comes with two arbalesters. The two starting watchtowers have the same crew but 60 health. You cannot add or replace crew, or upgrade a watchtower. If a tower is destroyed, you can build a new one on its foundation. Arbalesters cover 60 metres. A destroyed foundation takes 32 seconds to reopen, so a lost tower leaves a real gap. A crewman reloads in about five and a half to six and a half seconds.
-- **Tower life.** Towers lose life with every hit, but no bar or number shows it. Watch the timber instead. Each hit jolts the tower, and as its life runs down, roof reeds, rails, braces and ladder rungs break off and drop to the ground, the wood darkens and the frame starts to lean. A linen awning tears away at 30%. Below 35% the tower smoulders. Repairs put the pieces back over a few seconds. When its life runs out, the tower buckles and collapses in dust and fire, and its crew dies with it. Bolts stuck in it go with it, and anyone lying dead on its deck falls to the ground. If you are shooting from it, you die with them: your body falls with the timber, the camera follows it down, and the usual countdown and choice of post follow. In tower view, the marker's number counts the crew. Everything that hits the timber costs life: a slinger's stone 4, a bolt or arrow 7, a fire arrow 14 plus 3 per second while the tower burns, a ballista bolt 20, a sapper's strike 24 and an onager stone 40. A stone that hits a crewman hurts him, not the tower.
+- **Towers.** You may build one tower during practice. The build button then greys out and counts down the seconds to the first wave. From there, new towers need at least seven seconds between them. An arbalest tower takes 1.3 seconds to build, has 100 health and comes with two arbalesters. The two starting watchtowers have the same crew but 60 health. You cannot add or replace crew, or upgrade a watchtower. If a tower is destroyed, you can build a new one on its foundation. An archer tower takes just as long to build, has 150 health and a deck at 2.5 metres instead of 5.6. Both kinds share the same limits on building, and both count towards a massed garrison. Arbalesters cover 60 metres and archers 40. A destroyed foundation takes 32 seconds to reopen, so a lost tower leaves a real gap. An arbalester reloads in about five and a half to six and a half seconds, an archer in two and a half to three. An arrow to the body does half the damage of an arbalester's bolt, and one to the head kills just the same. Arrows also slow a wounded raider far less than bolts do.
+- **Tower life.** Towers lose life with every hit, but no bar or number shows it. Watch the timber instead. Each hit jolts the tower, and as its life runs down, roof reeds, rails, braces and ladder rungs break off and drop to the ground, the wood darkens and the frame starts to lean. A linen awning tears away at 30%. Below 35% the tower smoulders. Repairs put the pieces back over a few seconds, up to 100 health, or 150 for an archer tower. When its life runs out, the tower buckles and collapses in dust and fire, and its crew dies with it. Bolts stuck in it go with it, and anyone lying dead on its deck falls to the ground. If you are shooting from it, you die with them: your body falls with the timber, the camera follows it down, and the usual countdown and choice of post follow. In tower view, the marker's number counts the crew. Everything that hits the timber costs life: a slinger's stone 4, a bolt or arrow 7, a fire arrow 14 plus 3 per second while the tower burns, a ballista bolt 20, a sapper's strike 24 and an onager stone 40. A stone that hits a crewman hurts him, not the tower.
 
 ### Waves
 
@@ -167,7 +174,7 @@ Times are measured from the start of the round. The opening goal, "Protect the c
 
 ### Siege engines
 
-- **Onagers.** A crew of three takes eight seconds to prepare its first shot and twelve seconds to reload. A stone deals 40 damage to a tower within 140 metres and breaks on the first part of it that it meets. If that tower falls first, the stone flies on to the ground. Crews prioritize damaged towers and can bombard the caravan when no tower is in range. Losing crew, dead or wounded by you, slows the engine. Losing the last operator stops future shots. A stone already in flight still lands.
+- **Onagers.** A crew of three takes eight seconds to prepare its first shot and twelve seconds to reload. A stone deals 40 damage to a tower within 140 metres and breaks on the first part of it that it meets. If that tower falls first, the stone flies on to the ground. Crews aim at tall towers while any is in range and only then at archer towers. Among those they prioritize damaged ones, and they can bombard the caravan when no tower is in range. Losing crew, dead or wounded by you, slows the engine. Losing the last operator stops future shots. A stone already in flight still lands.
 - **Ballista.** It stands on a four-wheeled carriage with a push bar at the rear. Heavy bolts target exposed tower defenders within 125 metres and can kill a guard in one hit. Shoot the operators from the ledge.
 - **Battering ram.** Four pushers move the covered ram down the central lane. Only when it has rolled all the way to the wagons does it strike: its first blow blows up the caravan and ends the round, whatever health the caravan has left. Hitting its crew never brings the blow forward. Aim for the pushers beside the roof. When all of them are dead or have left to shoot at you, raiders within 40 metres decide at random: 60% of the time two to four of the nearest run over and push it on (fewer if fewer are nearby), otherwise they abandon it for good. If the replacements die too, the remaining raiders decide again. Shield bearers, sappers, smoke carriers, Tacfarinas and anyone you have wounded or just scared never take over, and fewer pushers move the ram more slowly. Caravan guards cut down pushers who come close, so an understaffed ram often stalls just short of the wagons, and even a full crew sometimes does.
 
@@ -298,6 +305,7 @@ node tests/killcam.ts
 node tests/stick.ts
 node tests/shield.ts
 node tests/towers.ts
+node tests/posts.ts
 node tests/caravan.ts
 node tests/respawn.ts
 node tests/friends.ts
@@ -318,7 +326,7 @@ node tests/fixes.ts
 Three more scripts help with changes. They print figures instead of passing or failing, except for the replay.
 
 ```sh
-node tests/bot.ts 8                 # Plays 8 rounds at each of three skill levels and reports wins, losses and oddities.
+node tests/bot.ts 8                 # Plays 8 rounds at each of three skill levels and reports wins, losses and oddities. --low sets the share of archer towers and --post where it shoots from.
 node tests/perf.ts                  # Times one repeatable battle. Add --profile to see where the time goes. Run it alone.
 node tests/golden.ts before.html --short   # Compares the world, the battle and the finished pictures with an older build.
 node tests/replay.ts before.html    # Plays the same battles in an older build and this one, and fails at the first difference. Rounding can make even one build differ from itself, so compare a failure with the old build against itself.
@@ -339,6 +347,7 @@ What each check covers:
 - **Stick.** The check confirms that bolts stay in the part of the body they hit, never reach the man behind, fall with the body and sit where the replay ends.
 - **Shield.** The check fires real shots and confirms that the first bolt only breaks the shield and the second kills the bearer.
 - **Tower.** The check covers stone damage, breaking timber, repairs, the collapse and the crews' roster circles.
+- **Posts.** The check covers building an archer tower, the reach and pace of its archers, which towers onagers pick, and the dock of the salt mine: its marker, its edges, its cover, shots over the parapet, falling there and phone screens.
 - **Caravan.** The check covers damage from your own bolts, the resulting defeat and safe practice shots.
 - **Respawn.** The check covers the fall, the five-second wait, returning to the ledge or a tower, the Ledge marker in tower view, keeping your post through Tab, and losing the caravan while down.
 - **Startup.** The check times the opening of the web build on fast and slow connections, and confirms that a slow one opens before the faces arrive and fills them in afterwards; add `-v` to see each step.

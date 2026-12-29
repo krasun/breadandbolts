@@ -3,9 +3,10 @@ import * as T from 'three';
 import {V} from '../core.ts';
 import {eagles} from '../eagle.ts';
 import {LIGHT} from '../light.ts';
-import {height, STATION} from '../world.ts';
+import {DOCK, height, STATION} from '../world.ts';
 import {SOLIDS} from '../bodies.ts';
 import {WAVES} from '../waves.ts';
+import {respawn, takeDock, takeLedge} from './death.ts';
 import {arrows, clearFlights, lob, loose, pinned, stuck, trace, trails} from './bolts.ts';
 import {assault} from './caravan.ts';
 import {cmdClick, view} from './command.ts';
@@ -50,6 +51,7 @@ const handle = () => ({
   RELOAD,
   SPEED,
   STATION,
+  DOCK,
   SOLIDS,
   height,
   eagles,
@@ -88,6 +90,9 @@ const handle = () => ({
   select,
   enter,
   leave,
+  takeDock,
+  takeLedge,
+  respawn,
   cmdClick,
   scr,
   press,
@@ -108,7 +113,7 @@ const handle = () => ({
   alive,
   damage,
   hurtTower,
-  build: (p: Pad, old?: boolean) => build(p, old, true),
+  build: (p: Pad, old?: boolean, low?: boolean) => build(p, old, true, low),
   tryBuild: build,
   arrowsClear: clearFlights,
   god: setGod

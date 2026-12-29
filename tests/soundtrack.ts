@@ -122,7 +122,8 @@ try {
   await web.keyboard.press('e');
   await web.waitForFunction(()=>document.querySelector('audio')!.currentTime>2);
   assert.equal(tries,2);
-  assert.ok(await web.evaluate(()=>document.querySelector('audio')!.seekable.end(0)>74));
+  // The browser may take a moment to say how far it can seek.
+  await web.waitForFunction(()=>{const s=document.querySelector('audio')!.seekable;return s.length>0&&s.end(0)>74});
   assert.deepEqual(errors,[]);
   console.log('Passed autoplay unlock, pause, volume, resume, faded loops, all waves, slow motion, final cue and replay.');
 } finally {await browser.close()}

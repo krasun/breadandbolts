@@ -39,13 +39,13 @@ try{
   assert.deepEqual([s.dead,s.view],[2,'cmd']);
   await step(.6);await shot('pick');
   assert.ok(await page.isVisible('#post'));
-  assert.equal(await page.locator('.pd.tw:visible').count(),3);
+  assert.equal(await page.locator('.pd.tw:visible').count(),4);
   assert.equal(await page.locator('.pd:not(.tw):visible').count(),0);
   // Empty ground does nothing. Tab cannot skip the choice.
   await page.mouse.click(640,250);await page.keyboard.press('Tab');
   assert.equal((await state()).dead,2);
   // A tower, by its marker.
-  await click('.pd.tw:not(#post):visible >> nth=0');await step(.1);await shot('tower');s=await state();
+  await click('.pd.tw:not(#post,#mine):visible >> nth=0');await step(.1);await shot('tower');s=await state();
   assert.deepEqual([s.dead,s.view,s.hp,s.at],[0,'archer',100,0]);
   assert.ok(await page.isHidden('#down'));
   await page.keyboard.press('e');await step(.1);assert.equal((await state()).shots,1);
@@ -55,7 +55,7 @@ try{
   assert.ok(await page.evaluate(()=>G.pads[0].tw!.men.every(h=>!h.gone)));
   await step(3.1);
   await page.evaluate(()=>G.hurtTower(G.pads[0].tw!,999));await step(.1);
-  assert.equal(await page.locator('.pd.tw:visible').count(),2);
+  assert.equal(await page.locator('.pd.tw:visible').count(),3);
   await click('#post');await step(.1);s=await state();
   assert.deepEqual([s.dead,s.view,s.hp,s.at],[0,'archer',100,-1]);
   assert.ok(await page.evaluate(()=>Math.abs(G.S.p.z+12.8)<.1));

@@ -4,7 +4,7 @@ import * as T from 'three';
 import {Kit, V, clamp, hullMat, lerp, rnd, tinted, upload} from '../core.ts';
 import {shake} from '../feel.ts';
 import {keep} from '../light.ts';
-import {DECK, type Piece, Tower} from '../towers.ts';
+import {type Piece, Tower} from '../towers.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, height} from '../world.ts';
 import {dropBolts, lob, loose} from './bolts.ts';
@@ -15,7 +15,7 @@ import {feed} from './notices.ts';
 import {husks, turn} from './people.ts';
 import {damage, leave} from './player.ts';
 import {blocks} from './raiders.ts';
-import {BUILD_GAP, BURN, CREW, EARLY, PADS, REBUILD, TRAINING} from './rules.ts';
+import {ARCHER, BUILD_GAP, BURN, CREW, EARLY, PADS, REBUILD, TRAINING} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {M4, O, cb, cc, fx, scene} from './stage.ts';
 import {$, S, hc} from './state.ts';
@@ -180,7 +180,7 @@ function quarry(w: Tower) {
   }
   return base;
 }
-// One arbalester on the deck. q: whom he shoots at, if anyone.
+// One arbalester or archer on the deck. q: whom he shoots at, if anyone.
 function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {
   h.gone = 0;
   h.stag = Math.max(0, h.stag - dt);
@@ -192,7 +192,8 @@ function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {
     if (h.fire < 0.9) h.fire = 0.9;
     turn(h, w.pt ? Math.atan2(w.pt.x - h.p.x, w.pt.z - h.p.z) : Math.PI, dt, 1.6);
   } else {
-    const v = CREW.speed,
+    const arm = w.low ? ARCHER : CREW,
+      v = arm.speed,
       o = cc.copy(h.p).setY(h.p.y + 1.5),
       D = (q.p.distanceTo(o) / v) * 1.05,
       t = cb.copy(q.pts[2]).add(q.pts[3]).multiplyScalar(0.5);
@@ -205,15 +206,15 @@ function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {
     const d = lob(o, t, v, O);
     h.aimP = clamp(d.y * 1.5, -0.9, 0.6);
     if (h.fire <= 0) {
-      const er = CREW.error;
+      const er = arm.error;
       d.x += rnd(-er, er);
       d.y += rnd(-er, er);
       d.z += rnd(-er, er);
       d.normalize();
-      loose(h.muz || o, d, v, {who: 'g', x: 1});
-      snd('xbow', h.p, {g: 0.5, rank: 'far'});
+      loose(h.muz || o, d, v, w.low ? {who: 'g', pow: ARCHER.power} : {who: 'g', x: 1});
+      snd(w.low ? 'twang' : 'xbow', h.p, {g: 0.5, rank: 'far'});
       order('loose', h.p, 0.15);
-      h.fire = CREW.reload + rnd(1);
+      h.fire = arm.reload + rnd(w.low ? 0.6 : 1);
     }
   }
 }
@@ -263,7 +264,7 @@ function smoulder(w: Tower) {
   fx.p(
     0,
     w.x + rnd(-1, 1),
-    w.y + rnd(2, DECK + 1),
+    w.y + rnd(w.low ? 1 : 2, w.deck + 1),
     w.z + rnd(-1, 1),
     rnd(0.3, 0.9),
     rnd(0.8, 1.7),
@@ -289,10 +290,10 @@ function syncObst() {
 // Set once a player has built a tower. From then on nothing prompts for one.
 export const BUILT = 'bread-and-bolts-built';
 export const buildWait = () => (S.phase === 'war' ? Math.max(0, S.nextBuild - S.t) : S.built < EARLY ? 0 : Math.max(0.01, TRAINING - S.clock));
-export function build(pd: Pad, old = false, force = false) {
+export function build(pd: Pad, old = false, force = false, low = false) {
   if (pd.tw || pd.ready! > S.t) return;
   if (!old && !force && buildWait() > 0) return;
-  const w = new Tower(scene, husks, pd.x, pd.z, old);
+  const w = new Tower(scene, husks, pd.x, pd.z, old, low);
   towers.push(w);
   pd.tw = w;
   w.add();

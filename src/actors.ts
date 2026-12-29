@@ -2,7 +2,7 @@ import {capsule} from './physics.ts';
 import {LIGHT,simplify} from './light.ts';
 import * as T from 'three';
 import {V,Kit,hullMat,upload,clamp,lerp,sstep,rnd} from './core.ts';
-import {height} from './world.ts';
+import {DOCK,height} from './world.ts';
 import {near,depth,OUT} from './bodies.ts';
 import {outfits,spend,Crowd,DIM,J as RJ,aimLimb,roll} from './body.ts';
 import {parts} from './parts.ts';
@@ -87,11 +87,11 @@ export class Husks{
     const tower=h.tower;
     // A crew rides its deck down when the tower buckles.
     const deck=!tower||tower.down>=1?0:tower.hp>0?h.p.y:tower.y+(h.p.y-tower.y)*tower.m.scale.y;
-    const floor=(x: number,z: number)=>deck&&Math.abs(x-tower!.x)<1.5&&Math.abs(z-tower!.z)<1.5?Math.max(deck,height(x,z)):height(x,z);
+    const floor=(x: number,z: number)=>deck&&Math.abs(x-tower!.x)<1.5&&Math.abs(z-tower!.z)<1.5?Math.max(deck,height(x,z)):h.floor!==undefined&&Math.abs(x-DOCK.x)<DOCK.half&&Math.abs(z-DOCK.z)<DOCK.half?h.floor:height(x,z);
     h.acc=Math.min(h.acc+dt,.05);const s=h.scale,st=1/120;while(h.acc>=st){h.acc-=st;h.dt+=st;if(h.still>.5)continue;const P=h.pts,O=h.old,tone=Math.max(0,1-h.dt/.30);let mvt=0;
       const k0=h.ps||1/60,kk=st/k0;h.ps=st;for(let i=0;i<13;i++){const p=P[i],o=O![i],vx=clamp((p.x-o.x)*kk*.997,-.09,.09),vy=clamp((p.y-o.y)*kk*.997,-.09,.09),vz=clamp((p.z-o.z)*kk*.997,-.09,.09);o.copy(p);p.x+=vx;p.y+=vy-9.8*st*st;p.z+=vz;mvt=Math.max(mvt,Math.abs(vx)+Math.abs(vy)+Math.abs(vz))}
       // Nobody falls through a wagon, a pier or an engine.
-      if(!tower)for(const list of [near(P[0].x,P[0].z),this.moving?.()||[]])for(const q of list)for(let i=0;i<13;i++){const p=P[i],d=depth(q,p.x,p.z,.07*s);if(d>0&&p.y<height(p.x,p.z)+q.top!){const k=Math.min(d,.03);p.x+=OUT.x*k;p.z+=OUT.z*k;O![i].x+=OUT.x*k;O![i].z+=OUT.z*k}}
+      if(!tower)for(const list of [near(P[0].x,P[0].z),this.moving?.()||[]])for(const q of list)if(!(q.dock&&h.floor!==undefined))for(let i=0;i<13;i++){const p=P[i],d=depth(q,p.x,p.z,.07*s);if(d>0&&p.y<height(p.x,p.z)+q.top!){const k=Math.min(d,.03);p.x+=OUT.x*k;p.z+=OUT.z*k;O![i].x+=OUT.x*k;O![i].z+=OUT.z*k}}
       const pull=(a: number,b: number,l: number,k: number)=>{tA.subVectors(P[b],P[a]);const d=tA.length()||1e-4,f=(d-l)/d*.5*k;P[a].addScaledVector(tA,f);P[b].addScaledVector(tA,-f)};
       for(let k=0;k<7;k++){for(const[a,b,l]of STICK)pull(a,b,l*s,1);
         // limits: no folding flat, no limb through the trunk

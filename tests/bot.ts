@@ -1,5 +1,7 @@
 // Plays whole rounds the way a person would and reports how they went. Balance and bugs, not graphics.
-// node tests/bot.ts [games per skill=8] [skills=novice,average,sharp] [--json file]
+// node tests/bot.ts [games per skill=8] [skills=novice,average,sharp] [--json file] [--low share] [--post ledge|mine|tower|mix]
+// --low: how many of the towers it builds are archer towers, 0 to 1. --post: where it shoots from.
+// mix goes to the mine whenever fewer than three towers stand.
 // The bot obeys every rule of the real game: spread, reload, bolt drop, building waits and stance.
 import {chromium} from 'playwright-core';
 import fs from 'node:fs';
@@ -17,10 +19,11 @@ interface Odd{n:number;first:unknown[]}
 type Round=ReturnType<typeof round>;
 const args=process.argv.slice(2),file=args.includes('--json')&&args[args.indexOf('--json')+1];
 const games=+(+args[0]>0?args[0]:8),names=(args[1]&&!args[1].startsWith('--')?args[1]:Object.keys(SKILLS).join()).split(',');
+const flag=(n: string,d: string)=>args.includes(n)?args[args.indexOf(n)+1]:d,low=+flag('--low','.5'),post=flag('--post','mix');
 const page_=process.env.GAME||new URL('../bread-and-bolts.html',import.meta.url).href;
 
 // Runs inside the page. Plays one round and returns its record.
-function round(k: Skill){
+function round(k: Skill,low: number,post: string){
   const {S,K,V,husks,cam,assault,pads,STATION}=G,DT=1/30,rand=Math.random;
   const gauss=()=>Math.sqrt(-2*Math.log(1-rand()))*Math.cos(6.283*rand());
   if(S.mode!=='menu')S.mode='end';
@@ -28,8 +31,15 @@ function round(k: Skill){
   const log={curve:[] as number[][],falls:0,odd:{} as Record<string,Odd>,lowest:100,peak:0,maxStep:0,slow:0,range:{} as Record<number,number[]>,own:0,built:0,lostTowers:0,rams:0,sources:{} as Record<string,number>};
   const odd=(what: string,info: unknown)=>{const o=log.odd[what]??={n:0,first:[S.clock|0,info]};o.n++};
   let target=null,since=0,ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
+  // Take the post he plays from, if he is not there yet.
+  const settle=()=>{
+    const w=post==='tower'&&G.towers.filter(w=>w.grow>=1).sort((a,b)=>b.hp-a.hp)[0],mine=post==='mine'||post==='tower'&&!w||post==='mix'&&now0()>60&&G.towers.length<3;
+    if(w){if(!S.at)G.enter(w)}else if(mine){if(!S.dock)G.takeDock()}else if(S.dock)G.takeLedge()
+  },now0=()=>S.clock;
   const slots=new Map<Husk,{x:number;z:number;st:string;at:number;told?:number}>();let shots: [Shot,number][]=[];
   const at=(h: Husk)=>h.pts[4].clone();
+  // Whether something solid stands between the eye and him. A person does not shoot at a tower or a ruin.
+  const hidden=(h: Husk)=>{const o=cam.position,t=at(h),n=o.distanceTo(t),d=t.sub(o).normalize(),hit=G.trace(o.clone().addScaledVector(d,.5),d,n-1.5,'p');return !!hit&&(hit.part==='wood'||hit.part==='ground')};
   const worth=(h: Husk)=>{
     const d=h.p.distanceTo(S.p);let w=d;
     if(d>k.reach*(h.st==='crew'?1.2:1)||d<9)return 1e9; // A person waits until he can hit.
@@ -54,12 +64,13 @@ function round(k: Skill){
     }
     if(S.view==='cmd'&&!S.dead&&(cmd-=DT)<=0){
       const free=pads.filter(p=>!p.tw&&!(p.ready!>S.t))[0];
-      if(free){const n=G.towers.length;G.tryBuild(free);log.built+=G.towers.length-n}
+      if(free){const n=G.towers.length;G.tryBuild(free,false,false,rand()<low);log.built+=G.towers.length-n}
       G.view('archer')
     }
+    if(S.view==='archer'&&!S.dead&&!S.ac&&!S.rel)settle();
     if(S.view==='archer'&&!S.dead&&!S.ac&&S.shots<G.BOLTS){
-      if(!target||target.st==='dead'||target.gone||since>6||rand()<DT*.25){
-        let best=null,bw=1e8;for(const h of husks.L){if(h.st==='dead'||h.gone)continue;const w=worth(h)+rand()*12;if(w<bw){bw=w;best=h}}
+      if(!target||target.st==='dead'||target.gone||i%15===0&&hidden(target)||since>6||rand()<DT*.25){
+        let best=null,bw=1e8;for(const h of husks.L){if(h.st==='dead'||h.gone)continue;const w=worth(h)+rand()*12;if(w<bw&&!hidden(h)){bw=w;best=h}}
         if(best!==target){target=best;since=-k.react*(.6+.8*rand());ex=gauss()*k.error;ey=gauss()*k.error*.8}
       }
       since+=DT;
@@ -125,7 +136,7 @@ await Promise.all(names.map(async name=>{
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
     await page.goto(page_+'#test');await page.waitForFunction(()=>window.G);
     const list=all[name]=[] as unknown as Report;
-    for(let i=0;i<games;i++)list.push(await page.evaluate('('+round+')('+JSON.stringify(SKILLS[name as keyof typeof SKILLS])+')'));
+    for(let i=0;i<games;i++)list.push(await page.evaluate('('+round+')('+JSON.stringify(SKILLS[name as keyof typeof SKILLS])+','+low+','+JSON.stringify(post)+')'));
     list.errors=errors
   }finally{await browser.close()}
 }));

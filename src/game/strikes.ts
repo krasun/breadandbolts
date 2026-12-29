@@ -16,7 +16,7 @@ import {buzz} from './phone.ts';
 import {husks} from './people.ts';
 import {damage} from './player.ts';
 import {killHusk, takeStandard} from './raiders.ts';
-import {BURN, CARAVAN_HIT, OWN_BOLT, TOWER_HIT} from './rules.ts';
+import {ARROW, BURN, CARAVAN_HIT, OWN_BOLT, TOWER_HIT} from './rules.ts';
 import {cry, protest, snd} from './sound.ts';
 import {cb, dOf2, fx} from './stage.ts';
 import {S} from './state.ts';
@@ -130,12 +130,14 @@ function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
       snd('metal', p, {g: 1.2 * force, rank: rank(a.who)});
       killHusk(q!, n, 'head', by, a.who === 'p');
     } else {
-      const dm = (part === 'body' ? 1 : 0.5) * (a.who === 'g' ? 0.45 : a.pow + 0.12);
+      const dm = (part === 'body' ? 1 : 0.5) * (a.who === 'g' ? 0.45 * a.pow : a.pow + 0.12);
       if (q!.type !== 'chief') q!.hp -= dm;
       if (q!.type === 'chief' || q!.hp <= 0) killHusk(q!, n, 'body', by, a.who === 'p');
       else {
-        q!.stag = 0.9;
-        q!.sp *= 0.75;
+        // Arrows from a low tower come fast. At a bolt's weight they would pin him to the spot.
+        const light = a.who === 'g' && a.pow < 1;
+        q!.stag = Math.max(q!.stag, light ? ARROW.stag : 0.9);
+        q!.sp *= light ? ARROW.slow : 0.75;
       }
     }
   }
@@ -176,7 +178,7 @@ function hitThing(a: Shot, h: Hit, force: number) {
   if (h.tw && a.who === 'e') {
     if (a.fire && !h.tw.burn) {
       h.tw.burn = BURN.time;
-      fx.fire(h.tw.m.position.clone().add(V(0, 3, 0)), 1, BURN.time);
+      fx.fire(h.tw.m.position.clone().add(V(0, h.tw.low ? 1.6 : 3, 0)), 1, BURN.time);
       feed('Tower ablaze');
     }
     hurtTower(h.tw, TOWER_HIT[a.fire ? 'fire' : a.heavy ? 'heavy' : a.stone ? 'stone' : 'bolt']);

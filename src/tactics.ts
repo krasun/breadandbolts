@@ -88,7 +88,7 @@ export function chooseTarget(h: Husk,towers: Tower[],s: GameState): Aim{
   for(const tower of towers){
     const dist=Math.hypot(h.p.x-tower.x,h.p.z-tower.z);
     if(tower.grow<1||dist>72)continue;
-    const threat=.83+(1-dist/72)*.47+.11*tower.men.length+.35*(1-tower.hp/100)+rnd(.36);
+    const threat=.83+(1-dist/72)*.47+.11*tower.men.length+.35*(1-(tower.low?tower.life:tower.hp/100))+rnd(.36);
     if(threat>score){score=threat;target=tower}
   }
   return target

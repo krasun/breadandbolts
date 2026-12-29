@@ -3,14 +3,14 @@ import type * as T from 'three';
 import {play} from '../audio.ts';
 import {V, clamp} from '../core.ts';
 import {resetMotion} from '../feel.ts';
-import {DECK, type Tower} from '../towers.ts';
-import {height} from '../world.ts';
-import {respawn, takeLedge} from './death.ts';
+import type {Tower} from '../towers.ts';
+import {DOCK, height} from '../world.ts';
+import {respawn, takeDock, takeLedge} from './death.ts';
 import {build, buildWait, markM, pads, select} from './garrison.ts';
 import {cut} from './graphics.ts';
 import {feed} from './notices.ts';
 import {husks} from './people.ts';
-import {enter, ledge} from './player.ts';
+import {dock, enter, ledge} from './player.ts';
 import {lock, releasePointer} from './pointer.ts';
 import {cam, cb, cc, safe, scr} from './stage.ts';
 import {$, S, TEST, hc, releaseKeys} from './state.ts';
@@ -43,7 +43,8 @@ export function cmdClick(x: number, y: number) {
   if (S.dead) {
     // Choosing a post: the nearest marker wins, and one click takes it.
     let best = d(ledge(), 46),
-      post: Tower | null = null;
+      post: Tower | null = null,
+      mine = false;
     for (const q of pads)
       if (q.tw?.grow! >= 1) {
         const n = d(padCenter(q), 46);
@@ -52,11 +53,18 @@ export function cmdClick(x: number, y: number) {
           post = q.tw;
         }
       }
-    if (best < 46) respawn(post);
+    const near = nearDock(x, y);
+    if (near < best) {
+      best = near;
+      post = null;
+      mine = true;
+    }
+    if (best < 46) respawn(post, mine);
     return;
   }
   const at = postAt();
   if (Math.hypot(at.x - x, at.y - y) < 30) return takeLedge();
+  if (nearDock(x, y) < 26) return takeDock();
   for (const site of pads)
     if (d(padCenter(site), 18) < 18) {
       select(site);
@@ -86,7 +94,7 @@ export function cmdClick(x: number, y: number) {
   let b: Pad | null = null,
     bd = 46;
   for (const p of pads) {
-    const q = Math.min(d(p.p, 46), p.tw ? d(cb.copy(p.p).setY(p.p.y + DECK), 52) : 1e9);
+    const q = Math.min(d(p.p, 46), p.tw ? d(cb.copy(p.p).setY(p.p.y + p.tw.deck), 52) : 1e9);
     if (q < bd) {
       bd = q;
       b = p;
@@ -123,8 +131,22 @@ export function zoomMap() {
 const NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 export const towerName = (w: Tower) => 'Tower ' + NUM[pads.findIndex(p => p.tw === w)];
 function padCenter(p: Pad) {
-  return cb.copy(p.p).setY(p.p.y + (p.tw ? DECK + 4.6 : 0.05));
+  return cb.copy(p.p).setY(p.p.y + (p.tw ? p.tw.deck + (p.tw.low ? 3.2 : 4.6) : 0.05));
 }
+// The dock's marker floats just above it, and waits at the edge of the screen when the dock is out of view.
+function dockAt() {
+  const o = dock();
+  o.y += 1.6;
+  scr(o, cc);
+  // Behind the camera, which looks down from the south.
+  if (cc.z > 1) cc.set(innerWidth / 2 + (DOCK.x < S.cx ? -innerWidth : innerWidth), innerHeight * 2, 0);
+  const low = innerHeight <= 500 ? 60 : 100;
+  return cc.set(clamp(cc.x, 34 + safe.l, innerWidth - 34 - safe.r), clamp(cc.y, 60, innerHeight - low - safe.b), 0);
+}
+const nearDock = (x: number, y: number) => {
+  const q = dockAt();
+  return Math.hypot(q.x - x, q.y - y);
+};
 // The ledge lies behind the tower-view camera, so its marker rests at the bottom edge there.
 function postAt() {
   return S.dead ? scr(ledge(), cc) : cc.set(innerWidth / 2, innerHeight - (innerHeight <= 500 ? 32 : 48) - safe.b, 0);
@@ -150,33 +172,36 @@ export function panel() {
     e.className = 'pd' + (q.tw ? ' tw' : '');
     e.innerHTML = q.tw ? `<b>${q.tw.men.length}</b>${S.dead ? `<em>${towerName(q.tw)}</em>` : ''}` : '';
   }
-  const mark = $('post');
-  if (!c || S.dead === 1) {
-    if (!mark.hidden) mark.hidden = true;
-  } else {
-    const s = postAt();
-    mark.hidden = s.z > 1 || s.z < -1;
-    mark.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
+  for (const [id, at] of [['post', postAt], ['mine', dockAt]] as const) {
+    const e = $(id);
+    if (!c || S.dead === 1) {
+      if (!e.hidden) e.hidden = true;
+      continue;
+    }
+    const s = at();
+    e.hidden = s.z > 1 || s.z < -1;
+    e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
   }
   if (!c || !p) {
     if (!el.hidden) el.hidden = true;
     markM.visible = false;
     return;
   }
+  const delay = (p.ready || 0) - S.t,
+    wait = Math.ceil(Math.max(delay, buildWait()));
   const s = scr(padCenter(p), cc);
   el.hidden = false;
   const x = s.x + 260 > innerWidth ? s.x - 232 : s.x + 32;
-  el.style.transform = `translate(${clamp(x, 12 + safe.l, innerWidth - 212 - safe.r)}px,${clamp(s.y - 52, 60, innerHeight - 135)}px)`;
-  const delay = (p.ready || 0) - S.t,
-    wait = Math.ceil(Math.max(delay, buildWait()));
+  el.style.transform = `translate(${clamp(x, 12 + safe.l, innerWidth - 212 - safe.r)}px,${clamp(s.y - 52, 60, innerHeight - (p.tw || wait > 0 ? 135 : 178))}px)`;
   const label = delay > 0 ? 'Rebuild in ' : 'Build in ';
   const key = p.tw ? 'tower' + (p.tw.grow >= 1) : wait > 0 ? label + wait : 'new';
   if (hc.pn !== key) {
     hc.pn = key;
     el.replaceChildren();
-    const button = (label: string, action: (() => void) | null, enabled = true) => {
+    const button = (label: string, action: (() => void) | null, enabled = true, note = '') => {
       const b = document.createElement('button');
       b.textContent = label;
+      if (note) b.append(' ', Object.assign(document.createElement('small'), {textContent: note}));
       b.disabled = !enabled;
       b.onclick = e => {
         b.blur();
@@ -188,7 +213,8 @@ export function panel() {
     const w = p.tw;
     if (!w && wait > 0) button(label + wait + 's', null, false);
     else if (!w) {
-      button('Arbalest tower', () => build(p));
+      button('Arbalest tower', () => build(p), true, 'Tall, sees far');
+      button('Archer tower', () => build(p, false, false, true), true, 'Low, sturdy, quick');
     } else {
       button('Shoot from here', () => enter(w), w.grow >= 1);
     }

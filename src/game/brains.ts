@@ -2,7 +2,6 @@
 import {free, seek} from '../bodies.ts';
 import {V, clamp, lerp, rnd} from '../core.ts';
 import {chooseTarget} from '../tactics.ts';
-import {DECK} from '../towers.ts';
 import {BEARER, steadiness} from '../waves.ts';
 import {STATION, height} from '../world.ts';
 import {lob, loose} from './bolts.ts';
@@ -264,7 +263,7 @@ function mark(h: Husk) {
       ? cb.copy(e).setY(e.y - 0.2)
       : h.aimAt === 'c'
         ? cb.set(STATION.x, STATION.y + 1.6, STATION.z)
-        : cb.set(h.aimAt!.x, h.aimAt!.y + (h.type === 'lob' ? 3 : DECK + 0.6), h.aimAt!.z);
+        : cb.set(h.aimAt!.x, h.aimAt!.y + (h.type !== 'lob' ? h.aimAt!.deck + 0.6 : h.aimAt!.low ? 1.5 : 3), h.aimAt!.z);
   if (h.aimAt === 'p' && S.view === 'archer') {
     const lead = Math.min(0.6, T0.distanceTo(h.p) / 65) * (h.type === 'glint' ? 0.85 : h.type === 'sling' ? 0.6 : 0.4);
     T0.x += S.vx * lead;

@@ -79,7 +79,7 @@ try{
     G.view('cmd');G.select(pad!);S.clock=9;G.step(.016);const free=document.querySelector('#pn button') as HTMLButtonElement,early=[free.textContent,free.disabled];S.built=1;
     const out=[10,11].map(t=>{S.clock=t;G.step(.016);const b=document.querySelector('#pn button') as HTMLButtonElement;return [b!.textContent,b!.disabled]});
     G.select(null);G.view('archer',false);return [early,...out]
-  }),[['Arbalest tower',false],['Build in 35s',true],['Build in 34s',true]]);
+  }),[['Arbalest tower Tall, sees far',false],['Build in 35s',true],['Build in 34s',true]]);
   // Building opens once practice ends.
   await p.evaluate(()=>{G.S.clock=46;G.step(.016)});
   await p.tap('#modes');

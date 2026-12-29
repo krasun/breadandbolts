@@ -4,7 +4,6 @@ import {Kit, V, clamp, hullMat, rnd, upload} from '../core.ts';
 import {miss} from '../feel.ts';
 import {ballistics, capsule, terrainEntry} from '../physics.ts';
 import {createSight} from '../sight.ts';
-import {DECK} from '../towers.ts';
 import {makeTrails} from '../trails.ts';
 import {form} from '../waves.ts';
 import {arrowGeo} from '../weapons.ts';
@@ -92,7 +91,7 @@ export function trace(o: Vec, d: Vec, max: number, who: Side, from = S.at) {
   }
   for (const w of towers) {
     if (who === 'g' || (from === w && who === 'p')) continue;
-    const t = capsule(o, d, bottom.set(w.x, w.y + 1, w.z), top.set(w.x, w.y + DECK - 0.55, w.z), 1.25);
+    const t = capsule(o, d, bottom.set(w.x, w.y + 1, w.z), top.set(w.x, w.y + w.deck - 0.55, w.z), 1.25);
     if (t! > 0) accept(t, 'wood', {tw: w});
   }
   accept(terrainEntry(o, d, max, height), 'ground');
