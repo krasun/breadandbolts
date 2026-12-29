@@ -46,7 +46,7 @@ export const S: GameState = {
   pose: 0,
   cr: 0,
   at: null,
-  dock: false
+  mound: false
 } as Partial<GameState> as GameState;
 export const K: Record<string, Flag> = {};
 export const LT: {t: number; f: () => void}[] = [];

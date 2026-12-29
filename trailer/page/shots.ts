@@ -139,7 +139,7 @@ D.posts={b:[0,642/60/BEAT],pov:1,hud:1,setup(){quiet=true;war(131);document.head
    if(i===176){const w=G.pads[2].tw!;G.burst(V(w.x,w.y+4.6,w.z-1),'g');fx.fire(V(w.x,w.y+3,w.z),1.6,7);G.hurtTower(w,999)}
    if(i===tab){G.view('cmd');S.foc=0;this.c.style.display=''}
    if(i>=tab&&i<=click){const b=document.querySelector('#mine')!.getBoundingClientRect(),u=ease((i-tab-8)/(click-tab-16)),x=lerp(innerWidth*.5,b.x+b.width/2,u),y=lerp(innerHeight*.55,b.y+b.height/2,u);
-     this.c.style.transform=`translate(${x}px,${y}px) scale(${i>click-8?.8:1})`;if(i===click){this.c.style.display='none';G.cmdClick(x,y);if(!S.dock)throw Error('the click missed the mine');S.foc=0;this.at(1,3);S.yaw+=.12;console.log('check posts Mine')}}},cam(){}};
+     this.c.style.transform=`translate(${x}px,${y}px) scale(${i>click-8?.8:1})`;if(i===click){this.c.style.display='none';G.cmdClick(x,y);if(!S.mound)throw Error('the click missed the mine');S.foc=0;this.at(1,3);S.yaw+=.12;console.log('check posts Mine')}}},cam(){}};
 const late: [number,()=>void][]=[];let now=0;window.setTimeout=((f: ()=>void,ms=0)=>{late.push([now+ms,f]);return late.length}) as typeof window.setTimeout;
 const animate=()=>{now+=1000/60;for(let i=late.length;i--;)if(late[i][0]<=now)late.splice(i,1)[0][1]();
  for(const a of document.getAnimations() as (Animation&{film?: number})[]){if(a.film===undefined){a.film=0;a.pause()}else a.film!+=1000/60;const end=a.effect?.getComputedTiming().endTime??0;if(a.film!>=+end)a.finish();else a.currentTime=a.film!}};

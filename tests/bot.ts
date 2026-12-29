@@ -34,7 +34,7 @@ function round(k: Skill,low: number,post: string){
   // Take the post he plays from, if he is not there yet.
   const settle=()=>{
     const w=post==='tower'&&G.towers.filter(w=>w.grow>=1).sort((a,b)=>b.hp-a.hp)[0],mine=post==='mine'||post==='tower'&&!w||post==='mix'&&now0()>60&&G.towers.length<3;
-    if(w){if(!S.at)G.enter(w)}else if(mine){if(!S.dock)G.takeDock()}else if(S.dock)G.takeLedge()
+    if(w){if(!S.at)G.enter(w)}else if(mine){if(!S.mound)G.takeMound()}else if(S.mound)G.takeLedge()
   },now0=()=>S.clock;
   const slots=new Map<Husk,{x:number;z:number;st:string;at:number;told?:number}>();let shots: [Shot,number][]=[];
   const at=(h: Husk)=>h.pts[4].clone();

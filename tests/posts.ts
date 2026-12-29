@@ -1,4 +1,4 @@
-// The archer tower and the dock of the salt mine: building one, shooting from both, falling on both and moving between posts.
+// The archer tower and the mound of the salt mine: building one, shooting from both, falling on both and moving between posts.
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 const shots=process.env.SHOTS;
@@ -15,7 +15,7 @@ try{
   const step=(s: number)=>page.evaluate((s: number)=>{for(let i=0;i<Math.round(s*60);i++){G.husks.L.length=0;G.S.reinforce=1e9;G.step(1/60)}G.draw();G.step(1/60);G.draw()},s);
   const shot=async (n: string)=>{if(shots){await page.waitForTimeout(300);await page.screenshot({path:`${shots}/${n}.png`})}};
   const click=async (sel: string)=>{const b=await page.locator(sel).boundingBox();await page.mouse.click(b!.x+b!.width/2,b!.y+b!.height/2)};
-  const at=()=>page.evaluate(()=>({view:G.S.view,dead:G.S.dead,hp:G.S.hp,dock:G.S.dock,tower:G.pads.findIndex(p=>p.tw&&p.tw===G.S.at),up:+(G.S.p.y-G.height(G.S.p.x,G.S.p.z)).toFixed(1),off:+Math.hypot(G.S.p.x-G.DOCK.x,G.S.p.z-G.DOCK.z).toFixed(1)}));
+  const at=()=>page.evaluate(()=>({view:G.S.view,dead:G.S.dead,hp:G.S.hp,mound:G.S.mound,tower:G.pads.findIndex(p=>p.tw&&p.tw===G.S.at),up:+(G.S.p.y-G.height(G.S.p.x,G.S.p.z)).toFixed(1),off:+Math.hypot(G.S.p.x-G.MOUND.x,G.S.p.z-G.MOUND.z).toFixed(1)}));
 
   // The panel offers both towers, and one build uses up the practice allowance for either.
   await page.keyboard.press('Tab');await page.evaluate(()=>G.select(G.pads[2]));await step(.1);
@@ -58,53 +58,54 @@ try{
   await page.evaluate(()=>G.enter(G.pads[2].tw!));await step(.5);
   assert.deepEqual([(await at()).tower,(await at()).up],[2,2.5]);await shot('archer-tower');
 
-  // To the dock from tower view, by its marker. The ledge brings you back.
+  // To the mound from tower view, by its marker. The ledge brings you back.
   await page.keyboard.press('Tab');await step(.4);await shot('markers');await click('#mine');await step(.4);
-  let s=await at();assert.deepEqual([s.view,s.dock,s.tower,s.up],['archer',true,-1,1.1]);assert.ok(s.off<1);await shot('dock');
+  const onTop=()=>assert.ok(Math.abs(s.up-1.1)<.21,'stands '+s.up+' high');
+  let s=await at();assert.deepEqual([s.view,s.mound,s.tower],['archer',true,-1]);assert.ok(s.off<1);onTop();await shot('mound');
   assert.equal(await page.evaluate(()=>G.pads[2].tw!.men.filter(h=>!h.gone).length),2,'the crewman takes his place back');
 
   // You cannot walk off it in any direction, and jumping lands you on it.
   for(const key of ['KeyW','KeyA','KeyS','KeyD']){
     await page.evaluate(k=>{G.K[k]=1;G.K.ShiftLeft=1},key);await step(2);await page.evaluate(k=>{G.K[k]=0;G.K.ShiftLeft=0},key);
-    s=await at();assert.ok(s.off<2,key+' leaves the dock');assert.equal(s.up,1.1)
+    s=await at();assert.ok(s.off<1.3,key+' leaves the mound');onTop()
   }
-  await page.keyboard.press('Space');await step(.2);assert.ok((await at()).up>1.3);await step(1.5);assert.equal((await at()).up,1.1);
+  await page.keyboard.press('Space');await step(.2);assert.ok((await at()).up>1.3);await step(1.5);s=await at();onTop();
   // Tab there and back keeps the place, aim and stance.
-  await page.evaluate(()=>{G.takeDock();Object.assign(G.S,{yaw:-.6,pose:1})});await step(1);
+  await page.evaluate(()=>{G.takeMound();Object.assign(G.S,{yaw:-.6,pose:1})});await step(1);
   await page.keyboard.press('Tab');await step(.3);await page.keyboard.press('Tab');await step(.1);
-  assert.deepEqual(await page.evaluate(()=>[G.S.dock,G.S.yaw,G.S.pose,G.S.view]),[true,-.6,1,'archer']);
+  assert.deepEqual(await page.evaluate(()=>[G.S.mound,G.S.yaw,G.S.pose,G.S.view]),[true,-.6,1,'archer']);
 
   // Bolts leave over the parapet in every stance, toward each arch, the wagons' front and the ram.
   const blocked=await page.evaluate(()=>{
     const {S,V}=G,out: string[]=[];
     for(const pose of [0,1,2])for(const [x,z] of [[-30,-150],[-8,-140],[4,-130],[4,-90],[20,-120]]){
-      G.takeDock();S.pose=S.cr=pose;const o=V(S.p.x,S.p.y+[1.66,1.26,.95][pose],S.p.z),d=G.lob(o,V(x,G.height(x,z)+1.2,z),G.SPEED);
+      G.takeMound();S.pose=S.cr=pose;const o=V(S.p.x,S.p.y+[1.66,1.26,.95][pose],S.p.z),d=G.lob(o,V(x,G.height(x,z)+1.2,z),G.SPEED);
       const hit=G.trace(o.addScaledVector(d,.5),d,4,'p');if(hit)out.push(pose+' '+x+','+z+' '+hit.part)
     }return out
   });
   assert.deepEqual(blocked,[]);
   // Sitting behind it stops most level shots, standing does not.
   const cover=await page.evaluate(()=>{
-    const {S,V}=G,share=(pose: number)=>{G.takeDock();S.pose=S.cr=pose;let hits=0;
+    const {S,V}=G,share=(pose: number)=>{G.takeMound();S.pose=S.cr=pose;let hits=0;
       for(let i=0;i<40;i++){const o=V(S.p.x+10+i*.4,1.6,S.p.z-50),to=V(S.p.x+((i%5)-2)*.1,S.p.y+[1.66,1.26,.95][pose]-.2,S.p.z),d=to.sub(o).normalize();if(G.trace(o,d,70,'e')?.part==='player')hits++}return hits/40};
     return [share(0),share(2)]
   });
   assert.ok(cover[0]>.5&&cover[1]<cover[0]*.5,'cover '+cover);
 
-  // Falling there leaves the body on the dock, not inside it. Then the map offers the dock again.
-  await page.evaluate(()=>{G.takeDock();G.damage(200,G.V(.3,0,1))});await step(2.5);await shot('dock-fall');
-  assert.ok(await page.evaluate(()=>{const h=G.S.fall!.h,{x,z,half,top}=G.DOCK;return h.pts.every(p=>Math.abs(p.x-x)>half||Math.abs(p.z-z)>half||p.y>G.height(x,z)+top-.15)}),'the body sinks into the dock');
+  // Falling there leaves the body on the mound, not inside it. Then the map offers the mound again.
+  await page.evaluate(()=>{G.takeMound();G.damage(200,G.V(.3,0,1))});await step(2.5);await shot('mound-fall');
+  assert.ok(await page.evaluate(()=>{return G.S.fall!.h.pts.every(p=>p.y>G.mound(p.x,p.z)-.1)}),'the body sinks into the mound');
   await step(3);assert.equal((await at()).dead,2);await shot('pick');
-  await click('#mine');await step(.2);s=await at();assert.deepEqual([s.dead,s.hp,s.dock,s.view],[0,100,true,'archer']);
-  // From the dock to a tower, and from a tower that falls to the ledge or the dock.
-  await page.evaluate(()=>G.enter(G.pads[2].tw!));await step(.1);assert.deepEqual([(await at()).dock,(await at()).tower],[false,2]);
+  await click('#mine');await step(.2);s=await at();assert.deepEqual([s.dead,s.hp,s.mound,s.view],[0,100,true,'archer']);
+  // From the mound to a tower, and from a tower that falls to the ledge or the mound.
+  await page.evaluate(()=>G.enter(G.pads[2].tw!));await step(.1);assert.deepEqual([(await at()).mound,(await at()).tower],[false,2]);
   await page.evaluate(()=>G.hurtTower(G.pads[2].tw!,999));await step(2);
   assert.ok(await page.evaluate(()=>{const b=G.S.fall!.h.pts[0];return b.y-G.height(b.x,b.z)<1}));
   await step(3.4);assert.equal((await at()).dead,2);await click('#post');await step(.1);
-  s=await at();assert.deepEqual([s.dead,s.dock],[0,false]);
+  s=await at();assert.deepEqual([s.dead,s.mound],[0,false]);
 
   // A new round starts on the ledge, wherever the last one ended.
-  await page.evaluate(()=>{G.takeDock();G.S.over=1;G.begin();G.S.manual=1});await step(.1);assert.equal((await at()).dock,false);
+  await page.evaluate(()=>{G.takeMound();G.S.over=1;G.begin();G.S.manual=1});await step(.1);assert.equal((await at()).mound,false);
 
   // Phones: both markers stay on the screen and apart, and both buttons fit.
   await page.evaluate(()=>{for(const p of G.pads)if(!p.tw&&p!==G.pads[5])G.build(p,false,p===G.pads[3])});
@@ -112,11 +113,11 @@ try{
     await page.setViewportSize({width,height});
     await page.evaluate(()=>{G.resize();document.body.classList.toggle('touch',innerWidth<1000);G.view('archer');G.damage(200,G.V(.3,0,1))});await step(6);await shot('pick-'+n);
     for(const id of ['#post','#mine']){const b=await page.locator(id).boundingBox();assert.ok(b&&b.x>=0&&b.y>=0&&b.x+b.width<=width&&b.y+b.height<=height,n+' '+id)}
-    await click('#mine');await step(.2);s=await at();assert.deepEqual([s.dead,s.dock],[0,true],n);await shot('dock-'+n);
+    await click('#mine');await step(.2);s=await at();assert.deepEqual([s.dead,s.mound],[0,true],n);await shot('mound-'+n);
     await page.evaluate(()=>{G.view('cmd');G.select(G.pads[5]);G.S.phase='war';G.S.nextBuild=0;G.S.t+=50});await step(.3);await shot('build-'+n);
     const box=await page.locator('#pn').boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<=height&&box.x+box.width<=width,n+' panel '+JSON.stringify(box));
     await page.evaluate(()=>{G.select(null);G.view('archer');G.takeLedge()})
   }
   assert.deepEqual(errors,[]);
-  console.log('Passed archer tower and mine dock checks.',JSON.stringify(duty),'hits standing and seated',JSON.stringify(cover))
+  console.log('Passed archer tower and mine mound checks.',JSON.stringify(duty),'hits standing and seated',JSON.stringify(cover))
 }finally{await browser.close()}

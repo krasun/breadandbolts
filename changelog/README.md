@@ -2,6 +2,11 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 29 December 2026: a rougher mine entrance
+
+- **The post at the mine is now a small mound.** The neat stone platform is gone. You stand on a low hill of sand behind a few crooked salt blocks, and its marker reads Mine entrance.
+- **Fixed: a blinking shadow.** The shadow of the cliff beside the mine no longer flickers when frames run late.
+
 ## 29 December 2026: the mine and the archer tower
 
 [![Shooting an oil jar among the raiders from the salt mine](2026-12-29-mine-and-archer-tower.jpg)](2026-12-29-mine-and-archer-tower.mp4)

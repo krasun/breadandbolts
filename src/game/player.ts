@@ -3,7 +3,7 @@ import {play} from '../audio.ts';
 import {clamp, lerp, rnd} from '../core.ts';
 import {move, resetMotion, shake, spread} from '../feel.ts';
 import {BEAT} from '../weapons.ts';
-import {DOCK, height} from '../world.ts';
+import {MOUND, height, mound} from '../world.ts';
 import {loose} from './bolts.ts';
 import {view} from './command.ts';
 import {die} from './death.ts';
@@ -20,7 +20,7 @@ export function enter(w: Tower) {
   S.air = S.vy = 0;
   resetMotion(S);
   S.at = w;
-  S.dock = false;
+  S.mound = false;
   S.pose = 0;
   S.cr = 0;
   S.p.set(w.x, w.y + w.deck + 0.05, w.z - 0.94);
@@ -93,11 +93,11 @@ export function damage(n: number, dir: Vec) {
   else groan();
 }
 // ---------- death and return: the battle goes on while the player is down ----------
-// The dock of the salt mine: nothing can destroy it, but it stands low and close to the raiders.
-export const dock = (o = cb) => o.set(DOCK.x, height(DOCK.x, DOCK.z) + DOCK.top, DOCK.z - 0.9);
+// The mound by the entrance of the salt mine: nothing can destroy it, but it stands low and close to the raiders.
+export const mine = (o = cb) => o.set(MOUND.x, mound(MOUND.x, MOUND.z - 0.9), MOUND.z - 0.9);
 // The floor under your feet, wherever you stand.
 const ground = () =>
-  S.at ? S.at.y + S.at.deck + 0.05 : S.dock ? height(DOCK.x, DOCK.z) + DOCK.top : height(S.p.x, S.p.z);
+  S.at ? S.at.y + S.at.deck + 0.05 : S.mound ? mound(S.p.x, S.p.z) : height(S.p.x, S.p.z);
 export const ledge = (o = cb) => o.set(0, height(0, -12.8), -12.8);
 export function jump() {
   S.air = 1;
@@ -125,8 +125,8 @@ export function player(dt: number) {
     w = S.at;
   const ok = w
     ? (a: number, b: number) => Math.abs(a - w.x) < 1 && Math.abs(b - w.z) < 1
-    : S.dock
-    ? (a: number, b: number) => Math.abs(a - DOCK.x) < DOCK.half - 0.7 && Math.abs(b - DOCK.z) < DOCK.half - 0.7
+    : S.mound
+    ? (a: number, b: number) => Math.hypot(a - MOUND.x, b - MOUND.z) < MOUND.half
     : (a: number, b: number) => {
         if (Math.hypot(a, b - 2) > 19 || b < -13.45 + Math.abs(a) * 0.12) return false;
         const h = height(a, b);

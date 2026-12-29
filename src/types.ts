@@ -35,7 +35,7 @@ export interface Solid {
   rock?: Flag;
   hood?: Flag;
   pad?: Flag;
-  dock?: Flag;
+  mound?: Flag;
 }
 export type SolidShape = Omit<Solid, 'r'> & {r?: number};
 export interface Circle {
@@ -152,8 +152,8 @@ export interface Husk {
   cellP?: Vec;
   shP?: Vec | null;
   muz?: Vec;
-  // The fall. floor: he fell on something raised, this high.
-  floor?: number;
+  // He fell on the mound by the mine.
+  mound?: boolean;
   dt: number;
   fw: Vec;
   side: number;
@@ -471,8 +471,8 @@ export interface GameState extends Feel {
   vy: number;
   pose: number;
   at: Tower | null;
-  // On the dock of the salt mine instead of the ledge.
-  dock: boolean;
+  // On the mound by the salt mine instead of the ledge.
+  mound: boolean;
   // Health: yours and the caravan's
   hp: number;
   st: number;

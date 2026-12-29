@@ -4,13 +4,13 @@ import {play} from '../audio.ts';
 import {V, clamp} from '../core.ts';
 import {resetMotion} from '../feel.ts';
 import type {Tower} from '../towers.ts';
-import {DOCK, height} from '../world.ts';
-import {respawn, takeDock, takeLedge} from './death.ts';
+import {MOUND, height} from '../world.ts';
+import {respawn, takeMound, takeLedge} from './death.ts';
 import {build, buildWait, markM, pads, select} from './garrison.ts';
 import {cut} from './graphics.ts';
 import {feed} from './notices.ts';
 import {husks} from './people.ts';
-import {dock, enter, ledge} from './player.ts';
+import {mine, enter, ledge} from './player.ts';
 import {lock, releasePointer} from './pointer.ts';
 import {cam, cb, cc, safe, scr} from './stage.ts';
 import {$, S, TEST, hc, releaseKeys} from './state.ts';
@@ -53,7 +53,7 @@ export function cmdClick(x: number, y: number) {
           post = q.tw;
         }
       }
-    const near = nearDock(x, y);
+    const near = nearMound(x, y);
     if (near < best) {
       best = near;
       post = null;
@@ -64,7 +64,7 @@ export function cmdClick(x: number, y: number) {
   }
   const at = postAt();
   if (Math.hypot(at.x - x, at.y - y) < 30) return takeLedge();
-  if (nearDock(x, y) < 26) return takeDock();
+  if (nearMound(x, y) < 26) return takeMound();
   for (const site of pads)
     if (d(padCenter(site), 18) < 18) {
       select(site);
@@ -133,18 +133,18 @@ export const towerName = (w: Tower) => 'Tower ' + NUM[pads.findIndex(p => p.tw =
 function padCenter(p: Pad) {
   return cb.copy(p.p).setY(p.p.y + (p.tw ? p.tw.deck + (p.tw.low ? 3.2 : 4.6) : 0.05));
 }
-// The dock's marker floats just above it, and waits at the edge of the screen when the dock is out of view.
-function dockAt() {
-  const o = dock();
+// The mound's marker floats just above it, and waits at the edge of the screen when the mound is out of view.
+function moundAt() {
+  const o = mine();
   o.y += 1.6;
   scr(o, cc);
   // Behind the camera, which looks down from the south.
-  if (cc.z > 1) cc.set(innerWidth / 2 + (DOCK.x < S.cx ? -innerWidth : innerWidth), innerHeight * 2, 0);
+  if (cc.z > 1) cc.set(innerWidth / 2 + (MOUND.x < S.cx ? -innerWidth : innerWidth), innerHeight * 2, 0);
   const low = innerHeight <= 500 ? 60 : 100;
   return cc.set(clamp(cc.x, 34 + safe.l, innerWidth - 34 - safe.r), clamp(cc.y, 60, innerHeight - low - safe.b), 0);
 }
-const nearDock = (x: number, y: number) => {
-  const q = dockAt();
+const nearMound = (x: number, y: number) => {
+  const q = moundAt();
   return Math.hypot(q.x - x, q.y - y);
 };
 // The ledge lies behind the tower-view camera, so its marker rests at the bottom edge there.
@@ -172,7 +172,7 @@ export function panel() {
     e.className = 'pd' + (q.tw ? ' tw' : '');
     e.innerHTML = q.tw ? `<b>${q.tw.men.length}</b>${S.dead ? `<em>${towerName(q.tw)}</em>` : ''}` : '';
   }
-  for (const [id, at] of [['post', postAt], ['mine', dockAt]] as const) {
+  for (const [id, at] of [['post', postAt], ['mine', moundAt]] as const) {
     const e = $(id);
     if (!c || S.dead === 1) {
       if (!e.hidden) e.hidden = true;

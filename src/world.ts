@@ -19,9 +19,9 @@ const MESAS=[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-25
 // lone towers on the skyline: drawn, but no part of height()
 const SKYLINE=[...MESAS,[-128,-400,14,54],[-101,-418,9,37],[46,-505,13,60],[-300,-250,15,64],[292,-138,13,62],[150,-560,11,66]];
 export const STATION=V(4,0,-62);
-// The loading dock of the salt mine, a stack of cut blocks you can shoot from. half: how far it reaches
-// from its middle, top: how high it stands, wall: its parapet above that.
-export const DOCK={x:-23.5,z:-60,half:2,top:1.1,wall:.8};
+// The mound by the entrance of the salt mine, a second post to shoot from. half: how far you may step from
+// its middle, foot: how far it reaches, top: how high it stands.
+export const MOUND={x:-23.5,z:-60,half:1.25,foot:4,top:1.1};
 // Which rocks can reach each 40 m square, in their own order. Most of the desert has none.
 const NEAR=new Map<number[][],(number[][] | undefined)[]>();
 function reaching(x: number,z: number,mesas: number[][]){
@@ -51,6 +51,11 @@ export function height(x: number,z: number){
   const i=u|0,j=v|0,s=u-i,t=v-j;
   const a=corner(i,j),b=corner(i+1,j),c=corner(i,j+1),d=corner(i+1,j+1);
   return a+(b-a)*s+(c-a+(a-b-c+d)*s)*t
+}
+// The ground with the mound on it. Only you and your body stand on it, everyone else walks around.
+export function mound(x: number,z: number){
+  const u=x-MOUND.x,v=z-MOUND.z,g=height(x,z),d=Math.hypot(u,v)*(.9+.24*noise(u*.6+40,v*.6+7)),k=1-sstep(1.3,MOUND.foot,d);
+  return k?g+(height(MOUND.x,MOUND.z)+MOUND.top-g+(noise(u*1.4+9,v*1.4+3)-.5)*.14)*k:g
 }
 const ROAD=[-520,-400,-300,-220,-150,-110,-80].map(z=>V(4+22*Math.sin((z+62)*.017),0,z));
 const LANE: T.Vector3[]=[],road=new T.CatmullRomCurve3(ROAD);for(let i=0;i<=90;i++)LANE.push(road.getPointAt(i/90));
@@ -347,6 +352,9 @@ class Drifts{
   add(x: number,z: number,r: number,h: number,tail=1.7){this.at.push([x,z,r]);const b=this.P.length/3,rings=LIGHT?3:6,n=LIGHT?10:20;for(let j=0;j<=rings;j++)for(let i=0;i<n;i++){const q=j/rings,a=i/n*6.283,dx=Math.cos(a)*q,wob=.8+.4*noise(Math.cos(a)*1.7+x,Math.sin(a)*1.7+z),X=x+dx*r*wob*(dx>0?tail:1),Z=z+Math.sin(a)*q*r*wob*.9+dx*r*.17,k=(1-q*q)**2;
       this.P.push(X,height(X,Z)+h*k*(.75+.5*noise(X*1.3,Z*1.3))-.05*q*q,Z);this.O.push(q*q-1)}
     for(let j=0;j<rings;j++)for(let i=0;i<n;i++){const a=b+j*n+i,c=b+j*n+(i+1)%n;this.I.push(a,c,a+n,c,c+n,a+n)}}
+  mound(){const b=this.P.length/3,rings=LIGHT?6:14,n=LIGHT?16:40,R=MOUND.foot*1.12;for(let j=0;j<=rings;j++)for(let i=0;i<n;i++){const q=j/rings,a=i/n*2*Math.PI,x=MOUND.x+Math.cos(a)*q*R,z=MOUND.z+Math.sin(a)*q*R;
+      this.P.push(x,mound(x,z)-.05*q**6,z);this.O.push(q*q-1)}
+    for(let j=0;j<rings;j++)for(let i=0;i<n;i++){const a=b+j*n+i,c=b+j*n+(i+1)%n;this.I.push(a,c,a+n,c,c+n,a+n)}}
   geometry(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.P,3));g.setAttribute('aOcc',new T.Float32BufferAttribute(this.O,1));g.setIndex(this.I);g.computeVertexNormals();return g}}
 
 // Bare triangles with colour and a sway weight, for palms and scrub.
@@ -475,7 +483,7 @@ const STONES=[-80,-128,-160].map(z=>[4+22*Math.sin((z+62)*.017)+4.2,z]);
 // Ground that loose rock must leave clear, listed before anything is scattered.
 const KEEP=[...RUINS.map(([x,z])=>[x,z,3]),...PALMS.map(([x,z])=>[x,z,.9]),...STONES.map(([x,z])=>[x,z,1]),
   [-13,-75,3.4],[15,-74,3.4],[10,-91,3.4],[-27,-67,3.4],[27,-71,3.4],[-13,-98,3.4],[18,-101,3.4], // tower foundations
-  [-11,-116,1.5],[18,-116,1.5],[-37,-57,13],[DOCK.x,DOCK.z,3.6], // smoke carriers' marks and the mine yard
+  [-11,-116,1.5],[18,-116,1.5],[-37,-57,13],[MOUND.x,MOUND.z,3.6], // smoke carriers' marks and the mine yard
   ...Array.from({length:17},(_,i)=>[-92+i*9.2,-176-i*1.7,2.6]),
   ...Object.values(ORIGINS).flatMap(([a,b])=>[[...a,6],[...b,5]])];
 const open=(x: number,z: number,r: number)=>!onLanes(x,z,r)&&!gateway(x,z,r)&&KEEP.every(([a,b,q])=>(a-x)**2+(b-z)**2>(q+r)**2)&&free(x,z,r*.8);
@@ -494,7 +502,7 @@ export function tiles(scene: T.Scene,mesh: T.Mesh,size: number,lie?: boolean){
   scene.remove(mesh);
   return all.map(b=>{const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new T.BufferAttribute(b.ix,1));t.boundingBox=b.box;t.boundingSphere=b.box.getBoundingSphere(new T.Sphere());
     const m=new T.Mesh(t,mesh.material);// level sand casts nothing
-    m.castShadow=mesh.castShadow&&(!lie||b.box.max.y-b.box.min.y>1.6);m.receiveShadow=mesh.receiveShadow;Object.assign(m.userData,mesh.userData);scene.add(m);return m})
+    m.castShadow=mesh.castShadow&&(!lie||b.box.max.y-b.box.min.y>1.2);m.receiveShadow=mesh.receiveShadow;Object.assign(m.userData,mesh.userData);scene.add(m);return m})
 }
 // Everything that never moves is drawn as one batch.
 export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
@@ -638,17 +646,19 @@ export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number
    // tripod hoist with a hanging block
    const top=[4.2,5.6,-2.7];for(const a of[.4,2.5,4.6])k.bar([4.2+Math.cos(a)*1.5,0,-2.7+Math.sin(a)*1.5],top,.075,{c:T0,m:0,w:.16});k.tor(.3,.05,{p:[4.2,5.1,-2.7],c:T1,m:0},18);k.bar([4.2,5.1,-2.7],[4.2,2.3,-2.7],.02,{c:0xc7a878,m:0,w:0});block(k,.8,.55,.6,{p:[4.2,2.05,-2.7],r:[0,.4,0],c:SW});cord(k,[[4.2,2.36,-2.7],[4.60,2.30,-2.72],[4.64,1.76,-2.72],[4.2,1.755,-2.7],[3.78,1.76,-2.68],[3.80,2.30,-2.68],[4.21,2.37,-2.7]],.018,{},30,5);coil(k,[4.2,5.42,-2.7],[4.2,5.56,-2.7],.13,.022,5);
    for(const e of[-1,1]){k.bar([1.9,1.9,e*2.1],[2.3,2.5,e*2.2],.035,{c:T1,m:0});k.lathe([[0,-.10],[.055,-.08],[.085,0],[.060,.12],[.026,.24],[0,.36]],{p:[2.32,2.60,e*2.2],c:0xff8a2a,e:2.6,w:0},9);k.lathe([[.03,-.14],[.10,-.10],[.115,.0]],{p:[2.32,2.60,e*2.2],c:0x2c2a29,m:.8,w:.2},9);for(let i=0;i<6;i++){const a=i*1.047;k.bar([2.32+Math.cos(a)*.06,2.48,e*2.2+Math.sin(a)*.06],[2.32+Math.cos(a)*.115,2.68,e*2.2+Math.sin(a)*.115],.009,{c:0x2c2a29,m:.8,w:.2},4)}}
-   // The dock: three courses of floor, a parapet on three sides and steps at the back, all cut salt.
-  {const {x:X,z:Z,half:h,top,wall}=DOCK,Y=height(X,Z),S4=[0xf0ebe3,0xdccbb9,0xe9ded2,0xf0dcd2];let n=0;
-   const lay=(w: number,t: number,d: number,p: number[])=>block(k,w-.02,t-.01,d-.02,{p:[X-x+p[0],Y-y+p[1],Z-z+p[2]],r:[0,.03*(hash(++n,3)-.5),0],c:S4[n%4]});
-   for(let l=0;l<3;l++)for(let i=0;i<5;i++)for(let j=0;j<5;j++)if(l===2||i%4===0||j%4===0)lay(h*.4,top/3+.06,h*.4,[(i-2)*h*.4,(l+.5)*top/3-.03,(j-2)*h*.4]);
-   const rail=(u: number,v: number,turn: boolean)=>{for(let l=0;l<2;l++)lay(turn?.40:.56,wall/2,turn?.56:.40,[u+(turn?0:(l-.5)*.1),top+(l+.5)*wall/2,v+(turn?(l-.5)*.1:0)]);
-     COL.push({stone:true,x:X+u,z:Z+v,r:.27,y0:Y+top-.2,y1:Y+top+wall-.16})};
-   for(let i=0;i<7;i++)rail((i-3)*.57,-h+.18,false);
-   for(const e of[-1,1])for(let i=1;i<(e>0?6:5);i++)rail(e*(h-.18),-h+.18+i*.57,true);
-   lay(1.3,top/3,.5,[0,top*.5,h+.22]);lay(1.3,top/3,.5,[0,top/6,h+.22]);lay(1.3,top/3,.5,[0,top/6,h+.70]);
-   for(const u of[-1.2,0,1.2])for(const v of[-1.2,0,1.2])COL.push({stone:true,x:X+u,z:Z+v,r:.8,y0:Y-1,y1:Y+top-.5});
-   solid({x:X,z:Z,hx:h,hz:h,top,dock:1});solid({x:X,z:Z+h+.45,hx:.65,hz:.5,top:top/2});OBST.push({x:X,z:Z,r:h+.6})}
+   // The mound by the entrance: sand over spoil, a rough breastwork of salt blocks on its brow and a few that slid off.
+  {const {x:X,z:Z,top}=MOUND,Y=height(X,Z),S4=[0xf0ebe3,0xdccbb9,0xe9ded2,0xf0dcd2];drifts.mound();
+   // Bearing from north in degrees, distance, width, height, depth, and whether it lies on the block below it.
+   [[-55,1.86,.60,.40,.44],[-35,1.92,.66,.44,.40],[-14,1.84,.58,.38,.46],[6,1.93,.64,.43,.42],[27,1.85,.62,.40,.45],[47,1.93,.60,.42,.40],
+    [-45,1.90,.58,.36,.40,.36],[-23,1.86,.62,.34,.38,.37],[15,1.90,.60,.38,.40,.37],[36,1.87,.54,.34,.42,.36],
+    [-84,1.90,.64,.42,.42],[-108,1.98,.48,.34,.40],[74,1.88,.60,.44,.42],[99,1.97,.62,.36,.40],
+    [-68,2.75,.60,.38,.40],[20,2.72,.56,.36,.42],[58,2.98,.62,.40,.38],[-26,3.05,.44,.32,.36],[138,2.60,.58,.36,.42]].forEach(([deg,r,w,h,d,on],n)=>{
+     const a=deg*Math.PI/180,u=Math.sin(a)*r,v=-Math.cos(a)*r,brow=r<2.1,q=(i: number)=>hash(n+1,i)-.5,tip=on?.09:brow?.16:.7;
+     const low=on?Y+top+on:mound(X+u,Z+v)-.06,tall=on||!brow?h:Y+top+h-low,mid=low+tall/2;
+     block(k,w,tall,d,{p:[X-x+u,mid-y,Z-z+v],r:[tip*q(3),-a+q(4)*(brow?.6:3),tip*q(5)],c:S4[n%4]});
+     if(brow)COL.push({stone:true,x:X+u,z:Z+v,r:.28,y0:low-.2,y1:low+tall-.08})});
+   COL.push({stone:true,x:X,z:Z,r:2.1,y0:Y-1,y1:Y+top*.5},{stone:true,x:X,z:Z,r:1.5,y0:Y-1,y1:Y+top-.15});
+   solid({x:X,z:Z,r:3.2,top,mound:1});OBST.push({x:X,z:Z,r:3.2})}
    put(k,x,z,0,y-height(x,z));OBST.push({x:x+5,z:z,r:6.5});
    for(const e of[-1,1])solid({x:x+1.4,z:z+e*1.95,hx:1.4,hz:.34});solid({x:x+5.6,z,hx:.9,hz:.66,top:1.1});solid({x:x+9.65,z:z-1.2,hx:.36,hz:.95,top:1.6});
    for(const[a,c,r]of[[3.2,5.4,2.4],[7.4,6.6,1.8],[4.4,-5.2,2.1],[8.8,-4.4,1.35]])solid({x:x+a,z:z+c,r});

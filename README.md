@@ -42,9 +42,9 @@ You command the towers and shoot the arbalest yourself. Both jobs run on the sam
 | Click, E or Enter | Shoot in archer view |
 | F or right-click | Turn Focus on or off in archer view |
 | F in tower view | Zoom the map |
-| Click a marker after falling | Return to the ledge, the mine or that tower |
+| Click a marker after falling | Return to the ledge, the mine entrance or that tower |
 | Click Ledge in tower view | Return to your opening position on the ledge |
-| Click Mine in tower view | Shoot from the loading dock of the salt mine |
+| Click Mine entrance in tower view | Shoot from the mound by the salt mine |
 | Tab | Switch between archer and tower views |
 | WASD or arrow keys | Move in archer view, pan in tower view |
 | Shift, Space | Sprint, jump |
@@ -84,17 +84,17 @@ The dot marks where you aim, with a faint circle around it. The brighter circle 
 
 ### Towers and orders
 
-The round opens with two old watchtowers on the front foundations, each manned by two arbalesters. In tower view, select a free foundation and choose an arbalest tower or an archer tower. You can build one tower during the opening practice. After that a free foundation shows a countdown until building opens fully with the first wave, and from then on each new tower must wait seven seconds after the last one. Every tower comes with its own crew of two. They run over from the hooded wagon and climb the ladder, which takes about 9 to 13 seconds. If the tower falls first, they go back. Select a tower and choose Shoot from here to take a shooting position, or click an enemy or patch of ground to direct its fire. To leave a tower, press Tab, then click the Ledge marker at the bottom of the tower view to return to your opening position above the wagons, click Mine, or pick another tower. Pressing Tab again puts you back exactly where you were, on the same tower with the same aim and stance, even if you built something in between. You never leave your post while in tower view, so you can still be hit there, and you go down with your tower if it falls. A crewman shoots from your spot until you return. From there you can reach distant siege crews. Building is free. There are no coins or purchases.
+The round opens with two old watchtowers on the front foundations, each manned by two arbalesters. In tower view, select a free foundation and choose an arbalest tower or an archer tower. You can build one tower during the opening practice. After that a free foundation shows a countdown until building opens fully with the first wave, and from then on each new tower must wait seven seconds after the last one. Every tower comes with its own crew of two. They run over from the hooded wagon and climb the ladder, which takes about 9 to 13 seconds. If the tower falls first, they go back. Select a tower and choose Shoot from here to take a shooting position, or click an enemy or patch of ground to direct its fire. To leave a tower, press Tab, then click the Ledge marker at the bottom of the tower view to return to your opening position above the wagons, click Mine entrance, or pick another tower. Pressing Tab again puts you back exactly where you were, on the same tower with the same aim and stance, even if you built something in between. You never leave your post while in tower view, so you can still be hit there, and you go down with your tower if it falls. A crewman shoots from your spot until you return. From there you can reach distant siege crews. Building is free. There are no coins or purchases.
 
 The two towers do different jobs. The arbalest tower is tall: you and its arbalesters see far from it, but onagers aim at it first and it falls sooner. The archer tower is low, walled in with logs and has no roof. It takes half as much damage again, and its archers shoot more than twice as often, but their arrows do less and reach only 40 metres. You shoot your own arbalest from either.
 
-### The mine
+### The mine entrance
 
-The loading dock of the salt mine is a second post that nothing can destroy, a chest-high platform of cut salt blocks with a parapet on the west side of the field. Click its Mine marker in tower view, or after falling, to fight from there. It is much closer than the ledge: about 28 metres from the wagons and 95 from the ballista. In return you stand low, so towers, ruins and a palm hide part of the field, and raiders hit you more often. Sit behind the parapet to block more than half of the shots coming straight at you. You can move about on the dock but not step off it. When the dock is out of view, its marker waits at the edge of the screen.
+A low mound of sand near the entrance of the salt mine, on the west side of the field, is a second post that nothing can destroy. A few salt blocks, stacked in a hurry and none of them straight, shield its brow, and some have slid down the slope. Click its Mine entrance marker in tower view, or after falling, to fight from there. It is much closer than the ledge: about 28 metres from the wagons and 95 from the ballista. In return you stand low, so towers, ruins and a palm hide part of the field, and raiders hit you more often. Sit behind the blocks to stop more than half of the shots coming straight at you. You can move about on top but not step off the mound. When it is out of view, its marker waits at the edge of the screen.
 
 ### Falling and returning
 
-When you fall, the colours drain, black closes in from the edges of the screen, and the camera pulls back to show your body while a large number counts down from five. Then the map opens with a marker on the ledge, on the mine and on each finished tower. Click or tap one to fight from there with full health. You can take as long as you like, but the battle never waits: the clock runs, raiders keep coming, and the wagons can still be lost. You keep your kills and remaining bolts, but your streak ends. You cannot build or give orders until you return. If dawn comes while you are down, the caravan is still safe and you win.
+When you fall, the colours drain, black closes in from the edges of the screen, and the camera pulls back to show your body while a large number counts down from five. Then the map opens with a marker on the ledge, at the mine entrance and on each finished tower. Click or tap one to fight from there with full health. You can take as long as you like, but the battle never waits: the clock runs, raiders keep coming, and the wagons can still be lost. You keep your kills and remaining bolts, but your streak ends. You cannot build or give orders until you return. If dawn comes while you are down, the caravan is still safe and you win.
 
 ### On a phone
 
@@ -347,7 +347,7 @@ What each check covers:
 - **Stick.** The check confirms that bolts stay in the part of the body they hit, never reach the man behind, fall with the body and sit where the replay ends.
 - **Shield.** The check fires real shots and confirms that the first bolt only breaks the shield and the second kills the bearer.
 - **Tower.** The check covers stone damage, breaking timber, repairs, the collapse and the crews' roster circles.
-- **Posts.** The check covers building an archer tower, the reach and pace of its archers, which towers onagers pick, and the dock of the salt mine: its marker, its edges, its cover, shots over the parapet, falling there and phone screens.
+- **Posts.** The check covers building an archer tower, the reach and pace of its archers, which towers onagers pick, and the mound by the salt mine: its marker, its edges, its cover, shots over the blocks, falling there and phone screens.
 - **Caravan.** The check covers damage from your own bolts, the resulting defeat and safe practice shots.
 - **Respawn.** The check covers the fall, the five-second wait, returning to the ledge or a tower, the Ledge marker in tower view, keeping your post through Tab, and losing the caravan while down.
 - **Startup.** The check times the opening of the web build on fast and slow connections, and confirms that a slow one opens before the faces arrive and fills them in afterwards; add `-v` to see each step.

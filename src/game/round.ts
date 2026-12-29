@@ -95,7 +95,7 @@ export function reset() {
     air: 0,
     pose: 0,
     cr: 0,
-    dock: false,
+    mound: false,
     ac: null,
     lastCam: -99,
     sel: null,
