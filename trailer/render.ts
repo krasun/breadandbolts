@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core';import fs from 'node:fs';import {script
 // node render.ts <draft|full> <game.html> <output folder> <shot>...
 const [mode,game,to,...names]=process.argv.slice(2),draft=mode==='draft',BEAT=.692,here=new URL('./',import.meta.url).pathname;
 const b=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--allow-file-access-from-files']});
-const page=async()=>{const p=await b.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1.5});p.on('pageerror',e=>{console.log('ERR',e.stack!.slice(0,500));process.exitCode=1});p.on('console',m=>/^check /.test(m.text())&&console.log(m.text()));
+const page=async()=>{const p=await b.newPage({...names[0]==='clip'?{viewport:{width:1200,height:630},deviceScaleFactor:1.6}:{viewport:{width:1280,height:720},deviceScaleFactor:1.5}});p.on('pageerror',e=>{console.log('ERR',e.stack!.slice(0,500));process.exitCode=1});p.on('console',m=>/^check /.test(m.text())&&console.log(m.text()));
  await p.addInitScript(()=>{window.BEAT=.692;let s=1234567;window.reseed=()=>{s=1234567};Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}});
  await p.goto('file://'+game+'#test');await p.waitForFunction(()=>window.G,null,{timeout:90000});await p.addScriptTag({content:page_('eagle')});await p.addScriptTag({content:page_('shots')});await p.waitForSelector('#load',{state:'detached'});await p.waitForTimeout(1200);return p};
 try{for(const n of names){const p=await page();

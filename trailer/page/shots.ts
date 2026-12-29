@@ -89,6 +89,15 @@ fp('fphead',[48*Q,54*Q],{c:101,chain:1,pad:3,d:24,part:'head',f:15,id:26,shots:7
 fp('fpjar',[77*Q,83*Q],{c:128,chain:3,msg:['Oil and flame',1.0,'III.'],pad:1,d:22,type:'lob',part:'cell',f:2,id:33,shots:19,near:[[-1.7,-.6],[1.6,-1],[.4,-2.2],[-3,-3]],off:.004});
 fp('fpshield',[86*Q,95*Q],{c:134,chain:4,pad:2,d:21,type:'shield',f:4,f2:114,hold:999,shots:24,near:[[-2.2,-1,'shield'],[2.3,-1.4,'shield']],off:-.06});
 fp('fpvask',[97.5*Q,101.5*Q],{c:270,chain:6,msg:['Tacfarinas',.8,'V.'],pad:4,d:23,type:'chief',hp:.5,f:14,shots:41,near:[[-2.6,-2],[2.8,-2.4]],ax:-3});
+// ---- not in the film: the link preview, from the ledge. Three oil jars; clip.ts keeps frames 88 to 328 ----
+// It starts and ends 76 frames after a shot, with the fireball up, so the last frame leads back into the first.
+D.clip={b:[0,329/60/BEAT],pov:1,hud:1,setup(){quiet=true;war(128);document.head.append(Object.assign(document.createElement('style'),{textContent:'#modes,#help,#speaker{display:none!important}'}));for(const i of[2,4])ready(tower(i,false,2)!);
+   this.v=[run('lob',-1,-81,3,31),run('lob',4.5,-88,3,33),run('lob',.5,-95,3,36)];
+   for(const [k,h] of this.v.entries())for(const [i,[dx,dz]] of[[-1.7,-.6],[1.6,-1],[.4,-2.2],[-2.8,-2.6],[3,-2.4]].entries())run('husk',h.p.x+dx,h.p.z+dz,3,41+k*5+i);
+   army(1,-101,28,3.1);S.view='archer';S.want=true;S.foc=1;step(40);S.shots=S.hits=19;S.kills=19;S.chain=3;S.ttl=6;
+   const hit=husks.hit.bind(husks);husks.hit=(...a)=>{const q=hit(...a);if(q&&this.v.includes(q.h!))q.part='cell';return q};this.at(1)},
+  at(k: number,n=0){const h=this.v[n],q=h.cellP?h.cellP.clone():chest(h),dt=q.distanceTo(eyeOf())/112;q.z+=h.v*dt*Math.cos(h.yaw);q.x+=h.v*dt*Math.sin(h.yaw);look(q,k)},
+  tick(t,i: number){S.want=true;[12,135,253].forEach((f,n,a)=>{if(i<=f&&i>(n?a[n-1]+58:-1))this.at(i>f-8?.5:.09,n);if(i===f){S.foc=1;S.rel=0;G.press()}if(i===f+60)CHECK('clip'+(n+1))})},cam(){}};
 const late: [number,()=>void][]=[];let now=0;window.setTimeout=((f: ()=>void,ms=0)=>{late.push([now+ms,f]);return late.length}) as typeof window.setTimeout;
 const animate=()=>{now+=1000/60;for(let i=late.length;i--;)if(late[i][0]<=now)late.splice(i,1)[0][1]();
  for(const a of document.getAnimations() as (Animation&{film?: number})[]){if(a.film===undefined){a.film=0;a.pause()}else a.film!+=1000/60;const end=a.effect?.getComputedTiming().endTime??0;if(a.film!>=+end)a.finish();else a.currentTime=a.film!}};

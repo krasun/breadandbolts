@@ -12,6 +12,14 @@ Results go to `trailer/out/`: `trailer.mp4` (full quality) and `trailer-web.mp4`
 
 `approved/` (not in git, because of its size) holds the approved video and the game build it was filmed with. Never overwrite them unless a new version is approved.
 
+## The link preview
+
+```sh
+node trailer/clip.ts             # og.mp4 and og.jpg in trailer/out/, under a minute
+```
+
+`og.mp4` is four seconds of shooting from the ledge with the whole interface: three bolts, three oil jars. `og.jpg` is its exact first frame, so a page can show the picture and play the video on hover without a jump. The end leads back into the start, so it can loop. The shot is `clip` in `page/shots.ts` and is not part of the film. To publish, copy both files to `src/share/` together, then push to `main`.
+
 ## The opening
 
 The film opens with 23 seconds, 85 steps of the music, on the first view of the game. The menu's map (`src/way-home.svg`, read as it is) lies over it without the menu. An old legionary says slowly:

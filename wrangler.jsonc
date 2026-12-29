@@ -10,6 +10,6 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Video and music need Range support, see src/worker/index.ts. Everything else skips the Worker.
-    "run_worker_first": ["/trailer.mp4", "/assets/*.m4a"]
+    "run_worker_first": ["/trailer.mp4", "/og.mp4", "/assets/*.m4a"]
   }
 }
