@@ -15,7 +15,7 @@ const music='epic-middle-eastern-percussion.m4a';
 const opening='shots/opening.webp';
 const wagon='tex/caravan.webp';
 const code=result.outputFiles[0].text.replaceAll('</script','<\\/script');
-const body=read('tex/BODY.bin').toString('base64');
+const body=read('tex/BODY.pack').toString('base64');
 const bundle=template.split('<!--game-->')[1]
   .replace('{{BODY}}',()=>body).replace('/*BUNDLE*/',()=>code);
 const shell=template.replace(/<!--game-->[\s\S]*?<!--game-->/,'{{GAME}}');

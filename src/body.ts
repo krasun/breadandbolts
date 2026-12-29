@@ -5,6 +5,7 @@ import {PH,V,Kit,U,clamp,lerp,sstep,rnd,noise} from './core.ts';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {helmets} from './human.ts';
 import {MT,KIND,swatches} from './cloth.ts';
+import {unpack} from './unpack.ts';
 import info from './tex/body.json';
 import type {Geometry, Surface, Vec} from './types.ts';
 export type Joint=keyof typeof info.j;
@@ -25,7 +26,7 @@ export const J=Object.fromEntries(Object.entries(info.j).map(([k,a])=>[k,V(...a)
 const NB=15,W=NB*3+3,len=(a: Joint,b: Joint)=>J[a].distanceTo(J[b]);
 export const DIM={th:len('hipL','kneeL'),sh:len('kneeL','ankL'),ua:len('shL','elL'),fa:len('elL','gripL'),hx:J.hipL.x,sx:J.shL.x,ty:J.shL.y-J.hipL.y};
 let B: Anatomy;
-function load(){if(B)return B;const s=atob(BODY),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);const n=info.n,p=new Int16Array(u.buffer,0,n*3),q=new Uint16Array(u.buffer.slice(n*6,n*6+info.f*2)),w=u.slice(n*6+info.f*2);const P=new Float32Array(n*3);for(let i=0;i<P.length;i++)P[i]=p[i]/16000;
+function load(){if(B)return B;const s=atob(BODY),d=new Uint8Array(s.length);for(let i=0;i<d.length;i++)d[i]=s.charCodeAt(i);const u=unpack(d,info.n,info.f);const n=info.n,p=new Int16Array(u.buffer,0,n*3),q=new Uint16Array(u.buffer.slice(n*6,n*6+info.f*2)),w=u.slice(n*6+info.f*2);const P=new Float32Array(n*3);for(let i=0;i<P.length;i++)P[i]=p[i]/16000;
   const nb=Array.from({length:n},()=>new Set<number>());for(let i=0;i<q.length;i+=4)for(let k=0;k<4;k++){const a=q[i+k],b=q[i+(k+1)%4];if(a!=b){nb[a].add(b);nb[b].add(a)}}
   const wt=(i: number,b: number)=>{let s=0;for(let k=0;k<4;k++)if(w[i*8+k]==b)s+=w[i*8+4+k];return s/255};
   const along=(i: number,a: Joint,b: Joint)=>{const A=J[a],D=J[b],dx=D.x-A.x,dy=D.y-A.y,dz=D.z-A.z;return((P[i*3]-A.x)*dx+(P[i*3+1]-A.y)*dy+(P[i*3+2]-A.z)*dz)/(dx*dx+dy*dy+dz*dz)};
