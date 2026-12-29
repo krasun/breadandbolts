@@ -10,7 +10,7 @@ import {moveEngines} from './caravan.ts';
 import {dying} from './death.ts';
 import {shards} from './debris.ts';
 import {towerStep, towers} from './garrison.ts';
-import {adapt, draw, needsResize, resize} from './graphics.ts';
+import {adapt, draw, needsResize, probing, resize} from './graphics.ts';
 import {guards} from './guards.ts';
 import {gunPose} from './gun.ts';
 import {hud} from './hud.ts';
@@ -141,7 +141,7 @@ function frame(t: number) {
     U.time.value += rdt;
     fx.step(rdt, cam);
   }
-  if (S.mode !== 'pause' || S.dirty) {
+  if ((S.mode !== 'pause' && !probing()) || S.dirty) {
     draw();
     S.dirty = 0;
   }

@@ -9,6 +9,7 @@ import {loose} from './bolts.ts';
 import {view} from './command.ts';
 import {die} from './death.ts';
 import {select} from './garrison.ts';
+import {buzz} from './phone.ts';
 import {RELOAD, SPEED} from './rules.ts';
 import {groan} from './sound.ts';
 import {DIR, O, W, cam, cb} from './stage.ts';
@@ -70,6 +71,7 @@ export function press() {
   S.gk = recoil;
   shake(S, 0.073 * recoil, rnd(-0.6, 0.6));
   play('xbow', {g: 0.92, wet: 0.24});
+  buzz(18);
   if (remaining()) {
     S.rel = RELOAD;
   }
@@ -85,6 +87,7 @@ export function damage(n: number, dir: Vec) {
   S.heat = clamp(S.heat + 0.38);
   shake(S, 0.62 * force, dir.x * Math.cos(S.yaw) - dir.z * Math.sin(S.yaw));
   play('hurt', {g: force});
+  buzz(30 + 60 * force);
   play('stick');
   if (S.hp <= 0) die(dir);
   else groan();

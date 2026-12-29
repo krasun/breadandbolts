@@ -1,7 +1,7 @@
 // Mouse, keyboard and menu controls. Touch controls are in ../touch.js.
 import {initAudio} from '../audio.ts';
 import {clamp} from '../core.ts';
-import {choice, choose} from '../light.ts';
+import {choice, choose, keep, recall} from '../light.ts';
 import {touchControls} from '../touch.ts';
 import {sight} from './bolts.ts';
 import {camera, returnToArcher} from './cameras.ts';
@@ -14,7 +14,7 @@ import {fetchesPointer, lock, noLock} from './pointer.ts';
 import {begin, pause} from './round.ts';
 import {mix, setMix, tapSpeaker} from './soundtrack.ts';
 import {cam} from './stage.ts';
-import {$, K, S, TEST, releaseKeys, touching} from './state.ts';
+import {$, K, S, TEST, mobile, releaseKeys, touching} from './state.ts';
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
@@ -29,7 +29,10 @@ addEventListener('resize', () => {
   requestResize();
   wake();
 });
-let sens = 1;
+const AIM = 'bread-and-bolts-sensitivity';
+const saved = +((mobile && recall(AIM)) || 1);
+let sens = saved >= 0.2 && saved <= 2.5 ? saved : 1;
+$('sens').value = String(sens);
 $('gfx').value = choice;
 $('gfx').onchange = e => {
   choose((e.target as HTMLInputElement).value);
@@ -37,6 +40,9 @@ $('gfx').onchange = e => {
   location.reload();
 };
 $('sens').oninput = e => (sens = +(e.target as HTMLInputElement).value);
+$('sens').onchange = () => {
+  if (mobile) keep(AIM, String(sens));
+};
 // While dragging, the volume to come back to after muting stays as it was.
 $('vol').oninput = e => mix(+(e.target as HTMLInputElement).value, false);
 $('vol').onchange = e => setMix(+(e.target as HTMLInputElement).value);

@@ -28,5 +28,5 @@ const r=await build({absWorkingDir:root,entryPoints:['src/main.ts'],bundle:true,
 const t=fs.readFileSync(root+'src/index.html','utf8').replace('/*TOUCH*/',fs.readFileSync(root+'src/touch.css','utf8'));
 const in_=(n: string,y: string)=>'data:'+y+';base64,'+fs.readFileSync(root+'src/'+n).toString('base64');
 const code=r.outputFiles[0].text.replaceAll('</script','<\\/script');
-const g=t.split('<!--game-->')[1].replace('{{BODY}}',()=>fs.readFileSync(root+'src/tex/BODY.bin').toString('base64')).replace('/*BUNDLE*/',()=>code).replace(/\{\{T:(\w+)\}\}/g,(_,k)=>k==='QUILL'?in_('tex/QUILL.webp','image/webp'):in_('tex/'+k+'.jpg','image/jpeg'));
+const g=t.split('<!--game-->')[1].replace('{{BODY}}',()=>fs.readFileSync(root+'src/tex/BODY.bin').toString('base64')).replace('/*BUNDLE*/',()=>code).replace(/\{\{T:(\w+)\}\}/g,(_,k)=>['QUILL','SKY','FACES'].includes(k)?in_('tex/'+k+'.webp','image/webp'):in_('tex/'+k+'.jpg','image/jpeg'));
 fs.writeFileSync(out,t.replace(/<!--game-->[\s\S]*?<!--game-->/,()=>'<script>'+g+'</script>').replace(/\{\{F:([\w-]+)\}\}/g,(_,k)=>in_('fonts/'+k+'.woff2','font/woff2')).replace('{{OPEN}}','').replace('{{WAGON}}',in_('tex/caravan.webp','image/webp')).replace('{{AUDIO}}',''));

@@ -25,7 +25,7 @@ try{
   for(const [name,mbps,latency,cpu] of [['local',0,0,1],['10 Mbps, 4x slower CPU',10,60,4],['1.6 Mbps',1.6,150,1]] as [string,number,number,number][]){
     const page=await browser.newPage({viewport:{width:1280,height:720}}),errors: string[]=[];
     let faces=false;
-    page.on('requestfinished',r=>{if(r.url().endsWith('FACES.jpg'))faces=true});
+    page.on('requestfinished',r=>{if(r.url().endsWith('FACES.webp'))faces=true});
     page.on('pageerror',e=>errors.push(e.message));
     const cdp=await page.context().newCDPSession(page);
     if(mbps){await cdp.send('Network.enable');await cdp.send('Network.emulateNetworkConditions',{offline:false,latency,downloadThroughput:mbps*125000,uploadThroughput:mbps*125000})}

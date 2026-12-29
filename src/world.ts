@@ -6,6 +6,7 @@ import {solid,free,SOLIDS} from './bodies.ts';
 import {ORIGINS,onLanes} from './routes.ts';
 import {PH,T,V,U,SUN,Kit,hullMat,clamp,sstep,noise,fbm,rnd} from './core.ts';
 import {LIGHT,COARSE,lit,ground,simplify,split} from './light.ts';
+import {mobile} from './game/state.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import type {Water} from './water.ts';
 // Dressing draws from its own generator. The shared rnd() also drives the fight.
@@ -399,7 +400,7 @@ interface Column{c:number;q:number;s:number;D:number[];Q:number[][];lim:number;t
 function cliffs(occ: (x: number, y: number, z: number) => number){
   const P: number[]=[],O: number[]=[],C: number[]=[],I: number[]=[];
   SKYLINE.forEach(([mx,mz,r,H],id)=>{if(!id)return;
-    const far=Math.hypot(mx,mz+60)-r,ds=clamp(far*(mz>100?.017:.0089),.42,Math.min(2.8,r*.12))*(LIGHT?2.4:1),k=clamp(r/42,.42,1.35),base=H*.30+1,n=Math.ceil(r*6.6/ds),step=6.2832/n;
+    const far=Math.hypot(mx,mz+60)-r,ds=clamp(far*(mz>100?.017:.0089),.42,Math.min(2.8,r*.12))*(LIGHT?2.4:mobile?1.4:1),k=clamp(r/42,.42,1.35),base=H*.30+1,n=Math.ceil(r*6.6/ds),step=6.2832/n;
     // thick cliff-forming beds between packs of thin ledges, thicker on far mesas where thin ones would only shimmer
     const rows: [y: number,hard: number,tone: number,bed: number,big: boolean][]=[],beds: number[]=[];for(let y=base-4*k,j=0;y<H*1.27+4;j++){const big=hash(j,id+40)>.76,t=big?(5+8*hash(j,id))*k:(.4+hash(j,id)**2*2.4)*clamp(ds*1.25,.7,2.3),hard=big?.75+.4*hash(j,id+9):hash(j,id+9)*.9,tone=hash(j,id+21),q=Math.max(1,Math.round(t/ds/1.9));
       beds.push(y);for(const u of[0,...(big?[.1]:[]),...Array.from({length:q},(_,i)=>.1+.82*(i+1)/(q+1)),.92])rows.push([y+u*t,hard-(u===0?.25:u>.9?.18:0),tone,j,big]);y+=t}
@@ -486,13 +487,14 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
   const grid=(n: number,fx: (u: number) => number,fz: (u: number) => number,sink?: boolean,skin?: { P: number[]; O: number[]; C: number[]; I: number[]; })=>{const P=new Float32Array(n*n*3),O=new Float32Array(n*n),I=new Uint32Array((n-1)*(n-1)*6);
     for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1),y=terrain(x,z,SKYLINE);P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
     const buried=(a: number)=>Math.abs(P[a*3])<86&&Math.abs(P[a*3+2]+20)<86;
-    for(let j=0,q=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;if(sink&&buried(a)&&buried(a+n+1))continue;I.set([a,a+n,a+1,a+1,a+n,a+n+1],q);q+=6}
+    for(let j=0,q=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;if(sink&&buried(a)&&buried(a+n+1))continue;I[q++]=a;I[q++]=a+n;I[q++]=a+1;I[q++]=a+1;I[q++]=a+n;I[q++]=a+n+1}
     let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('aOcc',new T.BufferAttribute(O,1));g.setIndex(new T.BufferAttribute(I,1));
     // the skin goes first, so that depth rejects the drums behind it before they are shaded
     if(skin){let s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(skin.P,3));s.setAttribute('aOcc',new T.Float32BufferAttribute(skin.O,1));s.setIndex(skin.I);s.setAttribute('aCl',new T.Float32BufferAttribute(skin.C,3));if(LIGHT){s.computeVertexNormals();s=simplify(s,3.2*COARSE);s.deleteAttribute('normal')}g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(n*n*3),3));g=mergeGeometries([s,g])}
     g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m};
-  const wide=LIGHT?(110/COARSE**.5|0):380,close=LIGHT?(100/COARSE**.5|0):400;
+  // A phone's picture is too small to show the difference, and it opens sooner.
+  const wide=LIGHT?(110/COARSE**.5|0):mobile?270:380,close=LIGHT?(100/COARSE**.5|0):mobile?280:400;
   const wp=(u: number)=>Math.sign(u)*(.42*Math.abs(u)+.58*Math.abs(u)**2.4)*735;
   const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*92,(u: number)=>u*92-20);near.castShadow=true;
 

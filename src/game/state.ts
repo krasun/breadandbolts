@@ -12,6 +12,8 @@ interface Elements {
   sens: HTMLInputElement;
   vol: HTMLInputElement;
   music: HTMLInputElement;
+  full: HTMLInputElement;
+  buzz: HTMLInputElement;
   shoot: HTMLButtonElement;
   soundtrack: HTMLAudioElement;
 }

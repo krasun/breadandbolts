@@ -4,7 +4,7 @@ Base human anatomy, skeleton and skin weights: MakeHuman (makehumancommunity.org
 Face atlas: twelve fictional portraits generated with the built-in imagegen tool. See FACES.txt for the prompts.
 Caravan roster picture (caravan.webp): a fictional ox wagon generated with the built-in imagegen tool.
 First-person hands and bracers: procedural geometry in ../grip.js.
-Music: Epic Middle Eastern Percussion by Sonican, Pixabay Content License (pixabay.com/music/build-up-scenes-epic-middle-eastern-percussion-375165/). Trimmed to 75 seconds, lowered by 7.7 dB, faded at both ends and converted from MP3 to AAC.
+Music: Epic Middle Eastern Percussion by Sonican, Pixabay Content License (pixabay.com/music/build-up-scenes-epic-middle-eastern-percussion-375165/). Trimmed to 75 seconds, lowered by 7.7 dB, faded at both ends and converted from MP3 to AAC. percussion-phone.m4a is the same at 96 kbit/s.
 
 Voices: ../voices.m4a, AI-generated shouts, also used in the trailer.
 

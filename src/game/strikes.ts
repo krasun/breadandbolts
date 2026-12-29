@@ -12,6 +12,7 @@ import {popShield} from './debris.ts';
 import {hurtTower} from './garrison.ts';
 import {fallGuard} from './guards.ts';
 import {feed, mark, note} from './notices.ts';
+import {buzz} from './phone.ts';
 import {husks} from './people.ts';
 import {damage} from './player.ts';
 import {killHusk, takeStandard} from './raiders.ts';
@@ -90,6 +91,7 @@ function hitGuard(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
   if (!q!.hp) fallGuard(q!, n);
   if (a.who === 'p') {
     sight.hit(q, oldHP);
+    buzz(10);
     S.ttl = S.chain = 0;
     impact(S, 0.45 * force);
     if (part !== 'head') cry(q!, 0.5);
@@ -136,6 +138,7 @@ function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
   }
   if (a.who === 'p') {
     sight.hit(q, oldHP);
+    buzz(10);
     takeStandard(q!);
     if (q!.st !== 'dead' && q!.type !== 'standard') {
       if (!q!.grudge) q!.hide = 0;

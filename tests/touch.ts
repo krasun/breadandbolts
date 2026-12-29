@@ -10,6 +10,7 @@ try{
   await p.route('https://game.test/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path.startsWith('/static/')||path.startsWith('/p/'))return route.abort(); // Analytics
+    if(path.startsWith('/br/'))return route.fulfill({status:404}); // Without the Worker the page takes the plain file.
     requests.push(path);
     return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
   });

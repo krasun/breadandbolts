@@ -52,13 +52,27 @@ let slow = 0;
 // Another program may have slowed a fast machine for a moment. After eight easy seconds at full
 // resolution what was dropped comes back, at most twice in a visit.
 let returns = 2;
+// Phones in Low Power Mode give a page 30 frames a second however little it draws.
+// Before the picture loses anything at about that rate, a few frames go undrawn: if they come no
+// sooner, the browser is holding the rate and a plainer picture would gain nothing.
+let probe: number[] | null = null;
+let probed = -1e9;
+let capped = false;
+export const probing = () => !!probe;
+function judge(raw: number) {
+  probe!.push(raw);
+  // The first two still wait for frames drawn earlier.
+  if (probe!.length < 5) return;
+  capped = Math.min(...probe!.slice(2)) > 28;
+  probe = null;
+}
 export function requestResize() {
   needsResize = true;
 }
 export function resize() {
   const width = Math.max(1, innerWidth),
     height = Math.max(1, innerHeight);
-  const density = Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.5, Math.sqrt((mobile ? 800000 : 2560000) / (width * height)));
+  const density = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt((mobile ? 800000 : 2560000) / (width * height)));
   const w = Math.max(2, Math.round(width * density)),
     h = Math.max(2, Math.round(height * density));
   if (LIGHT) {
@@ -80,18 +94,28 @@ export function resize() {
 }
 export function adapt(raw: number) {
   // A long gap is a hidden tab, not a slow frame.
-  if (raw <= 0 || raw > 1500 || S.mode !== 'play') return;
+  if (raw <= 0 || raw > 1500 || S.mode !== 'play') {
+    probe = null;
+    return;
+  }
+  if (probe) return judge(raw);
   // Weigh by time, so a machine at five frames a second reacts as soon as one at sixty.
   ema += (Math.min(raw, 300) - ema) * Math.min(0.5, raw / 320);
   qt += raw;
   if (qt < 1500) return;
   qt = 0;
   // Drawn by the processor, half the display rate is the goal.
-  const late = SOFTWARE ? 36 : 21.5,
+  if (ema < 26) capped = false;
+  const late = SOFTWARE ? 36 : capped ? 40 : 21.5,
     easy = SOFTWARE ? 25 : 17.5,
     least = SOFTWARE && LIGHT ? 0.6 : 0.55;
   headroom = ema < easy ? headroom + 1 : 0;
   const before = pr;
+  if (mobile && !SOFTWARE && ema > late && ema > 28 && ema < 38 && performance.now() - probed > 30000) {
+    probed = performance.now();
+    probe = [];
+    return;
+  }
   if (ema > late) {
     // A step up that did not hold is not tried again: every change rebuilds the buffers.
     if (rose) cap = Math.min(cap, pr - 0.1);

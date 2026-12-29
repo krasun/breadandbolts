@@ -25,7 +25,9 @@
 #stick{position:absolute;bottom:calc(20px + var(--sb));left:calc(18px + var(--sl));width:108px;height:108px;border-radius:50%;border:1px solid #fffaf088;background:#18212e55;pointer-events:auto;display:grid;place-items:center}
 #stick i{width:42px;height:42px;border-radius:50%;background:#fffaf099;pointer-events:none}
 .touch #chain{bottom:calc(84px + var(--sb))}
-.touch #pn{max-height:55vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.touch #pn{max-height:55dvh;overflow:auto;overscroll-behavior:contain}.touch #pn,.touch #pn *{touch-action:pan-y}
+/* The menu's controls, large enough for a thumb. */
+.touch .set>*{grid-template-rows:auto 44px}.touch .set>.tick{min-height:44px}.touch #mute{width:44px;height:44px;margin-left:-12px}.touch .set :is(select,input[type=range]){height:44px}
 @media(max-height:390px){.touch #chart{display:none}}
 @media(max-width:580px){
   .touch #actions{flex-direction:column;right:calc(20px + var(--sr));bottom:calc(144px + var(--sb))}

@@ -10,7 +10,11 @@ export const sstep=(a: number,b: number,x: number)=>{x=clamp((x-a)/(b-a));return
 let seed=7;export const rnd=(a=1,b?:number):number=>{seed=(seed*16807)%2147483647;const r=seed/2147483647;return b===undefined?r*a:a+r*(b-a)};
 export const hash=(x:number,y:number):number=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 export function noise(x: number,y: number){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
-  return lerp(lerp(hash(i,j),hash(i+1,j),u),lerp(hash(i,j+1),hash(i+1,j+1),u),v)}
+  // hash() of the four corners, written out: building the world asks for noise millions of times.
+  const p=Math.imul(i|0,374761393),q=Math.imul(i+1|0,374761393),r=Math.imul(j|0,668265263),s=Math.imul(j+1|0,668265263);let a=p+r|0,b=q+r|0,c=p+s|0,d=q+s|0;
+  a=Math.imul(a^a>>>13,1274126177);b=Math.imul(b^b>>>13,1274126177);c=Math.imul(c^c>>>13,1274126177);d=Math.imul(d^d>>>13,1274126177);
+  const A=((a^a>>>16)>>>0)/4294967296,B=((b^b>>>16)>>>0)/4294967296,C=((c^c>>>16)>>>0)/4294967296,D=((d^d>>>16)>>>0)/4294967296,E=A+(B-A)*u;
+  return E+(C+(D-C)*u-E)*v}
 export function fbm(x: number,y: number,o=4){let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*noise(x,y);t+=a;a*=.5;x=x*2.03+17.1;y=y*2.03+9.7}return s/t}
 
 export const SUN=V(-.74,.61,-.36).normalize();
@@ -291,7 +295,7 @@ export class Kit{declare g:Geometry[];constructor(){this.g=[]}
   add(g:Geometry,o:PartOptions={}){g=g.index?g.toNonIndexed():g;const {p=[0,0,0],r=[0,0,0],s=1,c=0x777777,ro=.6,m=.3,e=0,w=.6}=o;
     m0.compose(V(...p),o.q||q0.setFromEuler(e0.set(...r as XYZ)),Array.isArray(s)?V(...s):V(s,s,s));g.applyMatrix4(m0);
     const n=g.attributes.position.count,C=new Float32Array(n*3),A=new Float32Array(n*4);c0.set(c);
-    for(let i=0;i<n;i++){C[i*3]=c0.r;C[i*3+1]=c0.g;C[i*3+2]=c0.b;A.set([ro,m,e,w],i*4)}
+    for(let i=0;i<n;i++){C[i*3]=c0.r;C[i*3+1]=c0.g;C[i*3+2]=c0.b;A[i*4]=ro;A[i*4+1]=m;A[i*4+2]=e;A[i*4+3]=w}
     g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('aMat',new T.BufferAttribute(A,4));g.deleteAttribute('uv');this.g.push(g);return this}
   // The light path builds every part from fewer faces.
   box(w:number,h:number,d:number,o:PartOptions={}){if(LIGHT)return this.add(new T.BoxGeometry(w,h,d),o);const b=Math.min(w,h,d);return this.add(new RoundedBoxGeometry(w,h,d,1,o.b??b*.16),o)}

@@ -19,6 +19,7 @@ import {clearGuards, muster} from './guards.ts';
 import {startLoop} from './loop.ts';
 import {say} from './notices.ts';
 import {husks} from './people.ts';
+import {letSleep, stayAwake} from './phone.ts';
 import {ledge} from './player.ts';
 import {expectPointer, lock, releasePointer} from './pointer.ts';
 import {clearRaiders, onField, spawn} from './raiders.ts';
@@ -236,6 +237,7 @@ export function end(win: boolean, txt: string) {
   say(win ? 'The caravan is safe' : 'Caravan lost', 3);
   later(win ? 4 : 2.2, () => {
     S.mode = 'end';
+    letSleep();
     hush();
     releasePointer();
     $('hud').classList.remove('on');
@@ -276,6 +278,7 @@ export function begin(first?: boolean) {
   const resumed = S.mode === 'pause';
   S.mode = 'play';
   startLoop();
+  stayAwake();
   playTrack();
   $('menu').hidden = true;
   $('hud').classList.add('on');
@@ -287,6 +290,7 @@ export function begin(first?: boolean) {
 export function pause() {
   if (S.mode != 'play' || S.over) return;
   S.mode = 'pause';
+  letSleep();
   track.pause();
   hush();
   $('hud').classList.remove('on');

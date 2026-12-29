@@ -1,6 +1,7 @@
 import {build} from 'esbuild';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
+import {brotliCompressSync,constants} from 'node:zlib';
 
 type Data=string|Buffer;
 
@@ -8,8 +9,8 @@ const result=await build({entryPoints:['src/main.ts'],bundle:true,loader:{'.m4a'
 const template=fs.readFileSync('src/index.html','utf8').replace('/*TOUCH*/',fs.readFileSync('src/touch.css','utf8'));
 const read=(name: string)=>fs.readFileSync('src/'+name);
 const inline=(name: string,type: string)=>'data:'+type+';base64,'+read(name).toString('base64');
-// The eagle's feathers need a transparent ground.
-const photo=(k: string)=>'tex/'+k+(k==='QUILL'?'.webp':'.jpg');
+// The eagle's feathers need a transparent ground, and the two largest pictures shrink by a third. The rest are smaller as JPEG.
+const photo=(k: string)=>'tex/'+k+(['QUILL','SKY','FACES'].includes(k)?'.webp':'.jpg');
 const music='epic-middle-eastern-percussion.m4a';
 const opening='shots/opening.webp';
 const wagon='tex/caravan.webp';
@@ -41,15 +42,24 @@ function asset(name: string,data: Data){
 const images: string[]=[],late=['R','RN','FACES','QUILL'];
 const spoken=inline('voices.m4a','application/octet-stream');
 if(!bundle.includes(spoken))throw new Error('voices are not embedded as expected');
-const game=asset('game.js',bundle.replace(spoken,asset('voices.m4a',read('voices.m4a'))).replace(/\{\{T:(\w+)\}\}/g,(_,k)=>{
+const voices=asset('voices.m4a',read('voices.m4a'));
+const game=asset('game.js',bundle.replace(spoken,voices).replace(/\{\{T:(\w+)\}\}/g,(_,k)=>{
   const name=photo(k),url=asset(name,read(name));
   // Late textures start once the opening ones are in, so they never compete for bandwidth.
   if(!late.includes(k))images.push(url);
   return url;
 }));
+// Phones take a copy packed tighter than the host does by itself. The Worker hands it out under /br/.
+// It has no file there, so where there is no Worker the page falls back to the plain one.
+{
+  const plain=fs.readFileSync('dist/'+game);used.add(game.slice(7)+'.br');
+  write('dist/'+game+'.br',brotliCompressSync(plain,{params:{[constants.BROTLI_PARAM_QUALITY]:11,[constants.BROTLI_PARAM_LGWIN]:22,[constants.BROTLI_PARAM_SIZE_HINT]:plain.length}}));
+}
 const hints=images.map(url=>'<link rel="preload" as="image" crossorigin="anonymous" href="'+url+'" onload="showProgress(.15*++fetched/'+images.length+')">').join('');
 // Link previews need absolute addresses. The hashed image name makes sites fetch a new picture.
 const SITE='https://breadandbolts.dmytrokrasun.com/',ABOUT='Defend a stranded Roman salt caravan with your arbalest until dawn. Play free in your browser.';
+// Half the size, for phones. The ear cannot tell on a phone's speaker.
+const quiet=asset('percussion-phone.m4a',read('percussion-phone.m4a'));
 const picture=SITE+asset('share/og.jpg',read('share/og.jpg'));
 // The clip starts on the exact picture above. Its plain address also serves other sites, and the tag in the query makes them fetch a new one.
 const clip=SITE+'og.mp4?v='+createHash('sha256').update(read('share/og.mp4')).digest('hex').slice(0,8);
@@ -59,14 +69,31 @@ const share='<link rel="canonical" href="'+SITE+'"><meta name="description" cont
     .map(([k,v])=>'<meta property="'+k+'" content="'+v+'">').join('')
   +'<meta name="twitter:card" content="summary_large_image">'
   // Safari and phone home screens want a picture instead of the SVG.
+  +'<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
   +'<link rel="apple-touch-icon" href="'+asset('share/icon.png',read('share/icon.png'))+'">';
 // Page views go through src/worker/analytics.ts in the Worker. Async, so a slow answer never holds up the game.
 const analytics='<script async fetchpriority="low" src="/static/files/pa.js" id="pianjs" data-hit-endpoint="/p/pv" data-event-endpoint="/p/e" data-session-endpoint="/p/s"></script>';
 write('dist/trailer.mp4',read('share/trailer.mp4'));
 for(const n of['og.mp4','og.jpg','og.gif'])write('dist/'+n,read('share/'+n));
+const icon=(name: string,size: number,purpose='any')=>({src:'/'+asset('share/'+name+'.png',read('share/'+name+'.png')),sizes:size+'x'+size,type:'image/png',purpose});
+const manifest=asset('app.webmanifest',JSON.stringify({id:'/',name:'Bread and Bolts',short_name:'Bread & Bolts',description:ABOUT,start_url:'/',scope:'/',display:'fullscreen',orientation:'any',
+  background_color:'#18212e',theme_color:'#0e1520',icons:[icon('icon-192',192),icon('icon-512',512),icon('icon-mask',512,'maskable')]}));
+// Computers load the game with a plain tag, exactly as before. The service worker waits until the opening is over.
+const start=`<script>(()=>{const add=(tag,o)=>document.body.append(Object.assign(document.createElement(tag),o)),plain=${JSON.stringify(game)},
+load=(src,onerror)=>add('script',{src,onerror,async:false,fetchPriority:'high'});
+if(!matchMedia('(pointer: coarse)').matches)return load(plain,loadFailure);
+load(plain.replace('assets/','br/'),()=>load(plain,loadFailure));
+document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:${JSON.stringify(manifest)}}));
+if(navigator.serviceWorker&&!location.hash.includes('test'))setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),12000)})()</script>`;
 write('dist/index.html',fonts(n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon)))
-  .replace('{{GAME}}',()=>'<script defer fetchpriority="high" src="'+game+'" onerror="loadFailure()"></script>'+hints+analytics)
-  .replace('{{AUDIO}}','preload="none" data-src="'+asset(music,read(music))+'"'));
+  .replace('{{GAME}}',()=>start+hints+analytics)
+  .replace('{{AUDIO}}','preload="none" data-src="'+asset(music,read(music))+'" data-phone="'+quiet+'"'));
+const html=fs.readFileSync('dist/index.html','utf8');
+// Everything a round needs. The music and the shouts join once they have been played.
+const own=[...used].filter(f=>!/\.br$|og\.jpg$|icon.*\.png$|webmanifest$/.test(f)&&!f.endsWith(music)).map(f=>'/assets/'+f);
+const sound=(f: string)=>f.endsWith('.m4a');
+const worker=read('offline.js').toString().replace('/*START*/[]',JSON.stringify(['/',...own.filter(f=>!sound(f))])).replace('/*LATER*/[]',JSON.stringify(own.filter(sound)));
+write('dist/sw.js',worker.replace('{{VERSION}}','bread-and-bolts-'+createHash('sha256').update(html+worker).digest('hex').slice(0,12)));
 // Hashed files never change. The page is checked on every visit, so a deploy shows up at once.
 // Accept-CH asks the browser for the system version, which the analytics cannot read from the user agent.
 write('dist/_headers',`/

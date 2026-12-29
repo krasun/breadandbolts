@@ -90,7 +90,7 @@ When you fall, the colours drain, black closes in from the edges of the screen, 
 
 ### On a phone
 
-Drag the scene to aim and tap Shoot to fire. Use the left stick to move and push farther to sprint. Focus toggles zoom. Cover cycles through crouching, sitting and standing. Jump also stands you up from cover. Tap Towers to switch views, use the stick to pan, and tap foundations or targets to issue orders. Short notices, such as a standard-bearer by the aqueduct, a burning tower or your own bolt in the wagons, appear one at a time above the aim. A pen works like a finger. Menu pauses the game, and the speaker button next to it, or below Towers in portrait, mutes the sound. Towers, the speaker, Cover, Jump, Focus and Shoot respond the moment your finger lands, even while your other thumb holds the stick. The scene fills the screen to its edges, while the controls stay clear of the notch and home indicator. Landscape gives a wider view. The semi-transparent minimap, with its worn, faded edges, hides on short screens to leave room for your thumbs. It marks towers, free foundations, raiders and the caravan, without drawing tower ranges.
+Drag the scene to aim and tap Shoot to fire. Keep your thumb on Shoot and drag to aim with it as well. In Focus, the aim moves slower while it is over a raider. A slow drag aims finely and a quick one turns farther. Move with your left thumb and push farther to sprint: the stick centres itself wherever the thumb lands in the lower left corner. Focus toggles zoom. Cover cycles through crouching, sitting and standing. Jump also stands you up from cover. Tap Towers to switch views, use the stick to pan, and tap foundations or targets to issue orders. Short notices, such as a standard-bearer by the aqueduct, a burning tower or your own bolt in the wagons, appear one at a time above the aim. A pen works like a finger. Menu pauses the game, and the speaker button next to it, or below Towers in portrait, mutes the sound. Towers, the speaker, Cover, Jump, Focus and Shoot respond the moment your finger lands, even while your other thumb holds the stick. The scene fills the screen to its edges, while the controls stay clear of the notch and home indicator. Landscape gives a wider view. The screen stays on during a round, where the browser allows it. On Android your first tap also fills the screen and turns it sideways, and shots, hits and wounds can be felt as short vibrations. The menu has a switch for each, and swiping out of full screen keeps it off for that visit. The semi-transparent minimap, with its worn, faded edges, hides on short screens to leave room for your thumbs. It marks towers, free foundations, raiders and the caravan, without drawing tower ranges.
 
 ### Opening hints
 
@@ -100,7 +100,7 @@ On a computer, the round opens with the movement keys, WASD and the arrows, draw
 
 The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: a red dot marks the caravan in the desert in the East, and a dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
 
-The menu also shows sensitivity, volume, music and graphics in one column. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
+The menu also shows sensitivity, volume, music and graphics in one column. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits, and on a phone also sensitivity, full screen and vibration. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
 
 ## Your team
 
@@ -241,6 +241,8 @@ For web play, serve the whole `dist/` directory over HTTP with gzip or Brotli fo
 
 The shouts download with your first input. Content hashes let returning players reuse cached files. The web soundtrack starts downloading on input, plays once the whole file has arrived, and follows the round clock, including its loops. It does not need the host to support range requests, which Cloudflare's static assets ignore. If the download fails, the next input tries again. Slow or unavailable audio never holds up the battle.
 
+Phones get a lighter download: the game packed with Brotli at its highest setting, which the Worker hands out under `/br/`, and a [smaller copy of the music](src/percussion-phone.m4a). On a host without that Worker the page falls back to the plain file. About ten seconds into the first visit a phone also installs a [service worker](src/offline.js), which keeps the game for later visits, also without a connection. The page itself still comes from the network first, so a deploy shows up at once. From the browser's menu the game can be added to the home screen, where it opens without the browser's bars. Computers get none of this.
+
 Browsers keep hashed assets for a year, check the page itself on every visit, and keep the [trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) for a day. A small [Worker](src/worker/index.ts) answers partial requests for the trailer, the preview clip and the music, which Safari needs to play them. The [icon](src/share/icon.svg) is a scored Roman loaf with a bolt through it. The standalone file includes the music for offline play.
 
 ### Trailer and previews
@@ -257,9 +259,9 @@ Automatic picks Light when there is no graphics card behind the browser. It also
 
 ### Performance
 
-Touch devices with a coarse primary pointer use a smaller shadow map, lower texture filtering and a lower rendering resolution cap. In archer view, one fixed shadow area covers the ground from the ledge to the aqueduct, so shadows stay put as you aim, turn or use Focus. In that view shadows redraw about 30 times a second, and every frame in the tower view, the bolt camera and after a fall. Displays faster than 95 Hz skip frames to stay at 60 to 80 per second, and the end screen runs at about 30. Pausing stops both drawing and sound, so a paused game uses almost no CPU.
+Touch devices with a coarse primary pointer use a smaller shadow map, lower texture filtering, a lower rendering resolution cap and a coarser mesh for the ground and the cliffs. In archer view, one fixed shadow area covers the ground from the ledge to the aqueduct, so shadows stay put as you aim, turn or use Focus. In that view shadows redraw about 30 times a second, and every frame in the tower view, the bolt camera and after a fall. Displays faster than 95 Hz skip frames to stay at 60 to 80 per second, and the end screen runs at about 30. Pausing stops both drawing and sound, so a paused game uses almost no CPU.
 
-Both desktop and mobile adjust resolution as frame times change. A resolution that proved too slow is not tried again in the same visit, so the picture does not keep switching. Terrain, masonry, rocks, plants and the caravan are cut into pieces, and only those in view are drawn.
+Both desktop and mobile adjust resolution as frame times change. Phones in Low Power Mode hold every page at 30 frames a second. Before lowering anything at about that rate, the game on a phone leaves a few frames undrawn to see whether the browser is the limit, and if so it keeps the picture as it is. A resolution that proved too slow is not tried again in the same visit, so the picture does not keep switching. Terrain, masonry, rocks, plants and the caravan are cut into pieces, and only those in view are drawn.
 
 On a weak graphics card the sun shafts and the mirror in the pools are the first to go, before the picture loses any sharpness. When lower resolution is not enough either, the full graphics also drop multisampling, ambient occlusion, motion blur, depth of field, and the shadows of grass and pebbles, and use a smaller shadow map. Edges are then smoothed in the last pass instead. If the slowness came from another program, everything that was dropped comes back after some easy seconds, at most twice in a visit. Below 20 frames a second the game plays several short steps per frame, so the fight keeps its real speed.
 
@@ -275,6 +277,7 @@ The browser checks require local Chrome with WebGL 2. Run them after building.
 node tests/play.ts
 node tests/labels.ts
 node tests/touch.ts
+node tests/phone.ts
 node tests/soundtrack.ts
 node tests/siege.ts
 node tests/siege.ts --fortified
@@ -315,6 +318,7 @@ What each check covers:
 - **Light.** The check runs with the graphics card turned off, on a simulated weak card and without WebGL.
 - **Report.** The check plays the web build with the real Pirsch script, which it downloads, and a local server in place of the API. It confirms the three round events, also when the script is late or blocked.
 - **Touch.** The check uses Chrome phone emulation and serves the built assets through a local test route. It also checks that buttons work while the stick is held, that controls stay clear of simulated notches and the home indicator, and the build countdown during practice.
+- **Phone.** The check covers firing and aiming with one thumb, the stick under the thumb, slower aim over a raider, a frame rate held at 30, the packed download, an offline visit, full screen, vibration and the screen lock. It also confirms that a computer gets none of them.
 - **Soundtrack.** The check covers muting by button and by key, the Music checkbox, remembered settings and the waiting speaker. It disables player damage and props up the caravan to reach the final cue. It also checks all three loop points and the fades.
 - **Siege.** The checks simulate one tower and a seven-tower defense with player damage disabled. Both runs prop up the caravan so every wave arrives. They test the mechanics and wave progression, and stop the ram before it arrives.
 - **Ram.** The check covers the caravan explosion, how often an untouched ram gets past the guards, replacement pushers and an abandoned ram.
@@ -351,6 +355,7 @@ Start with [rules](src/game/rules.ts). It holds the numbers behind this page in 
 | [bolts](src/game/bolts.ts), [strikes](src/game/strikes.ts), [targets](src/game/targets.ts), [debris](src/game/debris.ts), [footprints](src/game/footprints.ts) | Shots in flight, what a hit does, practice targets, and what is left behind |
 | [player](src/game/player.ts), [death](src/game/death.ts), [gun](src/game/gun.ts), [cameras](src/game/cameras.ts) | You, falling and returning, the arbalest, and every point of view |
 | [input](src/game/input.ts), [pointer](src/game/pointer.ts), [command](src/game/command.ts), [hud](src/game/hud.ts), [notices](src/game/notices.ts), [roster](src/game/roster.ts) | Controls, tower view, and everything written on the screen |
+| [phone](src/game/phone.ts) | The screen that stays on, full screen and vibration on phones |
 | [report](src/game/report.ts) | Round events for the site's analytics |
 | [sound](src/game/sound.ts), [soundtrack](src/game/soundtrack.ts) | Effects and shouts, music and volume |
 | [state](src/game/state.ts), [stage](src/game/stage.ts), [people](src/game/people.ts), [graphics](src/game/graphics.ts), [loading](src/game/loading.ts), [testing](src/game/testing.ts) | Shared state, the scene, everyone on the field, drawing, textures, and the handle for the checks |

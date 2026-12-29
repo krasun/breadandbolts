@@ -2,7 +2,7 @@
 import {initAudio, onLive, setVol} from '../audio.ts';
 import {keep, recall} from '../light.ts';
 import {ROUND} from './rules.ts';
-import {$, S} from './state.ts';
+import {$, S, mobile} from './state.ts';
 
 export const track = $('soundtrack');
 export const TRACK = 75;
@@ -80,7 +80,7 @@ export function playTrack(event?: Event) {
     fetching = true;
     // Hosts without range requests make a streamed file unseekable, which breaks
     // following the clock. A complete download can always seek.
-    fetch(track.dataset.src!)
+    fetch((mobile && track.dataset.phone) || track.dataset.src!)
       .then(r => {
         if (!r.ok) throw new Error(String(r.status));
         return r.blob();
