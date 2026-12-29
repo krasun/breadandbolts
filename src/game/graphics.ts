@@ -89,6 +89,12 @@ export function resize() {
   const root = getComputedStyle(document.documentElement);
   for (const k in safe) safe[k as keyof typeof safe] = parseFloat(root.getPropertyValue('--s' + k)) || 0;
   gc.updateProjectionMatrix();
+  // A phone shows the arbalest smaller, shrunk towards the bottom edge so the arms still end there.
+  if (mobile) {
+    const k = width < height ? 0.55 : 0.72;
+    gc.projectionMatrix.premultiply(new T.Matrix4().set(k, 0, 0, 0, 0, k, 0, k - 1, 0, 0, 1, 0, 0, 0, 0, 1));
+    gc.projectionMatrixInverse.copy(gc.projectionMatrix).invert();
+  }
   hadVP = 0;
   needsResize = false;
 }

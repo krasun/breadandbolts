@@ -52,9 +52,24 @@ try{
     }),insets);
     assert.deepEqual(out,[],`${width}x${height} controls in the unsafe area`);
     assert.ok(await p.evaluate(()=>{const [a,b]=['speaker','tm'].map(id=>document.getElementById(id)!.getBoundingClientRect());return a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom}),`${width}x${height} speaker over the timer`);
+    // Your kills stand level with the time, and no button lies over another or over the stick.
+    const over=await p.evaluate(()=>{
+      G.S.kills=12;G.step(.016);
+      const box=(id: string)=>document.getElementById(id)!.getBoundingClientRect(),mid=(id: string)=>box(id).top+box(id).height/2;
+      const round=['stick','shoot','focus','jump','pose'].map(id=>{const r=box(id);return {id,x:r.x+r.width/2,y:r.y+r.height/2,r:r.width/2}}),out: string[]=[];
+      if(Math.abs(mid('tm')-mid('tr'))>1)out.push('kills not level with the time');
+      round.forEach((a,i)=>round.slice(i+1).forEach(b=>{if(Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r)out.push(a.id+' over '+b.id)}));
+      const left=['help','speaker','modes','chart','stick'].map(id=>({id,r:box(id)})).filter(({r})=>r.width);
+      left.forEach((a,i)=>left.slice(i+1).forEach(b=>{if(a.r.left<b.r.right&&b.r.left<a.r.right&&a.r.top<b.r.bottom&&b.r.top<a.r.bottom)out.push(a.id+' over '+b.id)}));
+      return out
+    });
+    assert.deepEqual(over,[],`${width}x${height} layout`);
     if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/${width}x${height}.png`})
   };
   await clear(390,844,{top:47,bottom:34});
+  await clear(320,560,{});
+  await clear(667,375,{});
+  await clear(932,430,{left:59,right:59,bottom:21});
   await clear(844,390,{left:59,right:59,bottom:21});
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
   // During practice, the locked build button counts down to the first wave.

@@ -1,6 +1,9 @@
 import type * as T from 'three';
 import type {GameState, Husk, Pad} from './types.ts';
 // North is -Z. Both axes share one scale.
+// A phone draws the map small, so there the paper is denser and less worn, the markers are larger and nobody leaves the sheet.
+const phone=matchMedia('(pointer: coarse)').matches,big=phone?1.35:1;
+const hold=(v: number,max: number)=>phone?Math.max(20,Math.min(max-20,v)):v;
 const canvas=document.getElementById('map') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
 const chart=document.createElement('canvas');
 chart.width=canvas.width;chart.height=canvas.height;
@@ -25,7 +28,7 @@ function wear(c: CanvasRenderingContext2D){
   const {width:w,height:h}=chart,image=c.getImageData(0,0,w,h),large=blotches(46),small=blotches(13);
   for(let v=0;v<h;v++)for(let u=0;u<w;u++){
     const dx=Math.min(u,w-1-u),dy=Math.min(v,h-1-v),edge=dx*dy/(Math.hypot(dx,dy)||1);
-    const t=Math.max(0,Math.min(1,(edge-46*large(u,v)-14*small(u,v))/34));
+    const t=Math.max(0,Math.min(1,(edge-(phone?14:46)*large(u,v)-(phone?6:14)*small(u,v))/34));
     image.data[(v*w+u)*4+3]*=t*t*(3-2*t)
   }
   c.putImageData(image,0,0)
@@ -72,7 +75,7 @@ export function map(s: GameState,raiders: Husk[],pads: Pad[],station: T.Vector3,
   const c=ctx;
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
   // Only the paper is see-through, so the markers stay legible.
-  c.globalAlpha=.58;c.drawImage(chart,0,0);c.globalAlpha=1;c.scale(2,2);
+  c.globalAlpha=phone?.86:.58;c.drawImage(chart,0,0);c.globalAlpha=1;c.scale(2,2);
   for(const p of pads){
     const u=x(p.x),v=y(p.z);
     if(!p.tw){disk(c,u,v,2.4,p===s.sel?gold:null,'#523218aa');continue}
@@ -83,11 +86,11 @@ export function map(s: GameState,raiders: Husk[],pads: Pad[],station: T.Vector3,
   disk(c,u,v,7,ink,gold);c.fillStyle=gold;c.fillRect(u-4,v-3,8,4);
   for(const i of [-2.5,2.5])disk(c,u+i,v+2.6,1.25,gold);
   for(const h of raiders)if(h.st!=='dead'&&!h.gone)
-    h.type==='standard'?disk(c,x(h.p.x),y(h.p.z),4,'#f2bd45',ink,1.2):
-      disk(c,x(h.p.x),y(h.p.z),h.type==='chief'?5:3,red,'#ffde9a',.85);
+    h.type==='standard'?disk(c,hold(x(h.p.x),200),hold(y(h.p.z),210),4*big,'#f2bd45',ink,1.2):
+      disk(c,hold(x(h.p.x),200),hold(y(h.p.z),210),(h.type==='chief'?5:3)*big,red,'#ffde9a',.85);
   // Human teammates, in the blue of their icon and field light.
   for(const h of friends)if(h.st!=='dead'&&!h.gone)
-    disk(c,x(h.p.x),y(h.p.z),4,'#5aa9ff',ink,1.2);
+    disk(c,hold(x(h.p.x),200),hold(y(h.p.z),210),4*big,'#5aa9ff',ink,1.2);
   if(s.dead)return;
   c.save();c.translate(x(s.p.x),y(s.p.z));c.rotate(-s.yaw);
   c.beginPath();c.moveTo(0,0);c.arc(0,0,31,-2.17,-.97);c.fillStyle='#00646d40';c.fill();

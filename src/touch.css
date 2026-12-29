@@ -4,37 +4,49 @@
 .touch #c,.touch #hud,.touch #hud *{touch-action:none;-webkit-touch-callout:none}
 .touch #hud:not(.on) *{pointer-events:none}
 .touch #tc,.touch #tr{top:calc(9px + var(--st))}
+/* The time comes first, so your kills stand level with it at the same size. */
+.touch #tc{display:flex;flex-direction:column-reverse;align-items:center;gap:3px}
 .touch #tm{font-size:26px}
 .touch #tml{max-width:124px;text-wrap:balance;line-height:1.15}
-.touch #tr{right:calc(12px + var(--sr));font-size:23px}
-.touch #controls{left:calc(12px + var(--sl));top:calc(var(--top) + var(--m)*1.5 + var(--more) + 30px);flex-direction:row;gap:5px}
-.touch #controls button{opacity:.85;font-weight:700;text-shadow:none}
-.touch #controls button,#actions button{pointer-events:auto;min-height:44px;width:auto;padding:8px 12px;background:#18212ecc;color:var(--ink);font-size:15px;border-radius:3px}
-.touch #controls button:active,#actions button:active{background:#2c3b50}
+.touch #tr{right:calc(16px + var(--sr));height:1em;font-size:26px}
+.touch #controls{left:calc(12px + var(--sl));top:calc(var(--top) + var(--m)*1.5 + var(--more) + 10px);align-items:stretch}
+/* One quiet column. The clear border keeps each target larger than it looks. */
+.touch #controls button{pointer-events:auto;justify-content:center;min-width:52px;height:42px;padding:0 9px;border:2px solid transparent;background:#18212e59 padding-box;font-size:14px;opacity:.72;border-radius:7px}
+#actions button{position:absolute;pointer-events:auto;width:60px;height:60px;padding:0;background:#18212ea6;color:var(--ink);font-size:15px;border-radius:50%;border:1px solid #fffaf059}
+/* Towers is part of the fight, so it waits halfway down the left edge, clear of the map. Menu and sound stay at the top. */
+.touch #modes{position:fixed;left:calc(12px + var(--sl));top:50%;translate:0 -50%;height:48px;font-size:15px;background-color:#18212e80;opacity:.85}
+@media(min-height:501px){.touch #modes{top:min(50%,calc(100% - var(--fy) - 214px))}}
+.touch #controls button:active,#actions button:active{background-color:#2c3b50}
 .touch #msg{top:19%;margin:auto;width:52vw}
 /* One notice at a time, between the banner and the aim. */
 .touch #feed{left:0;right:0;bottom:auto;top:39%;text-align:center}.touch #feed div{font-size:14px}.touch #feed div:not(:last-child){display:none}
 .touch #msg h2{font-size:clamp(28px,3.5vw,32px)}
-.touch #chart{bottom:calc(148px + var(--sb));left:calc(15px + var(--sl));width:96px}
-.touch #br{bottom:calc(14px + var(--sb));right:calc(12px + var(--sr))}
-.touch #quiver{font-size:23px}
+.touch #chart{bottom:calc(var(--fy) + 64px);left:calc(16px + var(--sl));width:112px}
+.touch #br{bottom:calc(14px + var(--sb));right:calc(var(--fx) - 44px);width:88px;display:flex;flex-direction:column-reverse;align-items:center;gap:8px}
+.touch.cmd #br{display:none}
+.touch #quiver{font-size:23px;justify-content:center}
+/* Where the bolt will land, drawn lighter than the aim until it is on a target. */
+.touch #landing{font-size:12px}.touch #landing:not(.target,.friendly,.human){opacity:.7}.touch #landing:not(.target,.friendly,.human):before{border:1px dashed}
 .touch #br .bar{width:84px;margin:5px 0}
-.touch #shoot{display:block;width:82px;height:64px;font-size:18px;border:1px solid var(--hot);border-radius:32px}
-#actions{position:absolute;bottom:calc(18px + var(--sb));right:calc(104px + var(--sr));display:flex;gap:5px}
-.touch.cmd #actions{right:calc(14px + var(--sr))}
-#stick{position:absolute;bottom:calc(20px + var(--sb));left:calc(18px + var(--sl));width:108px;height:108px;border-radius:50%;border:1px solid #fffaf088;background:#18212e55;pointer-events:auto;display:grid;place-items:center}
+.touch #shoot{display:block;width:88px;height:88px;margin:0;padding:0;font-size:19px;border:2px solid var(--hot);border-radius:50%}
+/* Shoot is the hub at --fx, --fy from the corner. Focus, Jump and Cover lie on an arc around it, one short thumb move away. */
+.touch #hud{--fx:calc(64px + var(--sr));--fy:calc(89px + var(--sb))}
+#actions{position:absolute;right:var(--fx);bottom:var(--fy)}
+#focus{right:54px;bottom:-30px}#jump{right:30px;bottom:30px}#pose{right:-30px;bottom:54px}
+.touch.cmd #focus{right:-30px}
+#stick{position:absolute;bottom:calc(var(--fy) - 54px);left:calc(18px + var(--sl));width:108px;height:108px;border-radius:50%;border:1px solid #fffaf088;background:#18212e55;pointer-events:auto;display:grid;place-items:center}
 #stick i{width:42px;height:42px;border-radius:50%;background:#fffaf099;pointer-events:none}
 .touch #chain{bottom:calc(84px + var(--sb))}
 .touch #pn{max-height:55dvh;overflow:auto;overscroll-behavior:contain}.touch #pn,.touch #pn *{touch-action:pan-y}
 /* The menu's controls, large enough for a thumb. */
 .touch .set>*{grid-template-rows:auto 44px}.touch .set>.tick{min-height:44px}.touch #mute{width:44px;height:44px;margin-left:-12px}.touch .set :is(select,input[type=range]){height:44px}
-@media(max-height:390px){.touch #chart{display:none}}
+/* On low screens the map stands beside the stick, or makes way. */
+@media(max-height:500px){.touch #chart{left:calc(142px + var(--sl));bottom:calc(var(--fy) - 58px)}}
+@media(max-height:390px),(max-height:500px) and (max-width:580px){.touch #chart{display:none}}
 @media(max-width:580px){
-  .touch #actions{flex-direction:column;right:calc(20px + var(--sr));bottom:calc(144px + var(--sb))}
-  .touch.cmd #actions{bottom:calc(18px + var(--sb))}
   /* Clear of the buttons, also when the roster takes two rows. */
   .touch #msg{top:max(22%,calc(var(--top) + var(--m)*1.5 + var(--more) + 132px));width:90vw}
-  .touch #chain{bottom:calc(145px + var(--sb))}
+  .touch #chain{bottom:calc(var(--fy) + 98px)}
 }
 
 /* Phones: smaller faces beside the timer, or a full first line in portrait. */
@@ -42,6 +54,4 @@
 @media(max-width:580px),(max-width:800px) and (min-height:500px){
   .touch #hud{--m:min(calc((100vw - 24px)/14.5),32px)}
   .touch #tc,.touch #tr{top:calc(var(--top) + var(--m)*1.5 + var(--more) + 10px)}
-  /* A third button in the row would cover the timer. */
-  .touch #controls{display:grid;grid-template-columns:auto auto;justify-items:start}
 }
