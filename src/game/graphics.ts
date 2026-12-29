@@ -271,7 +271,11 @@ export function draw() {
   shade();
   R.info.reset();
   // The weapon comes after the world. The mirror notes what to hide on its first use, so it waits for both.
+  // It leaves out the ground, so it must not redraw the shadows: cliffs would lose theirs every time it is taken.
+  const due = sun.shadow.needsUpdate;
+  sun.shadow.needsUpdate = false;
   if (gun) W?.water?.reflect!(R, cam, post.w, post.h, !post.lean && !post.thrift && !mobile, ema < 14 || S.manual);
+  sun.shadow.needsUpdate = due;
   R.setRenderTarget(post.rt);
   R.autoClear = true;
   R.render(scene, cam);

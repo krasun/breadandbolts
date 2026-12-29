@@ -33,7 +33,7 @@ The graphics card takes most of a frame. The whole simulation takes about 1 ms, 
 
 - `tests/replay.ts` can part at about 201 seconds even when a build is compared with itself.
 - Never use a three.js object as a prototype (`Object.create(mesh)`). It doubled the time to prepare a frame.
-- Small stones, pebbles and grass cast no shadow while the pools mirror them, because the shadows are redrawn during the mirror pass, which hides them. This was so before and was kept.
+- Shadows must not be redrawn during the mirror pass of the pools. It hides the ground, stones and grass, so their shadows went missing, and blinked whenever late frames reused the mirror every other time.
 
 ## Checked in
 
