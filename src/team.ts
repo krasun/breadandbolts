@@ -89,7 +89,8 @@ export function makeTeam(root: HTMLElement,wagon: HTMLElement,faces: () => Portr
         if(!x){if(!h.tower)continue;rows.push(x=row(recruit(recruits),SEATS.length+recruits++))}
         fresh(x);x.h=h;x.r.hidden=false;h.seat=x;h.hp0??=h.hp;h.set=x.seat.face>>2;h.id=faceId(x.seat.face,700+x.i*40);
         if(woman(x.seat.face)&&!h.woman){h.woman=true;h.scale*=.95;h.wd=Math.min(h.wd,1)*.94}}
-      for(const x of rows)if(!x.painted)paint(x);
+      // One portrait a frame, those on show first, so the arrival of the faces is not felt as a stall.
+      const bare=rows.find((x: Seat)=>!x.painted&&!x.r.hidden)||rows.find((x: Seat)=>!x.painted);if(bare)paint(bare);
       root.parentElement!.parentElement!.classList.toggle('two',rows.filter((x: Seat) =>!x.r.hidden).length>SEATS.length);
       const p=player();show(rows[0],p.hp>0?'live':'down',p.hp>0?p.role:'Down');life(rows[0],p.hp/100,dt);
       const c=caravan();life(cart,c,dt);cart.r.classList.toggle('low',c<.35);
