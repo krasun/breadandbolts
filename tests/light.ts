@@ -57,7 +57,7 @@ await Promise.all([
       feed(16.7,6);const fresh=[G.light,!!G.post.lean,G.pr()];
       feed(28,20);G.step(.016);G.draw();const lean=G.post.lean;
       // Quick when small, slow as soon as it grows.
-      const seen=[];for(let i=0;i<40;i++){const a=G.pr();for(let t=0;t<1600;t+=16)G.adapt(a>.61?26:16);if(G.pr()!==a)seen.push(G.pr())}
+      const seen=[];for(let i=0;i<40;i++){const a=G.pr();for(let t=0;t<1600;t+=16)G.adapt(a>.8?26:16);if(G.pr()!==a)seen.push(G.pr())}
       for(let t=0;t<30000;t+=250)G.adapt(250);
       return {fresh,lean,changes:seen.length,slow:localStorage.getItem('bread-and-bolts-slow'),message:document.getElementById('msg')!.textContent}
     });
@@ -68,6 +68,24 @@ await Promise.all([
     await p.evaluate(()=>{const s=document.getElementById('gfx');s!.value='full';s!.onchange!({target:s} as unknown as Event)});
     await p.waitForFunction(()=>!location.hash);await p.goto('about:blank');await p.goto(url+'#test');await ready(p);
     assert.equal(await p.evaluate(()=>G.light),false);
+    assert.deepEqual(errors,[])
+  }),
+  // A fast machine that something else slowed for a moment gets the whole picture back.
+  open(GPU,async(p,errors)=>{
+    await ready(p);
+    const r=await p.evaluate(()=>{
+      G.god(true);G.begin();G.S.manual=1;
+      const feed=(ms: number,s: number)=>{for(let t=0;t<s*1000;t+=ms)G.adapt(ms);G.resize();return G.pr()},whole=()=>G.pr()===1&&!G.post.lean&&!G.post.thrift;
+      feed(16.7,6);const floor=feed(30,15),lean=G.post.lean;
+      // The second slowdown comes right after a step up, which then has to wait for its next chance.
+      feed(16.7,6);feed(30,3);const held=feed(16.7,15),back=feed(16.7,120),all=whole(),again=[];
+      // Slowdowns long after the picture came back do not use up its returns.
+      for(let i=0;i<4;i++){feed(30,15);feed(16.7,60);again.push(whole())}
+      G.step(.016);G.draw();return {floor,lean,held,back,all,again}
+    });
+    console.log('after a slowdown:',JSON.stringify(r));
+    assert.equal(r.floor,.75);assert.ok(r.lean);assert.ok(r.held<1,'a step that failed must wait');
+    assert.equal(r.back,1);assert.ok(r.all);assert.deepEqual(r.again,[true,true,true,true]);
     assert.deepEqual(errors,[])
   }),
   // No WebGL at all: say what to do.

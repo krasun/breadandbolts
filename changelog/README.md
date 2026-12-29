@@ -2,6 +2,11 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 29 December 2026: a sharper picture under load
+
+- **Fixed: a picture that stayed blurry.** After two short slowdowns the game could keep a low resolution until the page was reloaded. It now returns to full sharpness once frames are smooth again.
+- **A higher minimum, on computers and phones.** Full graphics never drop below 75% of the full resolution. It used to be 55%, which left jagged edges.
+
 ## 29 December 2026: the whole team against the onager
 
 A player lost their towers to a catapult that felt too far away to stop. No tower could reach it, and the game never said so.

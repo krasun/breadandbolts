@@ -48,10 +48,16 @@ export let needsResize = true;
 let headroom = 0;
 // cap: the best resolution that held. slow: checks in a row that nothing left to drop could help.
 let cap = 1;
-let rose = false;
 let slow = 0;
-// Another program may have slowed a fast machine for a moment. After eight easy seconds at full
-// resolution what was dropped comes back, at most twice in a visit.
+// The last thing given back to the picture, and how many checks ago. If frames run late within
+// TRIAL checks, about nine seconds, that was the reason. Later than that, something else was.
+const TRIAL = 6;
+let tried: '' | 'sharp' | 'extras' = '';
+let since = 0;
+// Easy checks in a row before a resolution that did not hold gets another chance. It doubles each time.
+let wait = 20;
+// Another program may have slowed a fast machine for a moment. After nine easy seconds at full
+// resolution what was dropped comes back, until that has failed twice in a visit.
 let returns = 2;
 // Phones in Low Power Mode give a page 30 frames a second however little it draws.
 // Before the picture loses anything at about that rate, a few frames go undrawn: if they come no
@@ -115,8 +121,10 @@ export function adapt(raw: number) {
   if (ema < 26) capped = false;
   const late = SOFTWARE ? 36 : capped ? 40 : 21.5,
     easy = SOFTWARE ? 25 : 17.5,
-    least = SOFTWARE && LIGHT ? 0.6 : 0.55;
+    // Full graphics never get so coarse that edges turn into steps.
+    least = SOFTWARE && LIGHT ? 0.6 : SOFTWARE || LIGHT ? 0.55 : 0.75;
   headroom = ema < easy ? headroom + 1 : 0;
+  since++;
   const before = pr;
   if (mobile && !SOFTWARE && ema > late && ema > 28 && ema < 38 && performance.now() - probed > 30000) {
     probed = performance.now();
@@ -124,24 +132,33 @@ export function adapt(raw: number) {
     return;
   }
   if (ema > late) {
-    // A step up that did not hold is not tried again: every change rebuilds the buffers.
-    if (rose) cap = Math.min(cap, pr - 0.1);
-    rose = false;
+    const failed = since <= TRIAL ? tried : '';
+    tried = '';
+    if (failed === 'extras') returns--;
     // The mirror and the sun shafts are the first to go, before the picture loses any sharpness.
     if (!LIGHT && !post.thrift) post.thrift = true;
     else if (!LIGHT && !post.lean && pr <= 0.8) trim();
-    else if (pr > least) pr = Math.max(least, pr - (ema > late * 1.5 ? 0.2 : 0.1));
-    else if (!LIGHT && choice === 'auto' && ema > 40 && ++slow === 4) {
+    else if (pr > least) {
+      // A step up that did not hold is not tried again soon: every change rebuilds the buffers.
+      if (failed === 'sharp') cap = Math.max(least, Math.min(cap, pr - 0.1));
+      pr = Math.max(least, pr - (ema > late * 1.5 ? 0.2 : 0.1));
+    } else if (!LIGHT && choice === 'auto' && ema > 40 && ++slow === 4) {
       tooSlow();
       say('Low frame rate', 6, '', 'Choose Light graphics in the menu. The next visit starts with it.');
     }
   } else if (headroom >= 3 && pr < cap - 0.01) {
     pr = Math.min(cap, pr + 0.1);
     headroom = 0;
-    rose = true;
-  } else if (headroom >= 6 && returns && (post.lean || post.thrift)) {
-    returns--;
+    tried = 'sharp';
+    since = 0;
+  } else if (headroom >= wait && cap < 1) {
+    // The next checks step up again, as far as it holds.
+    cap = 1;
+    wait *= 2;
+  } else if (headroom >= 6 && pr > 0.99 && returns > 0 && (post.lean || post.thrift)) {
     headroom = 0;
+    tried = 'extras';
+    since = 0;
     if (post.lean) restore();
     else post.thrift = false;
   }
