@@ -399,6 +399,13 @@ Titles and banners are set in Rakkas, everything else in Sofia Sans Condensed. B
 
 The game was built with AI coding agents: Claude Code with Claude Opus 5.5 and 5.6, and Codex with GPT-6.2 Sol and GPT-6.3 Astra. The portraits and the shouts are AI-generated too. The music is not: it is a [credited track](#sound).
 
+The first published version took, approximately:
+
+- **Time:** 32 hours from start to finish, about 21 of them active work. AI agents were running for about 17 hours.
+- **Prompts:** 450 (iterations).
+- **Tokens:** 790 million, mostly earlier context being re-read from the cache.
+- **Cost:** $540 at API list prices.
+
 ## License
 
 The code is released under the [MIT License](LICENSE). Third-party textures, music, sounds and fonts keep their own licenses, listed in the [asset credits](src/tex/CREDITS.txt) and [font credits](src/fonts/CREDITS.txt).
