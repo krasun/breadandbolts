@@ -11,15 +11,25 @@ export function say(a: string | string | number | (string | number)[][], t = 3.2
   m.style.opacity = '1';
   sayT = t;
 }
+// A banner that waits for its turn, so it never replaces a wave's. still: whether it is worth saying by then.
+let waiting: {text: string; note: string; still: () => boolean; in: number} | null = null;
+export function sayNext(text: string, note: string, still: () => boolean) {
+  waiting = {text, note, still, in: 1.2};
+}
 // Take the message down at once.
 export function unsay() {
   sayT = 0;
+  waiting = null;
   $('msg').style.opacity = '0';
 }
 export const saying = () => sayT > 0;
 export function fadeMessage(dt: number) {
   if (S.view === 'cmd') return; // Nobody sees it there, so it waits.
   if (sayT > 0 && (sayT -= dt) <= 0) $('msg').style.opacity = '0';
+  if (!waiting || S.dead || S.over || (waiting.in -= dt) > 0 || sayT > 0) return;
+  const {text, note, still} = waiting;
+  waiting = null;
+  if (still()) say(text, 5, '', note);
 }
 export function feed(t: string) {
   const d = document.createElement('div');

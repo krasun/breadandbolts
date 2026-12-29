@@ -5,7 +5,7 @@ import {siege} from '../siege.ts';
 import {STATION} from '../world.ts';
 import {lob, loose} from './bolts.ts';
 import {hurtTower} from './garrison.ts';
-import {feed} from './notices.ts';
+import {feed, sayNext} from './notices.ts';
 import {husks} from './people.ts';
 import {end} from './round.ts';
 import {BALLISTA} from './rules.ts';
@@ -22,7 +22,13 @@ export const assault = siege(scene, {
   breach,
   feed,
   snd,
-  hurtTower,
+  // Only onager stones come this way. The end screen names them if they brought towers down.
+  hurtTower: (w: Tower, n: number) => {
+    const stood = w.hp > 0;
+    hurtTower(w, n);
+    if (stood && w.hp <= 0) S.broken++;
+  },
+  alarm: (still: () => boolean) => sayNext('Onager in range', 'Shoot its crew, or build an arbalest tower near it.', still),
   damageConvoy,
   // Two puffs come from turning wheels, two dozen from a stone landing.
   dust: (p: Vec, n?: number, s?: number) => {

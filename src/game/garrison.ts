@@ -15,7 +15,7 @@ import {feed} from './notices.ts';
 import {husks, turn} from './people.ts';
 import {damage, leave} from './player.ts';
 import {blocks} from './raiders.ts';
-import {ARCHER, BUILD_GAP, BURN, CREW, EARLY, PADS, REBUILD, TRAINING} from './rules.ts';
+import {ARCHER, BUILD_GAP, BURN, CLOSE, CREW, EARLY, PADS, REBUILD, TRAINING} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {M4, O, cb, cc, fx, scene} from './stage.ts';
 import {$, S, hc} from './state.ts';
@@ -163,22 +163,31 @@ function wreckStep(dt: number) {
   });
 }
 // Whom a crew shoots at: the one you picked, or else the nearest in range of the tower or of the
-// ground you picked. Nobody shoots through smoke, and the standard-bearer is left to you.
+// ground you picked. Without orders, the crew of an onager goes before anyone who is not close. Nobody shoots through smoke, and the standard-bearer is left to you.
 function quarry(w: Tower) {
   const inR = (h: Husk) =>
     h.st != 'dead' && h.type !== 'standard' && Math.hypot(h.p.x - w.x, h.p.z - w.z) < w.range && !assault.blocked(w, h);
   if (w.focus && inR(w.focus)) return w.focus;
   const from = w.pt || w;
   let base = null,
-    nearest = Infinity;
+    crewman = null,
+    nearest = Infinity,
+    least = Infinity;
   for (const h of husks.L) {
-    const d = Math.hypot(h.p.x - from.x, h.p.z - from.z);
-    if (d < nearest && inR(h)) {
+    const d = Math.hypot(h.p.x - from.x, h.p.z - from.z),
+      serves = !w.pt && h.st === 'crew' && h.machine === 'onager';
+    if (d >= nearest && !(serves && d < least)) continue;
+    if (!inR(h)) continue;
+    if (serves && d < least) {
+      least = d;
+      crewman = h;
+    }
+    if (d < nearest) {
       nearest = d;
       base = h;
     }
   }
-  return base;
+  return crewman && nearest > CLOSE ? crewman : base;
 }
 // One arbalester or archer on the deck. q: whom he shoots at, if anyone.
 function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {

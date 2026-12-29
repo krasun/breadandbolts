@@ -53,6 +53,8 @@ export const BURN = {time: 5, rate: 3};
 export const REPAIRED = 100;
 // Crews: bolt speed, how far off they may aim, and the least time between shots.
 export const CREW = {speed: 92, error: 0.016, reload: 5.4};
+// Left to themselves, crews shoot at an onager's operators first, unless a raider is this close to the tower.
+export const CLOSE = 25;
 // The low tower and its archers: they shoot twice as often as arbalesters, not as far, and a hit does
 // this share of what a bolt does (power). life: what the tower can take.
 export const ARCHER = {speed: 58, error: 0.02, reload: 2.3, power: 0.5, range: 40, life: 150};
@@ -101,6 +103,10 @@ export const CARAVAN_HIT = {arrow: 0.5, heavy: 4, fire: 3};
 export const RAM = {pace: 3.1, rally: 40, willing: 0.6};
 // Onagers and ballistas: seconds to the first shot and between shots, and how far they reach.
 export const ONAGER = {setup: 8, reload: 12, reach: 140, tower: 40, caravan: 6};
+// Once in its life an onager in place gets a new crew: at least `least` raiders within `rally` metres
+// run over, `delay` seconds or more after the last operator is lost. They then set up afresh.
+export const RELIEVE = {rally: 40, least: 2, delay: [4, 6] as [number, number]};
+
 export const BALLISTA = {setup: 5, reload: 8, reach: 125, damage: 42};
 
 // Someone you wounded drops what he was doing and shoots at you until he dies, from one place

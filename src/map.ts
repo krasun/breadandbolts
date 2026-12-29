@@ -1,5 +1,5 @@
 import type * as T from 'three';
-import type {GameState, Husk, Pad} from './types.ts';
+import type {Engine, GameState, Husk, Pad} from './types.ts';
 // North is -Z. Both axes share one scale.
 // A phone draws the map small, so there the paper is denser and less worn, the markers are larger and nobody leaves the sheet.
 const phone=matchMedia('(pointer: coarse)').matches,big=phone?1.35:1;
@@ -69,7 +69,7 @@ background();
 // Canvas text does not redraw when a font arrives, so wait for it.
 document.fonts.load('800 13px "Sofia Sans Condensed"').then(labels,labels);
 let next=-1;
-export function map(s: GameState,raiders: Husk[],pads: Pad[],station: T.Vector3,friends: Husk[]=[]){
+export function map(s: GameState,raiders: Husk[],pads: Pad[],station: T.Vector3,friends: Husk[]=[],engines: Engine[]=[]){
   if(canvas.parentElement!.hidden||s.t<next&&next-s.t<.09)return;
   next=s.t+.08;
   const c=ctx;
@@ -85,9 +85,18 @@ export function map(s: GameState,raiders: Husk[],pads: Pad[],station: T.Vector3,
   const u=x(station.x),v=y(station.z);
   disk(c,u,v,7,ink,gold);c.fillStyle=gold;c.fillRect(u-4,v-3,8,4);
   for(const i of [-2.5,2.5])disk(c,u+i,v+2.6,1.25,gold);
-  for(const h of raiders)if(h.st!=='dead'&&!h.gone)
+  for(const h of raiders)if(h.st!=='dead'&&!h.gone&&h.st!=='crew')
     h.type==='standard'?disk(c,hold(x(h.p.x),200),hold(y(h.p.z),210),4*big,'#f2bd45',ink,1.2):
       disk(c,hold(x(h.p.x),200),hold(y(h.p.z),210),(h.type==='chief'?5:3)*big,red,'#ffde9a',.85);
+  // A siege engine with anyone at work on it: a frame on two wheels, and an arm for an onager. It stands for its crew.
+  for(const m of engines)if(m.crew.some(h=>h.st==='crew')){
+    c.save();c.translate(hold(x(m.p.x),200),hold(y(m.p.z),210));c.scale(big,big);
+    c.beginPath();c.rect(-5,-3,10,5);
+    if(m.type==='onager'){c.moveTo(-3,-3);c.lineTo(3.5,-8);c.lineTo(5,-6);c.lineTo(1,-3)}
+    c.fillStyle=red;c.strokeStyle='#ffde9a';c.lineWidth=1.6;c.stroke();c.fill();
+    for(const i of [-3.2,3.2])disk(c,i,3,2.1,ink,'#ffde9a',.85);
+    c.restore()
+  }
   // Human teammates, in the blue of their icon and field light.
   for(const h of friends)if(h.st!=='dead'&&!h.gone)
     disk(c,hold(x(h.p.x),200),hold(y(h.p.z),210),4*big,'#5aa9ff',ink,1.2);

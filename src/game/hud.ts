@@ -6,6 +6,7 @@ import {map} from '../map.ts';
 import {STATION} from '../world.ts';
 import {sight} from './bolts.ts';
 import {panel} from './command.ts';
+import {assault} from './caravan.ts';
 import {pads} from './garrison.ts';
 import {fadeMessage} from './notices.ts';
 import {husks} from './people.ts';
@@ -53,7 +54,7 @@ export function hud(dt: number) {
     (!(LIGHT && SOFTWARE) || Math.abs(U.time.value - charted) > 0.2) &&
     ((charted = U.time.value), true)
   )
-    map(S, husks.L, pads, STATION, team.friends);
+    map(S, husks.L, pads, STATION, team.friends, assault.engines);
   // Your own kills, hidden until the first. The number waits out a bolt camera, which hides the HUD, so the change is seen.
   if (!S.ac)
     set('kills', S.kills, v => {

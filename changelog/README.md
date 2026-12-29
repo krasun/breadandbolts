@@ -2,6 +2,15 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 29 December 2026: the whole team against the onager
+
+A player lost their towers to a catapult that felt too far away to stop. No tower could reach it, and the game never said so.
+
+- **Onagers stop closer.** They now stand 130 to 140 metres from the ledge instead of about 160, and within reach of an arbalest tower on the forward foundations.
+- **Tower crews help.** Crews in range shoot at the onager's operators first, unless a raider is close to their tower. Your own orders still come before that.
+- **Raiders replace the crew, once.** Kill the operators and two or three raiders may run over to take their place. Kill those too and the onager is silent for good.
+- **Easier to notice.** A banner announces each onager, siege engines have their own icons on the minimap, and the end screen says when onagers broke your towers.
+
 ## 29 December 2026: a rougher mine entrance
 
 - **The post at the mine is now a small mound.** The neat stone platform is gone. You stand on a low hill of sand behind a few crooked salt blocks, and its marker reads Mine entrance.

@@ -60,7 +60,7 @@ try{
   const {before,hp,delayed,fired,stopped,blocked,clear,locked,rebuilt,gl,wave}=result;
   assert.deepEqual([before,hp,delayed,fired,stopped,blocked,clear,locked,rebuilt,gl,wave],
     [0,60,true,1,20,true,true,true,true,0,4]);
-  assert.deepEqual(result.engines,['ram',...(fortified?['onager']:[]),'onager','ballista','onager']);
+  assert.deepEqual(result.engines,[...(fortified?['onager']:[]),'ram','onager','ballista','onager']);
   if(fortified)assert.ok(result.towers<7);
   for(const type of ['smoke','sapper','shield','lob','sling'])assert.ok(result.seen.includes(type));
 }finally{await browser.close()}

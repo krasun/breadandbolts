@@ -8,9 +8,10 @@ export const ORIGINS: Record<Origin,[XZ,XZ]>={
 };
 // The way in for a shield wall or an engine: around the rock, straight through one arch, then on.
 // Every engine that can share the field has its own arch and its own place to stand.
+// Onagers stop within reach of an arbalest tower on the forward foundations, but not of an archer tower.
 export type Way=[from: Origin,pace: number,...corners: XZ[]];
 export const ARRIVALS: Partial<Record<WaveType,Record<string,Way>>>={
-  onager:{'-1':['west',4.4,[-41.4,-206],[-41.4,-177],[-34,-172]],0:['northwest',4.4,[-4.6,-208],[-4.6,-182],[-4.6,-171]],1:['northeast',4.4,[32.2,-216],[32.2,-188],[34,-172]]},
+  onager:{'-1':['west',4.4,[-41.4,-206],[-41.4,-177],[-30,-150]],0:['northwest',4.4,[-4.6,-208],[-4.6,-182],[-2,-145]],1:['northeast',4.4,[32.2,-216],[32.2,-188],[30,-150]]},
   ballista:{0:['northwest',4.2,[-13.8,-206],[-13.8,-184],[-9,-153]]},
   ram:{0:['northeast',4.4,[24,-296],[8,-255],[4.6,-212],[4.6,-178],[4.4,-156]]},
   wall:{'-8':['northwest',4.6,[-13.8,-206],[-13.8,-186],[-8,-167]],'-21':['northwest',4.6,[-23,-204],[-21,-167]],21:['northeast',4.6,[23,-214],[21,-167]]}

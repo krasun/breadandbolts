@@ -90,6 +90,10 @@ The round opens with two old watchtowers on the front foundations, each manned b
 
 The two towers do different jobs. The arbalest tower is tall: you and its arbalesters see far from it, but onagers aim at it first and it falls sooner. The archer tower is low, walled in with logs and has no roof. It takes half as much damage again, and its archers shoot more than twice as often, but their arrows do less and reach only 40 metres. You shoot your own arbalest from either.
 
+Left to themselves, crews shoot at the nearest raider in range. An onager's operators come first, unless a raider is within 25 metres of the tower. A target or a piece of ground you pick always comes before both.
+
+On the minimap each raider is a red dot. A siege engine with people at work on it has its own icon in place of its crew's dots, and an onager's shows its throwing arm.
+
 ### The mine entrance
 
 A low mound of sand near the entrance of the salt mine, on the west side of the field, is a second post that nothing can destroy. A few salt blocks, stacked in a hurry and none of them straight, shield its brow, and some have slid down the slope. Click its Mine entrance marker in tower view, or after falling, to fight from there. It is much closer than the ledge: about 28 metres from the wagons and 95 from the ballista. In return you stand low, so towers, ruins and a palm hide part of the field, and raiders hit you more often. Sit behind the blocks to stop more than half of the shots coming straight at you. You can move about on top but not step off the mound. When it is out of view, its marker waits at the edge of the screen.
@@ -176,7 +180,7 @@ Times are measured from the start of a round with practice. A round without it o
 
 ### Siege engines
 
-- **Onagers.** A crew of three takes eight seconds to prepare its first shot and twelve seconds to reload. A stone deals 40 damage to a tower within 140 metres and breaks on the first part of it that it meets. If that tower falls first, the stone flies on to the ground. Crews aim at tall towers while any is in range and only then at archer towers. Among those they prioritize damaged ones, and they can bombard the caravan when no tower is in range. Losing crew, dead or wounded by you, slows the engine. Losing the last operator stops future shots. A stone already in flight still lands.
+- **Onagers.** A crew of three takes eight seconds to prepare its first shot and twelve seconds to reload. A stone deals 40 damage to a tower within 140 metres and breaks on the first part of it that it meets. If that tower falls first, the stone flies on to the ground. Crews aim at tall towers while any is in range and only then at archer towers. Among those they prioritize damaged ones, and they can bombard the caravan when no tower is in range. Losing crew, dead or wounded by you, slows the engine. Losing the last operator stops it, but a stone already in flight still lands. An onager that had reached its place gets one new crew: four to six seconds later at the earliest, as soon as at least two raiders with free hands are within 40 metres, two or three of them run over. They need eight seconds to prepare the next shot. Kill them too and it is silent for good. Onagers stop about 130 to 140 metres from the ledge and 90 to 105 from the mine entrance. The nearest forward foundation is 48 to 55 metres away, so an arbalest tower there reaches the crew and an archer tower does not. A banner announces each onager when it stops, after the wave's own banner. If the wagons burn in a round where onagers brought towers down, the end screen says how many.
 - **Ballista.** It stands on a four-wheeled carriage with a push bar at the rear. Heavy bolts target exposed tower defenders within 125 metres and can kill a guard in one hit. Shoot the operators from the ledge.
 - **Battering ram.** Four pushers move the covered ram down the central lane. Only when it has rolled all the way to the wagons does it strike: its first blow blows up the caravan and ends the round, whatever health the caravan has left. Hitting its crew never brings the blow forward. Aim for the pushers beside the roof. When all of them are dead or have left to shoot at you, raiders within 40 metres decide at random: 60% of the time two to four of the nearest run over and push it on (fewer if fewer are nearby), otherwise they abandon it for good. If the replacements die too, the remaining raiders decide again. Shield bearers, sappers, smoke carriers, Tacfarinas and anyone you have wounded or just scared never take over, and fewer pushers move the ram more slowly. Caravan guards cut down pushers who come close, so an understaffed ram often stalls just short of the wagons, and even a full crew sometimes does.
 
@@ -302,6 +306,7 @@ node tests/siege.ts
 node tests/siege.ts --fortified
 node tests/ram.ts
 node tests/wreckers.ts
+node tests/onager.ts
 node tests/overlap.ts
 node tests/killcam.ts
 node tests/stick.ts
@@ -344,6 +349,7 @@ What each check covers:
 - **Soundtrack.** The check covers muting by button and by key, the Music checkbox, remembered settings and the waiting speaker. It disables player damage and props up the caravan to reach the final cue. It also checks all three loop points and the fades.
 - **Siege.** The checks simulate one tower and a seven-tower defense with player damage disabled. Both runs prop up the caravan so every wave arrives. They test the mechanics and wave progression, and stop the ram before it arrives.
 - **Ram.** The check covers the caravan explosion, how often an untouched ram gets past the guards, replacement pushers and an abandoned ram.
+- **Onager.** The check covers how far onagers stop from the ledge and the foundations, tower crews that pick its operators, the one new crew, the banner and the end screen.
 - **Overlap.** The check watches a full round and confirms that living people, engines, towers and scenery never pass through each other, that raiders do not get stuck, and that engine wheels roll forward without slipping.
 - **Killcam.** The check fires real shots and covers the bolt camera replay and its trail, slow motion, falling bodies and a dodged shot that must not start the camera.
 - **Stick.** The check confirms that bolts stay in the part of the body they hit, never reach the man behind, fall with the body and sit where the replay ends.

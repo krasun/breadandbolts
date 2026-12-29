@@ -5,7 +5,7 @@ import {engine} from './engines.ts';
 import {arrival} from './tactics.ts';
 import {curve} from './routes.ts';
 import {near as around,depth} from './bodies.ts';
-import {RAM,ONAGER,BALLISTA} from './game/rules.ts';
+import {RAM,ONAGER,BALLISTA,RELIEVE} from './game/rules.ts';
 import type {Accept, Engine, EngineType, Husk, RaiderType, Snd, Vec, XZ} from './types.ts';
 import type {Tower} from './towers.ts';
 
@@ -15,13 +15,13 @@ const working=(h: Husk) =>h.st==='crew'; // A wounded man leaves the engine to s
 const TREAD=.57; // Wheel radius over the iron tyre
 const SLOTS={ram:[[-1.92,-1],[1.92,-1],[-1.92,1],[1.92,1]],onager:[[-2.05,.9],[2.05,.9],[2.05,-1.65]],ballista:[[-1.7,1.6],[1.7,1.6],[1.25,-1.95]]};
 const radius=8;
-// Raiders with free hands may take over a ram whose pushers are all dead.
+// Raiders with free hands may take over a ram whose pushers are all dead, or an onager, once.
 const HAULERS=['husk','glint','sling','lob'];
 // What the engines ask of the rest of the game.
-interface Host{recruit:(type: RaiderType,p: Vec)=>Husk;raiders:()=>Husk[];breach:(p: Vec)=>void;feed:(text: string)=>void;snd:Snd;dust:(p: Vec,n?: number,s?: number)=>void;smoke:(p: Vec)=>void;hurtTower:(w: Tower,n: number)=>void;damageConvoy:(n: number)=>void;bolt:(from: Vec,to: Vec)=>void}
+interface Host{recruit:(type: RaiderType,p: Vec)=>Husk;raiders:()=>Husk[];breach:(p: Vec)=>void;feed:(text: string)=>void;alarm:(still: ()=>boolean)=>void;snd:Snd;dust:(p: Vec,n?: number,s?: number)=>void;smoke:(p: Vec)=>void;hurtTower:(w: Tower,n: number)=>void;damageConvoy:(n: number)=>void;bolt:(from: Vec,to: Vec)=>void}
 interface Stone{mesh:T.Mesh;start:Vec;aim:Vec;w?:Tower;t:number;duration:number}
 interface Cloud{p:Vec;life:number;emit:number}
-export function siege(scene: T.Scene,{recruit,raiders,breach,feed,snd,dust,smoke,hurtTower,damageConvoy,bolt}: Host){
+export function siege(scene: T.Scene,{recruit,raiders,breach,feed,alarm,snd,dust,smoke,hurtTower,damageConvoy,bolt}: Host){
   const engines: Engine[]=[],stones: Stone[]=[],clouds: Cloud[]=[];
   const rock=new T.DodecahedronGeometry(.38,1),stone=new T.MeshStandardMaterial({color:0x675347,roughness:1});
   // Kept hidden in the scene so its shader is ready before the first volley.
@@ -64,8 +64,10 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,snd,dust,smoke
     settle(engines.at(-1)!);
     if(near)ready(engines.at(-1)!);else feed({ram:'Ram sighted beyond the arches',onager:'Onager rolling in',ballista:'Ballista rolling in'}[type])
   }
-  function ready({p,type}: Engine){
-    dust(p,12,1.5);feed(type==='ram'?'Ram advancing · stop it before the wagons':type==='onager'?'Onager deploying · shoot the crew':'Ballista readying · take cover')
+  function ready(m: Engine){
+    const {p,type}=m;dust(p,12,1.5);
+    if(type==='onager')alarm(()=>engines.includes(m)&&m.crew.some(working));
+    feed(type==='ram'?'Ram advancing · stop it before the wagons':type==='onager'?'Onager deploying · shoot the crew':'Ballista readying · take cover')
   }
   // Heavy frames ease round to a new heading.
   function swing(group: T.Group,to: number,k: number){
@@ -141,50 +143,59 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,snd,dust,smoke
     }
     m.kick=.32;m.wait=isBolt?BALLISTA.reload:ONAGER.reload
   }
-  // One decision per lost crew: a few nearby raiders volunteer, or all leave it.
+  // A ram: one decision per lost crew, a few nearby raiders volunteer, or all leave it.
+  // An onager: two or three always come, but only once, and only after it has reached its place.
   function rally(m: Engine,dt: number){
-    if(m.abandoned||m.struck||(m.call-=dt)>0)return;
+    const ram=m.type==='ram';
+    if(m.abandoned||m.struck||!ram&&(m.relieved||m.route.length)||(m.call-=dt)>0)return;
     const near=raiders().filter((h: Husk) =>HAULERS.includes(h.type)&&(h.st==='run'||h.st==='cover')&&
-      !h.gate&&!h.grudge&&!(h.scare>0)&&!h.foe&&!h.haul&&h.p.distanceTo(m.p)<RAM.rally);
-    if(!near.length)return;
+      !h.gate&&!h.grudge&&!(h.scare>0)&&!h.foe&&!h.haul&&h.p.distanceTo(m.p)<(ram?RAM.rally:RELIEVE.rally));
+    if(near.length<(ram?1:RELIEVE.least))return;
     m.call=rnd(1,2.5);
     // Math.random, unlike the seeded rnd, differs between page loads.
-    if(Math.random()>=RAM.willing){m.abandoned=true;feed('Raiders abandon the ram');return}
+    if(!ram)m.relieved=true;
+    else if(Math.random()>=RAM.willing){m.abandoned=true;feed('Raiders abandon the ram');return}
     near.sort((a,b)=>a.p.distanceTo(m.p)-b.p.distanceTo(m.p));
     const free=m.slots.map((_,i)=>i);
-    for(const h of near.slice(0,2+Math.floor(Math.random()*3))){
-      // Prefer places on the volunteer's own side of the ram.
-      const gap=(i: number)=>Math.hypot(m.p.x+m.slots[i][0]-h.p.x,m.p.z+m.slots[i][1]-h.p.z);
+    for(const h of near.slice(0,2+Math.floor(Math.random()*(ram?3:2)))){
+      // Prefer places on the volunteer's own side of the engine.
+      const gap=(i: number)=>beside(m,m.slots[i][0],m.slots[i][1]).distanceTo(h.p);
       free.sort((a,b)=>gap(a)-gap(b));
       Object.assign(h,{st:'run',haul:m,place:free.shift(),sp:4.4,blade:0,draw:0,aimAt:null,av:null,stuck:0,last:null});
       m.helpers.push(h)
     }
-    feed('Raiders running to the ram')
+    feed('Raiders running to the '+m.type)
   }
   function approach(m: Engine){
-    const {p}=m;
+    const {p}=m,c=Math.cos(m.group.rotation.y),s=Math.sin(m.group.rotation.y);
     m.helpers=m.helpers.filter((h: Husk) =>live(h)&&h.haul===m);
     for(const h of m.helpers){
       const [dx,dz]=m.slots[h.place],side=Math.sign(dx);
       h.tgt=beside(m,dx,dz);
-      if((h.p.x-p.x)*side<0){
+      // Where he is, seen from the engine: u to its side, v to its front.
+      const x=h.p.x-p.x,z=h.p.z-p.z,u=x*c-z*s,v=x*s+z*c;
+      if(u*side<0){
         // Go around the back instead of through the timber.
-        const behind=h.p.z<p.z-3.4;
-        h.tgt=ground(p.x+side*(behind?2.3:-2.3),p.z-4.4)
+        const behind=v<-3.4;
+        h.tgt=beside(m,side*(behind?2.3:-2.3),-4.4)
       }else if(Math.hypot(h.tgt.x-h.p.x,h.tgt.z-h.p.z)<.5){
-        Object.assign(h,{st:'crew',machine:'ram',dx,dz,haul:null,look:0});
+        Object.assign(h,{st:'crew',machine:m.type,dx,dz,haul:null,look:0});
         m.crew[h.place]=h;
-        if(m.disabled){m.disabled=false;feed('Ram moving again · shoot the pushers')}
+        if(m.disabled){
+          m.disabled=false;
+          if(m.type==='ram')feed('Ram moving again · shoot the pushers');
+          else{m.wait=Math.max(m.wait,ONAGER.setup);feed('Onager manned again · shoot the crew')}
+        }
       }
     }
   }
   function step(dt: number,towers: Tower[]){
     for(const m of engines){
-      if(m.type==='ram')approach(m);
+      if(m.type!=='ballista')approach(m);
       const {crew,p,group,arm,type}=m,workers=crew.filter(working);
       if(!workers.length){
-        if(!m.disabled){feed('Crew down · '+type+' stopped');m.disabled=true;m.call=rnd(1,2.5)}
-        if(type==='ram'&&!m.helpers.length)rally(m,dt);
+        if(!m.disabled){feed('Crew down · '+type+' stopped');m.disabled=true;m.call=type==='ram'?rnd(1,2.5):rnd(...RELIEVE.delay)}
+        if(type!=='ballista'&&!m.helpers.length)rally(m,dt);
         continue
       }
       const rate=workers.length/crew.length;

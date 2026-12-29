@@ -277,6 +277,7 @@ export interface Engine extends EngineModel {
   face?: number;
   passed?: Engine;
   abandoned?: boolean;
+  relieved?: boolean; // An onager gets one new crew.
   struck?: boolean;
   disabled?: boolean;
   call: number;
@@ -491,6 +492,7 @@ export interface GameState extends Feel {
   form: number;
   rally: number;
   trained?: boolean; // This round has no practice.
+  broken: number; // Towers brought down by onagers.
   over: number;
   ownGoal?: boolean;
   bal: Ware[];

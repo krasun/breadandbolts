@@ -78,6 +78,7 @@ export function reset() {
     nextBuild: 0,
     clock: 0,
     rally: 0,
+    broken: 0,
     over: 0,
     rel: 0,
     foc: 0,
@@ -207,6 +208,10 @@ export function flow(dt: number, elapsed: number) {
     fx.fire(STATION.clone(), 3.4, 40);
     snd('fire', STATION, {g: 3, rank: 'key'});
     if (S.ownGoal) return end(false, 'Your own bolt finished the caravan, so shoot clear of the wagons.');
+    if (S.broken) {
+      const what = S.broken > 1 ? `Onagers broke ${S.broken} towers` : 'An onager broke a tower';
+      return end(false, `${what} before the wagons burned, so shoot the onager crews first.`);
+    }
     return end(false, 'The wagons burned, so keep raiders and fire away from them.');
   }
   if (S.clock >= ROUND) return end(true, 'Dawn breaks, and the caravan rolls on down the salt road.');
