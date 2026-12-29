@@ -63,7 +63,7 @@ const share='<link rel="canonical" href="'+SITE+'"><meta name="description" cont
 // Page views go through src/worker/analytics.ts in the Worker. Async, so a slow answer never holds up the game.
 const analytics='<script async fetchpriority="low" src="/static/files/pa.js" id="pianjs" data-hit-endpoint="/p/pv" data-event-endpoint="/p/e" data-session-endpoint="/p/s"></script>';
 write('dist/trailer.mp4',read('share/trailer.mp4'));
-for(const n of['og.mp4','og.jpg'])write('dist/'+n,read('share/'+n));
+for(const n of['og.mp4','og.jpg','og.gif'])write('dist/'+n,read('share/'+n));
 write('dist/index.html',fonts(n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon)))
   .replace('{{GAME}}',()=>'<script defer fetchpriority="high" src="'+game+'" onerror="loadFailure()"></script>'+hints+analytics)
   .replace('{{AUDIO}}','preload="none" data-src="'+asset(music,read(music))+'"'));
@@ -80,6 +80,8 @@ write('dist/_headers',`/
 /og.mp4
   Cache-Control: public, max-age=86400
 /og.jpg
+  Cache-Control: public, max-age=86400
+/og.gif
   Cache-Control: public, max-age=86400
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
