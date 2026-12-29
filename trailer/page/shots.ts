@@ -118,17 +118,20 @@ D.clip={b:[0,329/60/BEAT],pov:1,hud:1,setup(){quiet=true;war(128);document.head.
   at(k: number,n=0){const h=this.v[n],q=h.cellP?h.cellP.clone():chest(h),dt=q.distanceTo(eyeOf())/112;q.z+=h.v*dt*Math.cos(h.yaw);q.x+=h.v*dt*Math.sin(h.yaw);look(q,k)},
   tick(t,i: number){S.want=true;[12,135,253].forEach((f,n,a)=>{if(i<=f&&i>(n?a[n-1]+58:-1))this.at(i>f-8?.5:.09,n);if(i===f){S.foc=1;S.rel=0;G.press()}if(i===f+60)CHECK('clip'+(n+1))})},cam(){}};
 // ---- not in the film: the changelog's video of the two posts, see posts.ts. From the ledge to the mine in one go ----
+// Three bolts find oil jars and three find raiders. Every hit is decided by the game itself.
+const AIM=['cell','head','body','cell','head','cell'];
 D.posts={b:[0,642/60/BEAT],pov:1,hud:1,setup(){quiet=true;war(131);document.head.append(Object.assign(document.createElement('style'),{textContent:'#modes,#help,#speaker{display:none!important}'}));
    for(const i of[2,4])ready(tower(i,false,2)!);
    for(const i of[3,6]){G.build(G.pads[i],false,true);G.select(null);ready(G.pads[i].tw!)}
-   this.v=[[-1,-83],[4.5,-89],[.5,-97],[-13,-101],[-9,-106],[-13.5,-116]].map(([x,z],i)=>run('lob',x,z,3,31+i));
+   this.v=[[-1,-83],[4.5,-89],[.5,-97],[-13,-101],[-9,-106],[-13.5,-116]].map(([x,z],i)=>run(AIM[i]==='cell'?'lob':'husk',x,z,3,31+i));
    for(const [k,h] of this.v.entries())for(const [i,[dx,dz]] of[[-1.7,-.6],[1.6,-1],[.4,-2.2],[-2.8,-2.6],[3,-2.4]].entries())run('husk',h.p.x+dx,h.p.z+dz,3,41+k*5+i);
-   army(6,-106,28,3.1);army(-9,-132,21,3.1);dep('ram',4.5,-128);dep('onager',-24,-150);S.view='archer';S.want=true;S.foc=1;step(40);S.shots=S.hits=S.kills=21;S.chain=2;S.ttl=6;
-   const hit=husks.hit.bind(husks);husks.hit=(...a)=>{const q=hit(...a);if(q&&this.v.includes(q.h!))q.part='cell';return q};this.at(1);
+   army(6,-106,28,3.1);army(-9,-132,21,3.1);dep('ram',4.5,-128);dep('onager',-24,-150);S.view='archer';S.want=true;S.foc=1;step(8);this.veer(0);step(32);S.shots=S.hits=S.kills=21;S.chain=2;S.ttl=6;this.at(1);
    this.c=document.body.appendChild(Object.assign(document.createElement('div'),{id:'cur',innerHTML:'<svg viewBox="0 0 16 22"><path d="M1 1v16l4-3.6 2.7 6 2.6-1.2-2.6-5.8H13z" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>'}));this.c.style.display='none'},
-  at(k: number,n=0){D.clip.at!.call(this,k,n)},
+  // The jar hangs on his back, so he turns aside before the bolt meant for it.
+  veer(n: number){const h=this.v[n];if(AIM[n]==='cell'&&h.st!=='dead'){h.st='run';h.tgt=at(h.p.x+30,0,h.p.z+6)}},
+  at(k: number,n=0){const h=this.v[n],q=AIM[n]==='head'?h.pts[4].clone():AIM[n]==='cell'&&h.cellP?h.cellP.clone():chest(h),dt=q.distanceTo(eyeOf())/112;q.z+=h.v*dt*Math.cos(h.yaw);q.x+=h.v*dt*Math.sin(h.yaw);look(q,k)},
   tick(t,i: number){const fire=[12,122,232,372,482,592],tab=274,click=340;
-   fire.forEach((f,n,a)=>{if(i<=f&&i>(n===3?click:n?a[n-1]+50:-1))this.at(i>f-8?.5:.09,n);if(i===f){S.rel=0;if(n<3)S.foc=1;G.press()}if(i===f+(n<3?60:44))CHECK('posts'+(n+1))});
+   fire.forEach((f,n,a)=>{if(n&&i>f-(n===3?90:150)&&i<f+35)this.veer(n);if(i<=f&&i>(n===3?click:n?a[n-1]+50:-1))this.at(i>f-8?.5:.09,n);if(i===f){S.rel=0;if(n<3)S.foc=1;G.press()}if(i===f+(n<3?60:44))CHECK('posts'+(n+1))});
    S.want=i<tab||i>425;
    // The archers beside the mine shoot at raiders the player leaves alone.
    for(const w of G.towers)if(w.low)w.focus=husks.L.filter(h=>h.st!=='dead'&&!this.v.includes(h)&&Math.hypot(h.p.x-w.x,h.p.z-w.z)<39).sort((a,b)=>a.p.distanceTo(w.m.position)-b.p.distanceTo(w.m.position))[0]??null;

@@ -19,6 +19,7 @@ interface Scene {
   cam(u: number, t: number): void;
   post?(u: number, t: number, length: number): void;
   at(k?: number, n?: number): void;
+  veer(n: number): void;
   w: import('../src/towers.ts').Tower;
   pot: import('../src/types.ts').Ware;
   h: import('../src/types.ts').Husk;

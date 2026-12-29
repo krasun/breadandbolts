@@ -26,7 +26,7 @@ node trailer/clip.ts             # og.mp4, og.jpg and og.gif in trailer/out/, ab
 node trailer/posts.ts            # posts.mp4, posts-web.mp4 and posts.jpg in trailer/out/, about two minutes
 ```
 
-Eleven seconds in one take: three bolts from the ledge, a click on Mine in tower view, and three bolts from the mine. The shot is `posts` in `page/shots.ts` and is not part of the film. The lighter `posts-web.mp4` and its picture are kept in [changelog](../changelog/README.md).
+Eleven seconds in one take: three bolts from the ledge, a click on Mine in tower view, and three bolts from the mine. Three find oil jars and three find raiders, and an onager stone brings a tower down. The game decides every hit: a jar hangs on its thrower's back, so he turns aside before the bolt meant for it. The shot is `posts` in `page/shots.ts` and is not part of the film. The lighter `posts-web.mp4` and its picture are kept in [changelog](../changelog/README.md).
 
 ## The opening
 
