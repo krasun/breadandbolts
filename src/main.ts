@@ -1,4 +1,5 @@
 // Builds the scene behind the loading screen, in the order the player would notice it, then starts the round.
+import {helped, running} from './helpers.ts';
 import * as T from 'three';
 import {makeSky, bake} from './core.ts';
 import {bakePlumage} from './eagle.ts';
@@ -105,10 +106,12 @@ async function load() {
   scene.add(sky);
   resize();
   await tick(0.22, 'Laying the salt road');
+  await running();
   openWorld();
   if (!LIGHT) fenceShadows();
   compile(scene, cam);
   await tick(0.45, 'Waking the raiders');
+  await helped;
   raisePeople();
   compile(scene, cam);
   await tick(0.65, 'Preparing the arbalest');

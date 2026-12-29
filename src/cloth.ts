@@ -7,7 +7,7 @@ const mt=(e: number,ro: number,m=0)=>({e,ro,m,w:1});
 export const MT={wood:mt(0,.7),linen:mt(1,.94),wool:mt(2,.97),mail:mt(3,.36,.95),leather:mt(4,.58),hair:mt(5,.62),skin:mt(6,.56),steel:mt(7,.34,.92),bronze:mt(7,.33,.92),caliga:mt(8,.60),plaid:mt(9,.97)};
 const S=256,N=8,P=S/12,TAU=Math.PI*2;
 // Every pattern repeats at the edge, so mipmaps average it cleanly and nothing shimmers far away.
-export function swatches(){
+export function weave(){
   const D=new Uint8Array(S*S*4*N),R=new Float32Array(65536);let s=9;for(let i=0;i<R.length;i++)R[i]=(s=s*16807%2147483647)/2147483647;
   const r2=(i: number,j: number,p: number)=>R[((i%p+p)%p)+((j%p+p)%p)*(p+7)&65535];
   // value noise with period p over the tile, stretched by a and b (whole numbers)
@@ -33,4 +33,5 @@ export function swatches(){
   // worked metal: shallow hammer marks and hairline scratches
   {const L=new Float32Array(S*S);for(let i=0;i<90;i++){let x=R[i*7]*S,y=R[i*7+1]*S;const a=R[i*7+2]*6.283,n=20+R[i*7+3]*90,d=.3+.7*R[i*7+4];for(let j=0;j<n;j++){L[((y|0)%S+S)%S*S+((x|0)%S+S)%S]=d*Math.sin(j/n*3.14);x+=Math.cos(a);y+=Math.sin(a)}}
   put(7,1.6,(x: number,y: number)=>{const c=L[y*S+x],d=pn(x,y,8)*.7+pn(x,y,16)*.3,s=pn(x,y,32);return[d*3.4-c*.22,.72+.3*d-.12*c+.15*s,clamp(.62+.5*(d-.5)-.5*c+.35*(s-.5))]})}
-  const t=new T.DataArrayTexture(D,S,S,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
+  return D}
+export function swatches(D=weave()){const t=new T.DataArrayTexture(D,S,S,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}

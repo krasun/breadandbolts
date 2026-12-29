@@ -2,7 +2,8 @@ import {indexed} from './weld.ts';
 import {LIGHT,simplify} from './light.ts';
 import * as T from 'three';
 import {V,Kit,hullMat,noise,sstep} from './core.ts';
-import {Timber,sheet,coil,cord,nail,paint,hue,wheel as spoked} from './wagons.ts';
+import {Timber,grain,sheet,coil,cord,nail,paint,hue,wheel as spoked} from './wagons.ts';
+import {BUILT} from './built.ts';
 import type {Geometry, XYZ} from './types.ts';
 
 // Original geometry. Proportions and construction references:
@@ -12,6 +13,7 @@ import type {Geometry, XYZ} from './types.ts';
 const oak=0x7a5334,pale=0x86603d,dark=0x553a27,iron=0x4b4744,bronze=0xc58b40,rope=0xa58d68,skin=0x6a4a33;
 const cache=new Map<string,Geometry[]>();
 const LEATHER={c:0x57392a,m:0,ro:.62,w:.14};
+export function shapes(type: string){return [...geometry(type).map(g=>LIGHT?simplify(g,.06):indexed(g)),...solid(type)]}
 function geometry(type: string){
   const frame=new Timber(),moving=new Timber(),wheel=new Timber();
   const mat=(c: number)=>c===iron?{c,m:.65,ro:.55,w:.6}:c===bronze?{c,m:.8,ro:.42,w:.17}:{c,m:0,ro:.9,w:.16};
@@ -232,7 +234,7 @@ function solid(type: string){
 }
 const cast=T.Mesh.prototype.raycast;
 export function engine(type: string){
-  if(!cache.has(type))cache.set(type,[...geometry(type).map(g=>LIGHT?simplify(g,.06):indexed(g)),...solid(type)]);
+  if(!cache.has(type)){const made=BUILT.engines?.[type];cache.set(type,made?made.shapes:shapes(type));if(made)grain(made.grain)}
   const [base,action,rim,hitBase,hitAction,hitRim]=cache.get(type)!,group=new T.Group(),mat=hullMat();mat.userData.soil=1;
   function put(g: Geometry,hit: Geometry){
     const m=new T.Mesh(g,mat);m.raycast=(ray,out)=>{m.geometry=hit;cast.call(m,ray,out);m.geometry=g};m.castShadow=m.receiveShadow=true;group.add(m);return m

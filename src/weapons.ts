@@ -2,6 +2,7 @@ import {LIGHT,COARSE,lit,hands,simplify} from './light.ts';
 import {grip,fingers,Fine,keys,ID,WRIST,FOREARM,PINCHARM} from './grip.ts';
 import * as T from 'three';
 import {V,U,Kit,lerp,clamp,sstep} from './core.ts';
+import {BUILT} from './built.ts';
 import type {FineOptions} from './grip.ts';
 const WOOD=0x6b3d22,HORN=0x2d1f17,SIN=0xc7a878;
 const BOWP=[[0,.665,-.115],[0,.60,-.165],[0,.47,-.095],[0,.28,.025],[0,.10,.035],[0,0,.015]];
@@ -322,7 +323,7 @@ float sunlit(vec3 p,vec3 l){
   if(boltR>0.)s=min(s,cap(p,l,boltA,boltB,boltR));
   s=min(s,cap(p,l,palm,wristP,.027));return min(s,cap(p,l,wristP,elbow,.043));
 }`;
-function gunMat(){if(LIGHT)return {mat:lit({side:T.DoubleSide,frame:hands,head:'attribute vec4 aQ;',tint:'col*=mix(.5,1.,aQ.w);'}),update(){}};
+export function gunMat(){if(LIGHT)return {mat:lit({side:T.DoubleSide,frame:hands,head:'attribute vec4 aQ;',tint:'col*=mix(.5,1.,aQ.w);'}),update(){}};
   const u={tN:U.tN,gi:{value:new T.Matrix4()},tipX:{value:.36},tipZ:{value:-.36},boltR:{value:0},boltA:{value:V()},boltB:{value:V()},palm:{value:V()},wristP:{value:V()},elbow:{value:V()}};
   const mat=new T.MeshStandardMaterial({vertexColors:true,envMapIntensity:1,side:T.DoubleSide});
   mat.customProgramCacheKey=()=>'arbalest';
@@ -361,20 +362,22 @@ function gunMat(){if(LIGHT)return {mat:lit({side:T.DoubleSide,frame:hands,head:'
 }
 const cubic=(o: T.Vector3,t: number,a: T.Vector3,b: T.Vector3,c: T.Vector3,d: T.Vector3)=>{const s=1-t;return o.set(0,0,0).addScaledVector(a,s*s*s).addScaledVector(b,3*s*s*t).addScaledVector(c,3*s*t*t).addScaledVector(d,t*t*t)};
 // First-person arbalest. Archers in the world still use bowGeo.
+// Everything the weapon is made of.
+export function arbalestShapes(){return {farm:grip(),stock:flexLimbs(stockGeo()),bolt:boltGeo(.40),string:stringGeo(),lever:leverGeo() as T.BufferGeometry[]}}
 export function makeArbalest(){
-  const farm=grip(),lean=new Map<T.BufferGeometry,T.BufferGeometry>();
+  const made=BUILT.arbalest??arbalestShapes(),farm=made.farm,lean=new Map<T.BufferGeometry,T.BufferGeometry>();
   const g=new T.Group(),shade=gunMat(),hm=shade.mat;
   function mesh(geo: T.BufferGeometry){
     if(LIGHT&&geo.attributes.position.count>3000)geo=lean.get(geo)??lean.set(geo,simplify(geo,.0065*COARSE,(i: number)=>{const id=geo.attributes.aMat.getW(i);return geo===farm&&(id===ID.cord||id===ID.leather&&geo.attributes.color.getX(i)>.2)?-1:id})).get(geo)!;
     const m=new T.Mesh(geo,hm);
     m.frustumCulled=false;g.add(m);return m
   }
-  const stock=mesh(flexLimbs(stockGeo())),bolt=mesh(boltGeo(.40));
+  const stock=mesh(made.stock),bolt=mesh(made.bolt);
   stock.rotation.y=bolt.rotation.y=Math.PI;
   const left=mesh(farm),right=mesh(farm);right.scale.x=-1;
-  const string=stringGeo(),st=[mesh(string),mesh(string)];
+  const string=made.string,st=[mesh(string),mesh(string)];
   // The lever turns as one piece; the fork swings from it, the claws stay level.
-  const [body,prongs,hooks]=leverGeo().map(mesh),lever=[body,prongs,hooks];
+  const [body,prongs,hooks]=made.lever.map(mesh),lever=[body,prongs,hooks];
   const str=(m: T.Object3D,a: T.Vector3,b: T.Vector3)=>{Y.subVectors(a,b);const l=Y.length();Y.divideScalar(l);X.set(0,0,1);if(Math.abs(Y.z)>.999)X.set(1,0,0);X.cross(Y).normalize();Z.crossVectors(X,Y);M.makeBasis(X,Y,Z);m.quaternion.setFromRotationMatrix(M);m.scale.set(1,l,1);m.position.copy(a)};
   const a=V(),b=V(),P=V(),D=V(),J=V(),tip=V(),c=V(),d=V(),O=V();
   const at=V(),lp=V(),bp=V(),lq=new T.Quaternion(),bq=new T.Quaternion(),rq=new T.Quaternion(),q=new T.Quaternion(),e=new T.Euler();

@@ -10,6 +10,8 @@ export const recall=(k: string)=>{try{return localStorage.getItem(k)}catch{retur
 export const keep=(k: string,v: string)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}};
 // Ask a throwaway context what will do the drawing. Null means no WebGL 2 at all.
 function probe(){
+  // Helper threads build models only for the full path.
+  if(typeof document==='undefined')return null;
   const g=document.createElement('canvas').getContext('webgl2');if(!g)return null;
   const e=g.getExtension('WEBGL_debug_renderer_info'),name=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));
   g.getExtension('WEBGL_lose_context')?.loseContext();return name
@@ -17,12 +19,12 @@ function probe(){
 const renderer=probe();
 export const SUPPORTED=renderer!==null;
 export const SOFTWARE=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer||'');
-const forced=/light|full/.exec(location.hash)?.[0];
+const forced=/light|full/.exec(globalThis.location?.hash)?.[0];
 export const choice=forced||recall(KEY)||'auto';
 export const LIGHT=choice==='light'||choice!=='full'&&(SOFTWARE||!!recall(SLOW));
 // Without a card every triangle counts, and the picture is small enough to hide coarser shapes.
 export const COARSE=SOFTWARE?1.7:1;
-if(LIGHT)document.body.classList.add('light');
+if(LIGHT&&typeof document!=='undefined')document.body.classList.add('light');
 export const choose=(v: string)=>{keep(KEY,v==='auto'?'':v);keep(SLOW,'')};
 export const tooSlow=()=>keep(SLOW,'1');
 

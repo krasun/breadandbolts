@@ -9,7 +9,7 @@ export const RIG: {lines:[XZ,XZ,number][];arms:[number,number,number,number][]}=
 
 // ---- timber, rope and cloth ----
 // Own generator: the shared rnd() drives the game, so looks must not draw from it.
-let seed=11;const lot=(a=1,b=0)=>{seed=seed*48271%2147483647;return b+(a-b)*seed/2147483647};
+let seed=11;export const grain=(s?: number)=>{if(s)seed=s;return seed};const lot=(a=1,b=0)=>{seed=seed*48271%2147483647;return b+(a-b)*seed/2147483647};
 const Y=V(0,1,0),X=V(1,0,0),qt=new T.Quaternion(),et=new T.Euler(),vt=V(),va=V(),v1=V(),v2=V();
 // Write the fibre direction and the heart of the log into the last piece, packed in 24 bits
 // of the emissive slot (see hullMat). The code is exact in a float32.

@@ -6,6 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {helmets} from './human.ts';
 import {MT,KIND,swatches} from './cloth.ts';
 import {unpack} from './unpack.ts';
+import {BUILT} from './built.ts';
 import info from './tex/body.json';
 import type {Geometry, Surface, Vec} from './types.ts';
 export type Joint=keyof typeof info.j;
@@ -21,7 +22,7 @@ interface Piece{near:Geometry;far:Geometry|null;shade:number}
 interface Look{c?:number;ro?:number;m?:number;e?:number;w?:number;tn?:number}
 interface LayerOptions extends Look{off?:number|PerVertex;sm?:number;fold?:((x: number,y: number,z: number,i: number)=>number)|null;paint?:((i: number,x: number,y: number,z: number,base: number[])=>number[])|null;occ?:PerVertex|null;edge?:PerVertex|null;shade?:number}
 interface Card{path:number[][];n:Vec;w:number;s:Weights;taper?:number}
-interface Stage{d:Float32Array;t:T.DataTexture;m:T.Material;dm:T.Material;I:T.InstancedBufferAttribute;L:Crowd[];n:number;done:number;ready:number;slots:number;eye:Float32Array}
+interface Stage{tS:{value:T.Texture|null};d:Float32Array;t:T.DataTexture;m:T.Material;dm:T.Material;I:T.InstancedBufferAttribute;L:Crowd[];n:number;done:number;ready:number;slots:number;eye:Float32Array}
 export const J=Object.fromEntries(Object.entries(info.j).map(([k,a])=>[k,V(...a)]));
 const NB=15,W=NB*3+3,len=(a: Joint,b: Joint)=>J[a].distanceTo(J[b]);
 export const DIM={th:len('hipL','kneeL'),sh:len('kneeL','ankL'),ua:len('shL','elL'),fa:len('elL','gripL'),hx:J.hipL.x,sx:J.shL.x,ty:J.shL.y-J.hipL.y};
@@ -181,8 +182,8 @@ export function outfits(){load();const {wt,along,P,n}=B,E=J.eyeL,OUT={} as Recor
   OUT.rA=dress(raider(0));OUT.rB=dress(raider(1));const plait=braid();OUT.gA=dress([...mail,helm(hm.crest),crest(),plait]);OUT.gT=dress([...mail,helm(hm.plain),...quiver(),plait]);
   OUT.gA.userData.roman=OUT.gT.userData.roman=true;smoothed.clear();
   // Older outfits drew this many values here. Raids still depend on the sequence that follows.
-  for(let i=0;i<22832;i++)rnd();
   return OUT}
+export function spend(){for(let i=0;i<22832;i++)rnd()}
 // Actor rows in the data texture: three texels per bone, then face, identity and tint. The rows
 // above them list which actors each mesh draws: far bodies first, near bodies in a list of their own.
 const HEAD=3,ROWS=204,NEAR=24,CLOSE=.10;
@@ -359,7 +360,7 @@ const PAINT=`seat();vM=aMat;vO=position;vK=int(aMat.z+.01);vE=max(0.,aMat.z-floa
       }`;
 // One material and one data texture dress every crowd. Meshes only choose geometry and rows.
 let stage: Stage | undefined;
-function setup(scene: T.Scene){const d=new Float32Array(W*(HEAD+ROWS)*4),t=new T.DataTexture(d,W,HEAD+ROWS,T.RGBAFormat,T.FloatType),tB={value:t},K=Object.entries(KIND).map(([k,v])=>`#define ${k} ${v}\n`).join(''),tS={value:LIGHT?null:swatches()},m=LIGHT?people({tB,time:U.time},{head:K+GL,bones:SM,paint:PAINT}):new T.MeshStandardMaterial({vertexColors:true,envMapIntensity:.8,side:T.DoubleSide,alphaToCoverage:true});t.needsUpdate=true;
+function setup(scene: T.Scene){const d=new Float32Array(W*(HEAD+ROWS)*4),t=new T.DataTexture(d,W,HEAD+ROWS,T.RGBAFormat,T.FloatType),tB={value:t},K=Object.entries(KIND).map(([k,v])=>`#define ${k} ${v}\n`).join(''),tS={value:null as T.Texture|null},m=LIGHT?people({tB,time:U.time},{head:K+GL,bones:SM,paint:PAINT}):new T.MeshStandardMaterial({vertexColors:true,envMapIntensity:.8,side:T.DoubleSide,alphaToCoverage:true});t.needsUpdate=true;
    if(!LIGHT)m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tB,tS,tN:U.tN,tFaces:PH.pFaces,time:U.time});
    s.vertexShader=(K+VARY+'\n'+s.vertexShader).replace('#include <common>','#include <common>\n'+GL)
     .replace('#include <beginnormal_vertex>',SM+`
@@ -388,12 +389,14 @@ ${PAINT}`);
    m.customProgramCacheKey=()=>'crowd';
    const dm=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});dm.onBeforeCompile=s=>{Object.assign(s.uniforms,{tB,time:U.time});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+GL).replace('#include <begin_vertex>','seat();'+SM+'vec3 transformed=(sM*vec4(rest(position),1.)).xyz;')};dm.customProgramCacheKey=()=>'crowdDepth';
    const one=new T.Matrix4(),I=new Float32Array(16*160);for(let i=0;i<160;i++)one.toArray(I,i*16);
-   const st=stage={d,t,m,dm,I:new T.InstancedBufferAttribute(I,16),L:[] as Crowd[],n:0,done:0,ready:0,slots:0,eye:new Float32Array(ROWS*3)};
+   const st=stage={d,t,m,dm,tS,I:new T.InstancedBufferAttribute(I,16),L:[] as Crowd[],n:0,done:0,ready:0,slots:0,eye:new Float32Array(ROWS*3)};
    // The first upload sizes the texture on the GPU. Later ones send only the rows in use.
    t.onUpdate=()=>{st.ready=1};
    // Sort bodies by size on screen just before each render, when the final camera is known.
    const next=scene.onBeforeRender;scene.onBeforeRender=(r,s,c,...a)=>{next?.call(scene,r,s,c,...a);let moved=0;for(const k of st.L)moved|=k.sort(c);if(moved)st.t.needsUpdate=true};
    return st}
+// The materials of the people, before there are any.
+export const crowd=(scene: T.Scene)=>stage||setup(scene);
 export class Crowd{
   declare S: Stage;
   declare max: number;
@@ -405,7 +408,7 @@ export class Crowd{
   declare near: number;
   declare m: T.InstancedMesh;
   declare c: T.InstancedMesh;
-  constructor(scene: T.Scene,geo: T.BufferGeometry,max: number){const S=this.S=stage||setup(scene);this.max=max;this.roman=geo.userData.roman?2:0;this.n=0;this.rows=new Int16Array(max);this.big=new Uint8Array(max);let far=geo.userData.far;const shade=far.userData.shade;
+  constructor(scene: T.Scene,geo: T.BufferGeometry,max: number){const S=this.S=crowd(scene);if(!LIGHT)S.tS.value||=swatches(BUILT.swatches);this.max=max;this.roman=geo.userData.roman?2:0;this.n=0;this.rows=new Int16Array(max);this.big=new Uint8Array(max);let far=geo.userData.far;const shade=far.userData.shade;
    if(LIGHT){const lead=(g: T.BufferGeometry)=>(i: number)=>g.attributes.aSk.getX(i)+100*Math.floor(g.attributes.aTn.getX(i));far=simplify(far,.085*COARSE**.6,lead(far));geo=simplify(geo,.026,lead(geo))}
    const mesh=(g: T.BufferGeometry,cap: number,slot: number)=>{const a=new Float32Array(cap);for(let i=0;i<cap;i++)a[i]=slot+i;g.setAttribute('aSlot',new T.InstancedBufferAttribute(a,1));const k=new T.InstancedMesh(g,S.m,1);k.instanceMatrix=S.I;k.customDepthMaterial=S.dm;k.frustumCulled=false;k.receiveShadow=true;k.count=0;scene.add(k);return k};
    this.far=S.slots;this.near=S.slots+max;S.slots+=max+NEAR;this.m=mesh(far,max,this.far);this.c=mesh(geo,NEAR,this.near);S.L.push(this);

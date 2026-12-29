@@ -5,7 +5,7 @@ import {brotliCompressSync,constants} from 'node:zlib';
 
 type Data=string|Buffer;
 
-const result=await build({entryPoints:['src/main.ts'],bundle:true,loader:{'.m4a':'dataurl','.svg':'text'},minify:true,format:'iife',write:false,target:'es2022',tsconfigRaw:{},legalComments:'none'});
+const result=await build({entryPoints:['src/start.ts'],bundle:true,loader:{'.m4a':'dataurl','.svg':'text'},minify:true,format:'iife',write:false,target:'es2022',tsconfigRaw:{},legalComments:'none'});
 const template=fs.readFileSync('src/index.html','utf8').replace('/*TOUCH*/',fs.readFileSync('src/touch.css','utf8'));
 const read=(name: string)=>fs.readFileSync('src/'+name);
 const inline=(name: string,type: string)=>'data:'+type+';base64,'+read(name).toString('base64');
