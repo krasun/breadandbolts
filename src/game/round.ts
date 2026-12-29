@@ -195,7 +195,7 @@ export function wave(i: number) {
   }
   S.wave = i;
   S.q = S.q.filter(q => q.wave >= i);
-  say(title, note ? 6 : 4, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
+  say(title, note ? 9 : 5, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
   order(i ? 'hold' : 'road', STATION);
 }
 export function flow(dt: number, elapsed: number) {

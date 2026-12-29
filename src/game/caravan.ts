@@ -28,7 +28,7 @@ export const assault = siege(scene, {
     hurtTower(w, n);
     if (stood && w.hp <= 0) S.broken++;
   },
-  alarm: (still: () => boolean) => sayNext('Onager in range', 'Shoot its crew, or build an arbalest tower near it.', still),
+  alarm: (still: () => boolean) => sayNext('Onager in range', 'This catapult breaks towers. Shoot the men working it.', still),
   damageConvoy,
   // Two puffs come from turning wheels, two dozen from a stone landing.
   dust: (p: Vec, n?: number, s?: number) => {

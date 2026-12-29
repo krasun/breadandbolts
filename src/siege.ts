@@ -67,7 +67,7 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,alarm,snd,dust
   function ready(m: Engine){
     const {p,type}=m;dust(p,12,1.5);
     if(type==='onager')alarm(()=>engines.includes(m)&&m.crew.some(working));
-    feed(type==='ram'?'Ram advancing · stop it before the wagons':type==='onager'?'Onager deploying · shoot the crew':'Ballista readying · take cover')
+    feed(type==='ram'?'Ram advancing · shoot the men pushing it':type==='onager'?'Onager deploying · shoot the crew':'Ballista readying · take cover')
   }
   // Heavy frames ease round to a new heading.
   function swing(group: T.Group,to: number,k: number){

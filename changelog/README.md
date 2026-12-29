@@ -2,6 +2,14 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 29 December 2026: messages you have time to read
+
+A player said the messages went by too quickly and did not make clear what to shoot.
+
+- **They stay longer.** Banners with instructions now last eight or nine seconds instead of five or six, wave names five instead of four, and short notices five instead of three.
+- **They say what to do.** The banners for the ram and the onager now give one clear order: shoot the men pushing or working it.
+- **Fixed on phones: overlapping text.** Short notices now sit below a two-line banner instead of on top of it.
+
 ## 29 December 2026: a sharper picture under load
 
 - **Fixed: a picture that stayed blurry.** After two short slowdowns the game could keep a low resolution until the page was reloaded. It now returns to full sharpness once frames are smooth again.

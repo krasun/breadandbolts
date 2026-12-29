@@ -29,13 +29,13 @@ export function fadeMessage(dt: number) {
   if (!waiting || S.dead || S.over || (waiting.in -= dt) > 0 || sayT > 0) return;
   const {text, note, still} = waiting;
   waiting = null;
-  if (still()) say(text, 5, '', note);
+  if (still()) say(text, 8, '', note);
 }
 export function feed(t: string) {
   const d = document.createElement('div');
   d.textContent = t;
   $('feed').append(d);
-  setTimeout(() => d.remove(), 3000);
+  setTimeout(() => d.remove(), 5000);
   while ($('feed').children.length > 4) $('feed').firstChild!.remove();
 }
 // What a shot did, as an icon. The name is for screen readers. Each part is 'motion|path',
