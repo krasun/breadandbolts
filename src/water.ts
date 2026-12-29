@@ -1,0 +1,84 @@
+// Shallow brine that stands in two hollows of the salt pan. It mirrors the arches, palms and cliffs
+// with a second, clipped drawing of the scene, taken only while a pool is in view. Weak cards and
+// phones reflect the sky alone. The hollows are part of the old ground, so nobody's path changes.
+import {T,U,SKY,clamp} from './core.ts';
+import {FILM,LIGHT} from './light.ts';
+import type {Flag, Height} from './types.ts';
+
+// Centre, reach and level. The lowest ground lies about fifteen and thirty centimetres under water.
+export const POOLS=[{x:50,z:-113,r:27,y:.135},{x:51,z:-182,r:33,y:.335}];
+const LEVEL=.2; // one mirror serves both: from afar nobody sees ten centimetres
+let ground: Height | null=null;
+// How deep the water is at a point, or nil.
+export function depthAt(x: number,z: number){for(const p of POOLS)if((x-p.x)**2+(z-p.z)**2<p.r*p.r){const d=p.y-ground!(x,z);if(d>.015)return d}return 0}
+
+export interface Water extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
+  reflect?:(R: T.WebGLRenderer,cam: T.PerspectiveCamera,w: number,h: number,on: boolean,calm: Flag | undefined)=>void;
+}
+export function pools(scene: T.Scene,height: Height){
+  ground=height;const P: number[]=[],D: number[]=[],I=[],box=new T.Box3(),step=LIGHT?1.5:.6;
+  for(const p of POOLS){
+    // flood out from the deepest point, so other hollows within reach stay dry
+    const n=Math.ceil(p.r*2/step)+1,X=(i: number)=>p.x+(i-(n-1)/2)*step,Z=(j: number)=>p.z+(j-(n-1)/2)*step,d=new Float32Array(n*n),wet=new Uint8Array(n*n);let low=0;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=X(i),z=Z(j);d[k]=Math.hypot(x-p.x,z-p.z)<p.r?p.y-height!(x,z):-1;if(d[k]>d[low])low=k}
+    const open=[low];wet[low]=1;while(open.length){const k=open.pop(),i=k!%n,j=k!/n|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,q=v*n+u;if(u<0||v<0||u>=n||v>=n||wet[q]||d[k!]<-.03)continue;wet[q]=1;open.push(q)}}
+    const at=new Int32Array(n*n).fill(-1),put=(k: number)=>{if(at[k]<0){at[k]=P.length/3;const x=X(k%n),z=Z(k/n|0);P.push(x,p.y,z);D.push(d[k]);box.expandByPoint(new T.Vector3(x,p.y,z))}return at[k]};
+    for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const k=j*n+i,c=[k,k+n,k+1,k+n+1];if(!c.every(q=>wet[q]&&d[q]>-.9)||c.every(q=>d[q]<0))continue;const[a,b,e,f]=c.map(put);I.push(a,b,e,e,b,f)}
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('deep',new T.Float32BufferAttribute(D,1));g.setIndex(I);
+  const uniforms={sun:U.sun,time:U.time,fogD:U.fogD,tM:U.tM,tN:U.tN,mirror:{value:null as T.Texture | null},place:{value:new T.Matrix4()},on:{value:0}};
+  const water: Water=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms,defines:LIGHT?{LIGHT:1}:{},
+    vertexShader:'attribute float deep;varying float d;varying vec3 w;varying vec4 q;uniform mat4 place;void main(){d=deep;w=position;q=place*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying float d;varying vec3 w;varying vec4 q;uniform vec3 sun;uniform float time,fogD,on;uniform sampler2D tM,tN,mirror;${SKY}${LIGHT?FILM:''}
+void main(){
+ vec3 e=w-cameraPosition;float far=length(e);e/=far;
+ // two trains of ripples, and cat's paws where the wind touches down
+ vec2 p=w.xz;float gust=smoothstep(.42,.62,texture2D(tN,p*.012+time*vec2(-.006,.002)).r);
+ vec2 r=(texture2D(tM,p*.21+time*vec2(-.020,.007)).zw+texture2D(tM,p*.47+vec2(.3)+time*vec2(-.031,-.012)).zw-1.)*mix(.05,.20,gust);
+ vec3 n=normalize(vec3(r.x,1.,r.y));float see=max(-dot(n,e),.02),mir=clamp(.03+.97*pow(1.-see,5.),0.,.96);
+ vec3 up=reflect(e,n);up.y=abs(up.y);vec3 c=skyBase(up,sun)*.92;
+ #ifndef LIGHT
+ if(on>.5){vec2 u=q.xy/q.w+r*vec2(.10,.26)*clamp(8./sqrt(far),.25,1.);c=mix(c,texture2D(mirror,u).rgb,on);}
+ #endif
+ float glint=pow(max(dot(up,sun),0.),420.)*9.;
+ // brine is milky green over a pale bed, and goes brown where it runs out
+ float bed=max(d,0.),murk=1.-exp(-bed*11.);vec3 body=mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed));
+ float shore=smoothstep(.0,.022,d+(texture2D(tN,p*.31).r-.5)*.035);
+ c=c*mir+vec3(1.,.8,.55)*glint+body*murk*.92*(1.-mir);float a=1.-(1.-mir)*(1.-murk*.8);
+ vec4 h=air(e,far,fogD,sun);
+ #ifdef LIGHT
+ c=film(c/max(a,.01))*a;h.rgb=film(h.rgb);
+ #endif
+ c=mix(c,h.rgb*a,h.a);gl_FragColor=vec4(c,a)*shore;
+}`}));
+  water.renderOrder=-1;scene.add(water);
+  const ball=box.getBoundingSphere(new T.Sphere()),view=new T.Frustum(),M=new T.Matrix4(),eye=new T.PerspectiveCamera(),v=new T.Vector3(),look=new T.Vector3(),cutter=new T.Plane(),clip=new T.Vector4(),Q=new T.Vector4();let rt: null | T.WebGLRenderTarget=null,hide: T.Object3D[] | null=null,turn=0;
+  // Draw the scene as seen from under the water. `calm` is false when frames run late: then every other one is reused.
+  water.reflect=(R: T.WebGLRenderer,cam: T.PerspectiveCamera,w: number,h: number,on: boolean,calm: Flag | undefined)=>{
+    if(!on){uniforms.on.value=0;if(rt){rt.dispose();rt=null}return}
+    M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);view.setFromProjectionMatrix(M);
+    if(!view.intersectsSphere(ball)||cam.position.y<LEVEL+.05)return;
+    if(!calm&&uniforms.on.value&&(turn=(turn+1)%2))return;
+    w=Math.max(2,w>>1);h=Math.max(2,h>>1);if(!rt||rt.width!==w||rt.height!==h){rt?.dispose();rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:2})}
+    // loose stones and flat overlays are lost in the ripples
+    hide??=scene.children.filter(m=>m===water||m.userData.scatter||m.userData.dry||(m as T.Mesh).isMesh&&((m as T.Mesh).material as T.Material).transparent);
+    const from=cam.position;eye.position.set(from.x,2*LEVEL-from.y,from.z);
+    look.set(0,0,-1).applyQuaternion(cam.quaternion);look.y=-look.y;v.set(0,1,0).applyQuaternion(cam.quaternion);eye.up.set(v.x,-v.y,v.z);look.add(eye.position);eye.lookAt(look);
+    eye.near=cam.near;eye.far=cam.far;eye.updateMatrixWorld();eye.projectionMatrix.copy(cam.projectionMatrix);
+    uniforms.place.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
+    // only the part of the picture that the pools can show
+    let x0=1,x1=0,y0=1,y1=0;for(let i=0;i<8;i++){Q.set(i&1?box.max.x:box.min.x,LEVEL,i&2?box.max.z:box.min.z,1).applyMatrix4(uniforms.place.value);if(Q.w<.1){x0=y0=0;x1=y1=1;break}x0=Math.min(x0,Q.x/Q.w);x1=Math.max(x1,Q.x/Q.w);y0=Math.min(y0,Q.y/Q.w);y1=Math.max(y1,Q.y/Q.w)}
+    const m=.05;x0=clamp(x0-m);x1=clamp(x1+m);y0=clamp(y0-m);y1=clamp(y1+m);if(x1<=x0||y1<=y0)return;
+    // cut away what lies under the surface (Lengyel's oblique near plane)
+    cutter.setFromNormalAndCoplanarPoint(v.set(0,1,0),look.set(0,LEVEL-.02,0)).applyMatrix4(eye.matrixWorldInverse);clip.set(cutter.normal.x,cutter.normal.y,cutter.normal.z,cutter.constant);
+    const e=eye.projectionMatrix.elements;Q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);clip.multiplyScalar(2/clip.dot(Q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+    const was=hide.map(o=>o.visible);for(const o of hide)o.visible=false;
+    rt.scissorTest=true;rt.scissor.set(x0*w|0,y0*h|0,Math.ceil((x1-x0)*w),Math.ceil((y1-y0)*h));
+    R.setRenderTarget(rt);R.autoClear=true;R.render(scene,eye);hide.forEach((o,i)=>{o.visible=was[i]});
+    uniforms.mirror.value=rt.texture;uniforms.on.value=1
+  };
+  return water
+}
+// The bank: how wet the ground is and where salt has dried in a crust, for the ground's own shader.
+export const BANK=`{float dw=9.,rb=(b.r-.5)*.05+(c.r-.5)*.03;${POOLS.map(p=>`{float s=smoothstep(${p.r}.,${p.r-5}.,length(p-vec2(${p.x}.,${p.z}.)));if(s>0.)dw=min(dw,vW.y-${p.y.toFixed(3)}+(1.-s)*.5);}`).join('')}
+ if(dw<.5){float crust=smoothstep(.02,.05,dw+rb)*smoothstep(.17,.07,dw+rb*1.6);col=mix(col,vec3(.93,.89,.84)*(.74+.42*c.r),crust*.80*(1.-wall));wet=smoothstep(.055,.0,dw+rb*.6)*(1.-wall);col*=mix(vec3(1.),vec3(.47,.50,.52),wet);}}`;

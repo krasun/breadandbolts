@@ -1,0 +1,60 @@
+# The trailer
+
+This is the approved 30-second scenario. Keep its shots, order, timing, eagle and music when making the trailer again. Change only what is asked for.
+
+```sh
+node trailer/make.ts --draft     # small pictures of every shot, about a minute
+node trailer/make.ts             # full trailer with the current game, a few minutes
+node trailer/make.ts --approved  # the same with the game exactly as it was on 29 December 2026
+```
+
+Results go to `trailer/out/`: `trailer.mp4` (full quality) and `trailer-web.mp4` (under the site's 25 MB limit). Nothing is replaced or published by itself. To publish, copy `trailer-web.mp4` to `src/share/trailer.mp4`, then push to `main`. The run needs Chrome, ffmpeg, a Mac video encoder, and Python 3 with numpy.
+
+`approved/` (not in git, because of its size) holds the approved video and the game build it was filmed with. Never overwrite them unless a new version is approved.
+
+## The opening
+
+The film opens with 23 seconds, 85 steps of the music, on the first view of the game. The menu's map (`src/way-home.svg`, read as it is) lies over it without the menu. An old legionary says slowly:
+
+> After all these years of war… we are finally going home. There's a caravan ahead. Food… at last. But raiders are coming. A few more battles… and we'll see our families again.
+
+A line marches in from the eastern border and becomes the red point where he stands. The dashed road home is drawn, and after "There's a caravan ahead" the map slowly fades away while he keeps talking over the game. Captions sit a little above the bottom, and each letter turns gold as it is spoken. Then the 30-second scenario below runs unchanged. `--approved` leaves the opening out.
+
+`page/shots.ts` films the view (`map`), `page/map.ts` moves the map and the captions, and `map.ts` puts them together. `sound/story.json` holds the start and end of every spoken word, which drive the pictures and captions. `sound/story.f32` is the voice: Codex's Sound tool, voice `voice_vc_e73ffe29789c_fc31b6b44b834637a25a355e3dfd4259`, the same as the shouts, asked to sound old, deep, hoarse and slow, then slowed to 94%, raised a semitone, and made gentler: less rasp, softer attacks and a warmer tone. A rougher version with added grit was rejected as too brutal.
+
+## Scenario
+
+One step is 0.26772 seconds, the pulse of the music. Cuts sit on steps.
+
+| Steps | Shot | What happens |
+|---|---|---|
+| 0–6 | `pot` | Opens on the bright view from the ledge, never on black. First person, a hanging pot is shot. Practice icon. |
+| 6–12 | `board` | First person at the training board. Bullseye icon and pennant. |
+| 12–29 | `ride` | Flight seen only from the eagle's back, over the arriving army. The music goes quiet. |
+| 29–33 | `army` | The army and its ram come through the arches. |
+| 33–42 | `towers` | Tower view: two towers are built, then "Shoot from here". |
+| 42–48 | `towerpov` | The drums drop at step 42. First shot from the tower, banner "II. Both sides". |
+| 48–54 | `fphead` | Headshot. |
+| 54–58 | `pov` | Aim and shoot from the ledge. |
+| 58–72 | `slow` | The game's slow-motion bolt camera. The bolt lands on step 64. |
+| 72–77 | `smash` | A stone hits a tower, which explodes and collapses. |
+| 77–83 | `fpjar` | An oil jar is shot, banner "III. Oil and flame". Oil icon. |
+| 83–86 | `jars` | Two more explosions among the raiders. |
+| 86–95 | `fpshield` | A shield breaks, a full reload, and the next bolt kills. |
+| 95–97.5 | `brawl` | One short sword fight at the wagons. |
+| 97.5–101.5 | `fpvask` | The enemy chief falls, banner "V. Tacfarinas". Streak of 7. |
+| 101.5–104 | `breach` | The caravan explodes. |
+| 104–112 | `end` | The battlefield and the game's name, on the last hits of the music. |
+
+## Rules that made it work
+
+- Show the whole interface in every shooting shot, with its icons, streak, health bars and banners. The game is filmed at 1280x720 and 1.5 pixel density, so the interface reads well on a phone, and hit icons are enlarged. Movement-key hints are hidden.
+- Keep the camera away from people. The slow-motion fall is the closest view.
+- Lots of first-person shooting, little sword fighting, and the eagle only from its back.
+- Music leads, effects and shouts sit under it, and there is almost no wind.
+- Nothing may pass through anything: a bolt stays in the body it hits, a stone breaks on the tower's edge, feet stay on the deck, and a health bar drops only when the bolt lands. Check these frame by frame after every new recording.
+- The crews hold their fire in shooting shots, so each hit belongs to the player. `make.ts` checks every icon and stops if a change in the game breaks one.
+
+## Files
+
+`page/shots.ts` has the shots. The eagle is the game's own, from `src/eagle.ts` in its finest detail; `page/eagle.ts` here holds the old one, used only with `--approved`. The scripts in `page/` run in the browser, and `script.ts` takes their types out first. `page/synth.ts` is this trailer's own copy of the sound generator. The other files: `mix.py` the music cut and shouts, `effects.ts` the game sounds, `title.ts` the closing title, `game.ts` the private game build and `render.ts` the frame-by-frame capture. The random numbers are seeded, so the same game gives the same film. `sound/` keeps this trailer's own music, voices. If the game's music changes, the trailer's does not, because its cuts follow this track.

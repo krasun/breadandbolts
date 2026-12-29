@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [".", "../src/globals.d.ts", "../tests/globals.d.ts"],
+  "exclude": ["approved", "out"]
+}

@@ -1,0 +1,96 @@
+import type * as T from 'three';
+import type {GameState, Husk, Pad} from './types.ts';
+// North is -Z. Both axes share one scale.
+const canvas=document.getElementById('map') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
+const chart=document.createElement('canvas');
+chart.width=canvas.width;chart.height=canvas.height;
+const x=(v: number)=>100+v*.94,y=(v: number)=>182+v*.94;
+const ink='#47281b',gold='#f9d989',sea='#035259',red='#ad2315';
+function disk(c: CanvasRenderingContext2D,u: number,v: number,r: number,fill: string|null,stroke?: string|null,width=1){
+  c.beginPath();c.arc(u,v,r,0,2*Math.PI);
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+}
+// Smooth random blotches in 0..1, with cells of the given size in pixels.
+function blotches(size: number){
+  const n=Math.ceil(Math.max(chart.width,chart.height)/size)+2,g=Float32Array.from({length:n*n},Math.random);
+  const ease=(t: number)=>t*t*(3-2*t);
+  return (u: number,v: number)=>{
+    const i=u/size|0,j=v/size|0,s=ease(u/size-i),t=ease(v/size-j),k=j*n+i;
+    return (g[k]*(1-s)+g[k+1]*s)*(1-t)+(g[k+n]*(1-s)+g[k+n+1]*s)*t
+  }
+}
+// Wear the paper away unevenly so the map has no straight edge.
+function wear(c: CanvasRenderingContext2D){
+  const {width:w,height:h}=chart,image=c.getImageData(0,0,w,h),large=blotches(46),small=blotches(13);
+  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+    const dx=Math.min(u,w-1-u),dy=Math.min(v,h-1-v),edge=dx*dy/(Math.hypot(dx,dy)||1);
+    const t=Math.max(0,Math.min(1,(edge-46*large(u,v)-14*small(u,v))/34));
+    image.data[(v*w+u)*4+3]*=t*t*(3-2*t)
+  }
+  c.putImageData(image,0,0)
+}
+function background(){
+  const c=chart.getContext('2d')!;c.scale(2,2);
+  const paper=c.createRadialGradient(95,102,15,100,106,145);
+  paper.addColorStop(0,'#f4d8a1');paper.addColorStop(1,'#b2824b');
+  c.fillStyle=paper;c.fillRect(0,0,200,210);
+  for(let i=0;i<3600;i++){
+    c.fillStyle=i%2?'#63280c15':'#ffedc622';c.fillRect(Math.random()*200,Math.random()*210,1.1,1)
+  }
+  c.strokeStyle='#71351125';c.lineWidth=.65;
+  for(let i=-100;i<=100;i+=25){c.beginPath();c.moveTo(x(i),0);c.lineTo(x(i),210);c.moveTo(0,y(i-75));c.lineTo(200,y(i-75));c.stroke()}
+  c.beginPath();
+  for(let z=-200;z<-40;z++)c.lineTo(x(4+22*Math.sin((z+62)*.017)),y(z));
+  c.lineWidth=6;c.strokeStyle='#ffefbd9e';c.stroke();
+  c.setLineDash([3,2]);c.lineWidth=1.3;c.strokeStyle='#82401b99';c.stroke();c.setLineDash([]);
+  for(const [u,v,r] of [[-60,-58,16],[0,6,30]]){
+    for(let j=0;j<3;j++){
+      c.beginPath();
+      for(let i=0;i<=64;i++){
+        const a=i*Math.PI/32,d=r*(1+.08*Math.sin(7*a)+.09*Math.cos(4*a))*.85+j*3;
+        c.lineTo(x(u)+d*Math.cos(a),y(v)+d*Math.sin(a))
+      }
+      c.fillStyle='#81421720';c.strokeStyle='#65341555';c.fill();c.stroke()
+    }
+  }
+  wear(c);
+}
+function labels(){
+  const c=chart.getContext('2d')!;
+  c.fillStyle=ink;c.textAlign='center';c.font='800 13px "Sofia Sans Condensed",sans-serif';
+  c.fillText('N',170,28);c.beginPath();c.moveTo(170,31);c.lineTo(175,49);c.lineTo(170,45);c.lineTo(165,49);c.fill();
+  c.fillRect(22,182,23.5,1.6);c.font='800 11px "Sofia Sans Condensed",sans-serif';c.fillText('25 m',34,178);
+}
+background();
+// Canvas text does not redraw when a font arrives, so wait for it.
+document.fonts.load('800 13px "Sofia Sans Condensed"').then(labels,labels);
+let next=-1;
+export function map(s: GameState,raiders: Husk[],pads: Pad[],station: T.Vector3,friends: Husk[]=[]){
+  if(canvas.parentElement!.hidden||s.t<next&&next-s.t<.09)return;
+  next=s.t+.08;
+  const c=ctx;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
+  // Only the paper is see-through, so the markers stay legible.
+  c.globalAlpha=.58;c.drawImage(chart,0,0);c.globalAlpha=1;c.scale(2,2);
+  for(const p of pads){
+    const u=x(p.x),v=y(p.z);
+    if(!p.tw){disk(c,u,v,2.4,p===s.sel?gold:null,'#523218aa');continue}
+    c.fillStyle=sea;c.fillRect(u-3.5,v-4,7,8);
+    for(let i=-4;i<=4;i+=3)c.fillRect(u+i,v-6,2.1,3)
+  }
+  const u=x(station.x),v=y(station.z);
+  disk(c,u,v,7,ink,gold);c.fillStyle=gold;c.fillRect(u-4,v-3,8,4);
+  for(const i of [-2.5,2.5])disk(c,u+i,v+2.6,1.25,gold);
+  for(const h of raiders)if(h.st!=='dead'&&!h.gone)
+    h.type==='standard'?disk(c,x(h.p.x),y(h.p.z),4,'#f2bd45',ink,1.2):
+      disk(c,x(h.p.x),y(h.p.z),h.type==='chief'?5:3,red,'#ffde9a',.85);
+  // Human teammates, in the blue of their icon and field light.
+  for(const h of friends)if(h.st!=='dead'&&!h.gone)
+    disk(c,x(h.p.x),y(h.p.z),4,'#5aa9ff',ink,1.2);
+  if(s.dead)return;
+  c.save();c.translate(x(s.p.x),y(s.p.z));c.rotate(-s.yaw);
+  c.beginPath();c.moveTo(0,0);c.arc(0,0,31,-2.17,-.97);c.fillStyle='#00646d40';c.fill();
+  c.beginPath();c.moveTo(0,-8);c.lineTo(5,5);c.lineTo(0,3);c.lineTo(-5,5);c.closePath();
+  c.fillStyle=sea;c.fill();c.strokeStyle='white';c.lineWidth=1.4;c.stroke();c.restore()
+}

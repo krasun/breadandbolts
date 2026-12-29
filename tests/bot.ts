@@ -1,0 +1,141 @@
+// Plays whole rounds the way a person would and reports how they went. Balance and bugs, not graphics.
+// node tests/bot.ts [games per skill=8] [skills=novice,average,sharp] [--json file]
+// The bot obeys every rule of the real game: spread, reload, bolt drop, building waits and stance.
+import {chromium} from 'playwright-core';
+import fs from 'node:fs';
+import type {Husk, RaiderType, Shot} from '../src/types.ts';
+
+// error: how far off the aim settles, in radians. react: seconds before noticing a new target.
+// turn: radians a second. build: seconds between trips to the tower view, and towers wanted.
+export const SKILLS={
+  novice:{error:.011,reach:120,react:1.3,turn:1.6,focus:.35,head:0,hide:.25,build:26,towers:4,safe:.6},
+  average:{error:.0052,reach:150,react:.7,turn:2.6,focus:.7,head:.15,hide:.6,build:13,towers:7,safe:.9},
+  sharp:{error:.0022,reach:180,react:.35,turn:4.5,focus:.95,head:.5,hide:.9,build:7,towers:7,safe:1}
+};
+type Skill=typeof SKILLS.average;
+interface Odd{n:number;first:unknown[]}
+type Round=ReturnType<typeof round>;
+const args=process.argv.slice(2),file=args.includes('--json')&&args[args.indexOf('--json')+1];
+const games=+(+args[0]>0?args[0]:8),names=(args[1]&&!args[1].startsWith('--')?args[1]:Object.keys(SKILLS).join()).split(',');
+const page_=process.env.GAME||new URL('../bread-and-bolts.html',import.meta.url).href;
+
+// Runs inside the page. Plays one round and returns its record.
+function round(k: Skill){
+  const {S,K,V,husks,cam,assault,pads,STATION}=G,DT=1/30,rand=Math.random;
+  const gauss=()=>Math.sqrt(-2*Math.log(1-rand()))*Math.cos(6.283*rand());
+  if(S.mode!=='menu')S.mode='end';
+  G.begin();S.manual=1;
+  const log={curve:[] as number[][],falls:0,odd:{} as Record<string,Odd>,lowest:100,peak:0,maxStep:0,slow:0,range:{} as Record<number,number[]>,own:0,built:0,lostTowers:0,rams:0,sources:{} as Record<string,number>};
+  const odd=(what: string,info: unknown)=>{const o=log.odd[what]??={n:0,first:[S.clock|0,info]};o.n++};
+  let target=null,since=0,ex=0,ey=0,trip=k.build*.4+32,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
+  const slots=new Map<Husk,{x:number;z:number;st:string;at:number;told?:number}>();let shots: [Shot,number][]=[];
+  const at=(h: Husk)=>h.pts[4].clone();
+  const worth=(h: Husk)=>{
+    const d=h.p.distanceTo(S.p);let w=d;
+    if(d>k.reach*(h.st==='crew'?1.2:1)||d<9)return 1e9; // A person waits until he can hit.
+    if(h.st==='crew')w-=h.machine==='ram'?170:60;
+    if(h.haul)w-=150;
+    if(h.st==='sap')w-=60;
+    if(h.type==='lob'||h.type==='sapper')w-=35;
+    if(h.type==='glint'||h.type==='sling'||h.grudge)w-=40;
+    if(h.type==='standard')w-=k.head*160;
+    if(h.p.distanceTo(STATION)<13)w+=60*k.safe; // Too close to the wagons.
+    return w
+  };
+  for(let i=0;i<310*30&&!S.over;i++){
+    const now=S.clock;
+    if(S.dead===2){G.cmdClick(innerWidth/2,innerHeight-1e4);const p=G.scr(V(0,G.height(0,-12.8),-12.8));G.cmdClick(p.x,p.y)}
+    if(S.dead&&!dead)log.falls++;dead=S.dead;
+    // Building: a short visit to the tower view.
+    if(!S.dead&&S.view==='archer'&&!S.ac&&now>trip&&S.phase==='war'){
+      const free=pads.filter(p=>!p.tw&&!(p.ready!>S.t));
+      if(free.length&&G.towers.length<k.towers){G.view('cmd');cmd=1.2+1.5*k.react}
+      trip=now+k.build*(.7+.6*rand())
+    }
+    if(S.view==='cmd'&&!S.dead&&(cmd-=DT)<=0){
+      const free=pads.filter(p=>!p.tw&&!(p.ready!>S.t))[0];
+      if(free){const n=G.towers.length;G.tryBuild(free);log.built+=G.towers.length-n}
+      G.view('archer')
+    }
+    if(S.view==='archer'&&!S.dead&&!S.ac&&S.shots<G.BOLTS){
+      if(!target||target.st==='dead'||target.gone||since>6||rand()<DT*.25){
+        let best=null,bw=1e8;for(const h of husks.L){if(h.st==='dead'||h.gone)continue;const w=worth(h)+rand()*12;if(w<bw){bw=w;best=h}}
+        if(best!==target){target=best;since=-k.react*(.6+.8*rand());ex=gauss()*k.error;ey=gauss()*k.error*.8}
+      }
+      since+=DT;
+      // Take cover while loading, and when a shot is about to land.
+      const threat=G.arrows.some(a=>a.hits&&a.t>.25*k.react);
+      if(S.rel>.45&&rand()<k.hide*DT*6||threat&&rand()<k.hide*DT*9)ducked=1;
+      if(S.rel<.35&&!threat)ducked=0;
+      S.pose=ducked?2:1;
+      const far=target?target.p.distanceTo(S.p):0;S.want=!ducked&&far>45&&k.focus>.5||far>90&&k.focus>.2;
+      if(target&&since>0&&!ducked){
+        const o=cam.position.clone(),d=target.p.distanceTo(o),t=d/G.SPEED,part=at(target);
+        part.y-=k.head>.4&&d<70?0:.42; // Sharp players go for the head up close.
+        // Lead by the pace he keeps, as well as this player can judge it.
+        part.x+=Math.sin(target.yaw)*target.v*t;part.z+=Math.cos(target.yaw)*target.v*t;
+        const dir=G.lob(o,part,G.SPEED),yaw=Math.atan2(-dir.x,-dir.z)+ex,pitch=Math.asin(dir.y)+ey;
+        let dy=Math.atan2(Math.sin(yaw-S.yaw),Math.cos(yaw-S.yaw)),dp=pitch-S.pitch;const lim=k.turn*DT;
+        // What the hand sees is the sight itself, breath and sway included.
+        const seen=new G.T.Vector3(0,0,-1).applyQuaternion(cam.quaternion),off=seen.angleTo(V(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)));
+        S.yaw+=Math.max(-lim,Math.min(lim,dy*.7));S.pitch+=Math.max(-lim,Math.min(lim,dp*.7));
+        const tip=document.getElementById('landing');
+        if(!S.rel&&off<.0012+.12*k.error&&(!tip!.classList.contains('friendly')||rand()>k.safe)){
+          G.press();const b=Math.floor(d/30)*30;(log.range[b]??=[0,0])[0]++;const shot=S.last;shots.push([shot!,b]);ex=gauss()*k.error;ey=gauss()*k.error*.8;since=-.15*k.react
+        }
+      }
+    }
+    const t0=performance.now();G.step(DT);const took=performance.now()-t0;log.maxStep=Math.max(log.maxStep,took);if(took>25)log.slow++;
+    // ---- what should never happen ----
+    if(S.st>was+.01&&Math.abs(S.st-Math.min(100,was+22))>.6)odd('caravan healed oddly',S.st-was);was=S.st;
+    shots=shots.filter(([a,b])=>{if(a.scored)log.range[b][1]++;return !a.scored&&!a.dead});
+    log.lowest=Math.min(log.lowest,S.st);
+    if(!(S.hp>=0&&S.hp<=100)||!(S.st>=0&&S.st<=100))odd('health out of range',[S.hp,S.st]);
+    if(G.towers.length<towers)log.lostTowers+=towers-G.towers.length;towers=G.towers.length;
+    if(i%6===0){
+      let alive=0;
+      for(const h of husks.L){
+        if(h.st==='dead'||h.gone)continue;alive++;
+        if(!Number.isFinite(h.p.x+h.p.y+h.p.z+h.yaw+h.v))odd('not a number',h.type+'/'+h.st);
+        if(Math.abs(h.p.y-G.height(h.p.x,h.p.z))>.6)odd('off the ground',h.type+'/'+h.st);
+        if(Math.hypot(h.p.x,h.p.z)>420)odd('left the map',h.type);
+        // Runners only, in their own time: the bolt camera slows them, and sappers stand still to chop.
+        const s=slots.get(h);
+        if(!s||Math.hypot(s.x-h.p.x,s.z-h.p.z)>2||h.st!==s.st||h.foe||h.st!=='run'||h.site&&h.p.distanceTo(h.site.m.position)<4)slots.set(h,{x:h.p.x,z:h.p.z,st:h.st,at:h.t});
+        else if(h.t-s.at>8&&!s.told){s.told=1;odd('stuck for 8 s',[h.type,h.st,h.p.x|0,h.p.z|0])}
+      }
+      log.peak=Math.max(log.peak,alive);
+      if(i%300===0)log.curve.push([now|0,Math.round(S.st),Math.round(S.hp),alive,G.towers.length,S.kills,G.BOLTS-S.shots])
+    }
+  }
+  const won=S.clock>=300;
+  for(let i=0;i<30*30&&S.mode!=='end';i++)G.step(DT);
+  return {won,clock:Math.round(S.clock),why:document.getElementById('blurb')!.textContent,caravan:Math.round(S.st),shots:S.shots,hits:S.hits,kills:S.kills,heads:S.heads,
+    best:Math.round(S.best),wave:S.wave,...log}
+}
+
+type Report=Round[]&{errors:string[]};
+const all: Record<string,Report>={};
+// One browser for each skill, so at most three heavy processes run at once.
+await Promise.all(names.map(async name=>{
+  const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--ignore-gpu-blocklist']});
+  try{
+    const page=await browser.newPage({viewport:{width:960,height:540}}),errors: string[]=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+    await page.goto(page_+'#test');await page.waitForFunction(()=>window.G);
+    const list=all[name]=[] as unknown as Report;
+    for(let i=0;i<games;i++)list.push(await page.evaluate('('+round+')('+JSON.stringify(SKILLS[name as keyof typeof SKILLS])+')'));
+    list.errors=errors
+  }finally{await browser.close()}
+}));
+const mean=(l: Round[],f: (g: Round)=>number)=>l.reduce((n: number,g)=>n+f(g),0)/l.length;
+for(const name of names){
+  const l=all[name],tally: Record<string,number>={},odd: Record<string,Odd>={};
+  for(const g of l){if(!g.won)tally[g.why!]=(tally[g.why!]||0)+1;for(const [w,o] of Object.entries(g.odd)){(odd[w]??={n:0,first:o.first}).n+=o.n}}
+  console.log(`\n${name}: won ${l.filter(g=>g.won).length}/${l.length}  caravan at the end ${mean(l,g=>g.caravan).toFixed(0)} (lowest ${mean(l,g=>g.lowest).toFixed(0)})  falls ${mean(l,g=>g.falls).toFixed(1)}  kills ${mean(l,g=>g.kills).toFixed(0)}  bolts ${mean(l,g=>g.shots).toFixed(0)}  accuracy ${(100*mean(l,g=>g.hits/Math.max(1,g.shots))).toFixed(0)}%  built ${mean(l,g=>g.built).toFixed(1)}  towers lost ${mean(l,g=>g.lostTowers).toFixed(1)}  most raiders ${mean(l,g=>g.peak).toFixed(0)}  slowest step ${Math.max(...l.map(g=>g.maxStep)).toFixed(0)} ms`);
+  console.log('  lost at',l.filter(g=>!g.won).map(g=>g.clock).join(' ')||'-',JSON.stringify(tally));
+  if(Object.keys(odd).length)console.log('  odd',JSON.stringify(odd));
+  if(l.errors.length)console.log('  errors',[...new Set(l.errors)].slice(0,5))
+}
+if(file)fs.writeFileSync(file,JSON.stringify(all));

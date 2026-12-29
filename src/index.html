@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0e1520"><title>Bread and Bolts</title>{{SHARE}}<link rel="icon" type="image/svg+xml" href="{{ICON}}">
+<style>
+@font-face{font-family:Rakkas;src:url({{F:Rakkas}}) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:"Sofia Sans Condensed";src:url({{F:SofiaSansCondensed}}) format('woff2');font-weight:500 800;font-display:swap}
+:root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--ink:#fffaf0;--cy:#5fd8c6;--am:#cf3a25;--hot:#ff8468;--rd:#ff5a40;--mate:#5aa9ff;color-scheme:dark}*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0e1520;color:var(--ink);font:500 14px/1.45 "Sofia Sans Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;font-synthesis:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+#c,#hud,#load,.set,button{-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}#hud,.pane{position:fixed;inset:0}#hud{pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #0009}#hud.on{opacity:1}
+#ring{position:absolute;left:50%;top:50%;box-sizing:border-box;width:var(--r,16px);height:var(--r,16px);transform:translate(-50%,-50%);border:1px solid var(--ink);border-radius:50%;opacity:calc(.35*var(--fade,1));pointer-events:none}
+#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--ink);box-shadow:0 0 4px #000}
+#hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0;transform:rotate(45deg);--c:var(--ink);background:linear-gradient(var(--c),var(--c)) 50% 0/2px 10px,linear-gradient(var(--c),var(--c)) 50% 100%/2px 10px,linear-gradient(var(--c),var(--c)) 0 50%/10px 2px,linear-gradient(var(--c),var(--c)) 100% 50%/10px 2px;background-repeat:no-repeat}
+.lab{font-size:12px;letter-spacing:.06em;opacity:.85;font-weight:700}.bar{height:4px;background:#0006;margin:5px 0 12px;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--cy);transform-origin:0 50%;transition:transform .25s}
+#tr{position:absolute;right:32px;top:24px;display:flex;align-items:center;gap:.3em;font-size:36px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #0e1520,0 0 6px #0e152066}
+#tr:not(.on){visibility:hidden}#tr.on{animation:appear 2.5s ease-in-out}@keyframes appear{from{opacity:0}}
+#slain{transform-origin:12px 12px}#tr svg{width:.85em;filter:drop-shadow(0 1px 2px #0006)}
+#tc{position:absolute;left:50%;top:20px;transform:translateX(-50%);text-align:center}#tm{font-size:40px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}#tm.lo{color:var(--rd)}#br{position:absolute;right:32px;bottom:28px;text-align:right}
+#msg{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0;transition:opacity .5s}#msg h2{font-size:40px;font-weight:700;line-height:1.1}
+#feed{position:absolute;left:32px;bottom:28px}#feed div{animation:f 3.4s forwards;font-size:15px}@keyframes f{0%{opacity:0;transform:translateX(-8px)}8%,75%{opacity:1;transform:none}100%{opacity:0}}
+button{font:inherit;font-weight:700;line-height:1.2;color:var(--ink);background:var(--am);border:0;border-radius:3px;padding:15px 30px;cursor:pointer;width:max-content;touch-action:manipulation;transition:transform .1s ease-out,background .1s}@media(hover:hover) and (pointer:fine){button:hover{background:#e4513a}}button:active:not(:disabled){transform:scale(.97);background:#b5321f}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cy);outline-offset:3px}button:disabled{opacity:.6}
+#load{position:fixed;inset:0;z-index:9;background:#18212e;overflow:hidden;transition:opacity .16s}#load.go{opacity:0;pointer-events:none}#load img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(var(--b,24px));transition:filter .18s linear}
+.lw{position:absolute;left:50%;bottom:9vh;width:min(520px,78vw);transform:translateX(-50%);text-shadow:0 1px 6px #000a}.nm{display:block;font-size:58px;line-height:1}.trk{position:relative;height:20px;margin:14px 0 8px}.trk:before,.trk i{content:"";position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;background:#0e152099}.trk i{background:linear-gradient(90deg,#cf3a2500,#e2472f);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .14s}.trk svg{position:absolute;left:0;top:0;transform:translateX(calc(var(--p,0)*(min(520px,78vw) - 64px)));transition:transform .14s}#lt{font-size:15px}
+.cm{position:absolute;left:0;top:0;opacity:0;text-align:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.cm i{display:block;margin:2px auto 0;width:0;height:0;border:7px solid transparent;border-top:10px solid var(--rd);border-bottom:0}.cm.l i{border:7px solid transparent;border-right:10px solid var(--rd);border-left:0}.cm.r i{border:7px solid transparent;border-left:10px solid var(--rd);border-right:0}
+#tut{position:absolute;left:50%;bottom:3%;transform:translate(-50%,12px);display:flex;gap:8px;opacity:0;visibility:hidden;transition:.3s;text-shadow:none;width:max-content}#tut.on{opacity:1;visibility:visible;transform:translate(-50%,0)}#tut button{display:flex;align-items:center;gap:8px;padding:9px 13px;background:#18212ed9;border-radius:6px;font-size:17px;font-weight:500;white-space:nowrap}#tut button{transition:opacity .2s,background .2s,transform .1s ease-out}#tut button.used{opacity:.45}#tut.on button{pointer-events:auto}@media(hover:hover) and (pointer:fine){#tut button:hover{background:#2c3b50}}kbd{display:inline-block;font:inherit;font-size:14px;padding:4px 8px;border-radius:4px;background:var(--ink);color:#18212e}
+/* Movement keys on both sides of the aim, so the view between them stays clear. */
+#walk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:190px;opacity:0;visibility:hidden;transition:.3s;text-shadow:none}#walk.on{opacity:1;visibility:visible}
+#walk>div{display:grid;grid-template-columns:repeat(3,40px);gap:5px}#walk .up{grid-column:2}#walk .up+kbd{grid-column:1}
+#walk kbd{display:grid;place-items:center;height:40px;padding:0;font-size:19px;font-weight:700;line-height:1;background:#18212ed9;color:var(--ink);box-shadow:inset 0 0 0 1px #fffaf080}
+#walk svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#landing{position:absolute;display:flex;align-items:center;gap:7px;transform:translate(calc(var(--r,16px)/-2),-50%);font-size:14px;font-weight:700;line-height:1;white-space:nowrap;text-shadow:0 1px 3px #0e1520,0 0 5px #0e1520}
+#landing[hidden]{display:none}
+#landing:before{content:'';flex:none;box-sizing:border-box;width:var(--r,16px);height:var(--r,16px);border:1.5px solid currentColor;border-radius:50%;box-shadow:0 0 3px #0e1520,inset 0 0 2px #0e1520;opacity:var(--fade,1)}
+#landing.target:before{color:var(--hot)}#landing.friendly:before{color:var(--cy)}#landing.human:before{color:var(--mate)}
+#health{position:absolute;pointer-events:none}
+#health{transform:translate(-50%,-100%);width:57px;background:#18212edc;box-shadow:0 1px 3px #0e152077;border-radius:4px;padding:1.5px}
+/* Names wrap to two lines at most, then end in an ellipsis. */
+#who,.friend .tag{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;width:max-content;overflow:hidden;overflow-wrap:anywhere;text-align:center}#who[hidden]{display:none}
+#who{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);max-width:90px;font-size:12px;font-weight:700;line-height:1.25;color:#b5d8ff;text-shadow:0 1px 2px #0e1520,0 0 4px #0e1520}
+#health .bar{margin:0;height:4px;background:#18212e;border-radius:2px}
+#life{background:#e2472f}#health.recent #life{background:#ffb7a3}
+#health.friendly #life{background:var(--cy)}#health.friendly.recent #life{background:#cbfff3}
+#health.human #life{background:var(--mate)}#health.human.recent #life{background:#b5d8ff}
+/* Touch only: a mouse click shoots on a computer. */
+#shoot{display:none;pointer-events:auto;background:#18212ec9;color:var(--ink);padding:7px 12px;font-size:15px;line-height:1;margin-top:5px}
+#shoot:active{background:#2c3b50}
+#quiver{display:flex;align-items:center;justify-content:flex-end;gap:.3em;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#quiver svg{width:1.25em;color:var(--ink);filter:drop-shadow(0 1px 2px #0e1520aa)}#ammo.low{color:var(--hot)}
+
+/* Muted, stacked in one column well below the roster and flush with the caravan's circle. */
+#controls{position:absolute;left:32px;top:calc(var(--top) + var(--m)*1.5 + var(--more) + 52px);display:flex;flex-direction:column;align-items:flex-start;gap:0}
+#controls button{pointer-events:auto;display:flex;align-items:center;gap:8px;background:none;color:var(--ink);font-size:16px;font-weight:700;padding:2px 0;white-space:nowrap;text-shadow:0 1px 3px #18212e,0 0 6px #18212eb3;opacity:.68;transition:opacity .2s,transform .1s ease-out}
+#controls button:is(:active,:focus-visible){opacity:1}
+@media(hover:hover) and (pointer:fine){#controls button:hover{opacity:1}}
+#controls kbd{box-sizing:border-box;min-width:38px;text-align:center;font-size:13px;line-height:1.2;padding:3px 6px;background:#18212eb3;color:var(--ink);box-shadow:inset 0 0 0 1px #fffaf080}
+.cmd #hud{pointer-events:none}.cmd #pn{pointer-events:auto}.cmd #dot,.cmd #ring,.cmd #fuse,.cmd #br,.cmd #msg,.cmd #tut,.cmd #walk{display:none}.cmd canvas{cursor:crosshair}
+.pd{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:#18212ec0;border:2px solid var(--hot);color:var(--hot);text-shadow:none}
+.pd:not([hidden]){display:grid;place-items:center}
+.pd:not(.tw)::before,.pd:not(.tw)::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:2px;background:currentColor;transform:translate(-50%,-50%);border-radius:1px}
+.pd:not(.tw)::after{width:2px;height:14px}
+.pd.tw{border-color:var(--cy);color:var(--ink);font-size:16px;line-height:1}
+#pn{position:absolute;z-index:3;left:0;top:0;width:200px;padding:10px;background:#18212ee6;border-radius:6px;text-shadow:none;display:grid;gap:11px}#pn[hidden]{display:none}#pn button{width:100%;text-align:left;font-size:16px;padding:12px 14px}#pn em{font-style:normal}#pn button:disabled{background:#344052;color:#b4bcc6;cursor:default}#pn p{font-size:14px;padding:2px 4px}
+#chart{position:absolute;left:24px;bottom:23px;width:clamp(139px,23vh,206px)}
+#map{display:block;width:100%;height:auto}
+#feed{left:auto;right:32px;bottom:98px;text-align:right}
+/* Quiet on purpose: an icon, no words. */
+#reward{position:absolute;left:50%;top:60%;transform:translateX(-50%);color:#fffaf0;line-height:0}
+#reward svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 1px 2px #0e1520)}
+/* Hit icons move once, then rest as drawn. Lengths are icon units, 24 to the icon. */
+#reward path{transform-origin:12px 12px}#reward .n-shard{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+.n-left{animation:n-left .5s .08s cubic-bezier(.1,.8,.3,1) both}.n-right{animation:n-right .5s .08s cubic-bezier(.1,.8,.3,1) both}.n-shard{animation:n-shard .5s .08s ease-out both}
+.n-bolt{animation:n-bolt .75s linear both}#reward .n-jolt{transform-origin:12px 21.5px;animation:n-jolt .75s linear both}
+.n-dart{animation:n-dart .4s cubic-bezier(.2,.8,.3,1) both}
+#reward .n-reach{transform-origin:3px 21px;vector-effect:non-scaling-stroke;animation:n-reach .85s linear both}.n-tip{animation:n-tip .85s linear both}
+.n-pop{animation:n-pop .3s ease-out both}.n-late{animation-delay:.08s}.n-later{animation-delay:.16s}
+.n-neck{animation:n-neck .9s linear both}.n-potl{animation:n-potl .9s linear both}.n-potr{animation:n-potr .9s linear both}.n-base{animation:n-base .9s linear both}
+#reward .n-flare{transform-origin:12px 20.5px;animation:n-flare .6s ease-out both}
+.n-cutl{animation:n-cutl .5s cubic-bezier(.3,.7,.3,1.4) both}.n-cutr{animation:n-cutr .5s cubic-bezier(.3,.7,.3,1.4) both}
+#reward .n-wave{transform-origin:7px 8px;animation:n-wave .55s ease-out both}}
+@keyframes n-left{to{transform:translate(-2.4px,.6px) rotate(-10deg)}}
+@keyframes n-right{to{transform:translate(2.4px,.6px) rotate(10deg)}}
+@keyframes n-shard{0%{opacity:0;transform:scale(.6)}20%{opacity:1}to{opacity:0;transform:scale(1.35)}}
+/* The bolt reaches the back of the head, drives through it and rests with the point out of the face. */
+@keyframes n-bolt{0%{opacity:0;transform:translate(36px,-13.7px)}10%{opacity:1}28%{transform:translate(16.5px,-6.3px)}52%{transform:translate(-4.5px,1.7px)}72%{transform:translate(.8px,-.3px)}}
+@keyframes n-jolt{0%,28%{transform:none}46%{transform:translate(-1.5px,0) rotate(-13deg)}70%{transform:rotate(4deg)}86%{transform:rotate(-1.5deg)}}
+@keyframes n-dart{from{opacity:0;transform:translateX(-26px)}}
+/* The long-shot arrow stretches far out and springs back. Shaft and point share their timing. */
+@keyframes n-reach{0%,8%{transform:scale(.12)}42%{transform:scale(1.7)}62%{transform:scale(.88)}80%{transform:scale(1.08)}}
+@keyframes n-tip{0%,8%{transform:translate(-14.96px,14.96px)}42%{transform:translate(11.9px,-11.9px)}62%{transform:translate(-2.04px,2.04px)}80%{transform:translate(1.36px,-1.36px)}}
+@keyframes n-pop{from{opacity:0;transform:scale(.5)}60%{opacity:1;transform:scale(1.15)}}
+/* The cracked pot shudders, then its four pieces fly apart and drop. */
+@keyframes n-neck{0%,16%{transform:none}8%{transform:translateX(1px)}45%{transform:translate(2px,-8px) rotate(35deg)}to{transform:translate(4px,-4px) rotate(80deg)}}
+@keyframes n-potl{0%,16%{transform:none}8%{transform:translateX(1px)}45%{transform:translate(-7px,-3px) rotate(-25deg)}to{transform:translate(-10px,5px) rotate(-65deg)}}
+@keyframes n-potr{0%,16%{transform:none}8%{transform:translateX(1px)}45%{transform:translate(7px,-3px) rotate(25deg)}to{transform:translate(10px,5px) rotate(65deg)}}
+@keyframes n-base{0%,16%{transform:none}8%{transform:translateX(1px)}45%{transform:translate(0,2px) rotate(-4deg)}to{transform:translate(0,4px) rotate(-10deg)}}
+@keyframes n-flare{from{transform:scale(.5,.3)}30%{transform:scale(1.15,1.25)}55%{transform:scale(.95,.92)}78%{transform:scale(1.03,1.06)}}
+@keyframes n-cutl{from{opacity:0;transform:translate(-12px,-12px) rotate(-60deg)}}
+@keyframes n-cutr{from{opacity:0;transform:translate(12px,-12px) rotate(60deg)}}
+@keyframes n-wave{from{transform:scaleX(0)}45%{transform:scaleX(1.12) skewY(5deg)}72%{transform:scaleX(.96) skewY(-3deg)}}
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:5;pointer-events:none;transition:height .45s ease}body::before{top:0}body::after{bottom:0}body.cine::before,body.cine::after{height:9vh}.cine #hud>:not(#reward){opacity:0!important;transition:opacity .3s}
+#chain{position:absolute;left:50%;bottom:calc(3% + 58px);transform:translateX(-50%);text-align:center;color:#fffaf0;font-size:16px}
+#chain.max{color:var(--cy)}
+#fuse{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;opacity:.6;pointer-events:none;background:conic-gradient(#fffaf0 var(--a,0deg),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px))}
+#msg h2,#menu h1,.nm{font-family:Rakkas,Georgia,serif;font-weight:400}#msg h2{font-size:clamp(28px,3.6vw,46px)}
+/* Wave numerals: same size as the name so cap tops and baselines line up; a cooler, dimmer white sets them apart. */
+#msg h2 b{font-weight:400;color:#d5dbe2;margin-right:.08em}
+#msg p{margin:.35em auto 0;max-width:90%;font-size:clamp(17px,1.6vw,22px);line-height:1.25;text-wrap:balance}#msg p:empty{display:none}
+#msg{text-shadow:0 2px 4px #0e1520,0 1px 14px #0e1520}
+
+.pane{display:flex;flex-direction:column;justify-content:safe center;gap:clamp(14px,3.1vh,26px);overflow:auto;overscroll-behavior:contain;--py:26px;--px:7vw;padding:calc(var(--py) + var(--st)) max(var(--px),var(--sr) + 14px) calc(var(--py) + var(--sb)) max(var(--px),var(--sl) + 14px);background:linear-gradient(90deg,#121a25f7,#121a25ec 25%,#121a25da 42%,#121a25b4 58%,#121a2582 74%,#121a2558 88%,#121a2544)}
+.pane>*{flex:none;width:min(100%,700px)}
+/* Above the bars of the bolt camera. */
+#menu{z-index:6}
+#menu[hidden],#stats[hidden],#blurb:empty{display:none}
+#menu h1{font-size:clamp(46px,10vh,86px);line-height:1}
+#blurb{font-size:20px}
+/* The end screen shows the result in place of the story. */
+#story{max-width:540px;text-wrap:pretty;font-size:clamp(16px,2.6vh,19px);line-height:1.35}#story p+p{margin-top:.6em}#blurb:not(:empty)~#story{display:none}
+/* The way home: a faded map in the right half, only beside the story and where there is room. It lies above the menu's backdrop and below its text. */
+#way{display:none;position:fixed;z-index:-1;left:70%;top:50%;width:min(52vw,140vh);transform:translate(-50%,-50%);overflow:visible;pointer-events:none}#way text{font:400 30px Rakkas,Georgia,serif;fill:var(--ink);text-anchor:middle}
+@media(min-width:1280px) and (min-height:560px){#blurb:empty~#way{display:block}#blurb:empty~.set{width:min(700px,41vw)}}
+#stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;font-size:15px;font-weight:500}
+#stats b{display:block;white-space:nowrap;font-size:clamp(24px,4.3vh,34px);line-height:1.25;font-variant-numeric:tabular-nums}
+#go{width:max-content;font-size:18px;padding:13px 30px}
+.set{border-top:1px solid #fffaf035;padding-top:18px;display:grid;grid-template-columns:minmax(0,340px)}
+.set>*{display:grid;grid-template-rows:auto 38px;gap:4px;align-items:center;font-size:16px}
+#sound{display:flex;align-items:center;gap:6px}#sound input{flex:1;min-width:0}
+#mute{flex:none;display:grid;place-items:center;width:38px;height:38px;margin-left:-9px;padding:0;background:none}
+#mute:active{background:#2c3b50}@media(hover:hover) and (pointer:fine){#mute:hover{background:#2c3b50}}
+.spk{width:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+[aria-pressed=true]>.spk{color:var(--hot)}[aria-pressed=true]>.spk .waves,.wait>.spk .waves,[aria-pressed=false]:not(.wait)>.spk .cross{display:none}
+#speaker .spk{filter:drop-shadow(0 1px 2px #0e1520)}#controls .wait{opacity:1}
+/* Soft edges and tints cost the most where the processor draws the page. */
+.light .mate,.light .mate::before,.light #hud svg{filter:none}
+#veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(closest-corner,transparent 35%,#7a120ed9)}#veil.dark{background:radial-gradient(closest-corner,#1118 15%,#000 80%)}
+.set select{font:inherit;color:var(--ink);background:#18212e;border:1px solid #fffaf035;border-radius:6px;padding:7px 9px}
+.set{row-gap:14px}.set input{width:100%;margin:0;accent-color:var(--am)}
+.set>.tick{display:flex;gap:9px;min-height:38px}.set .tick input{width:18px;height:18px}
+#hud:not(.on),#hud:not(.on) :is(#tut,#walk){visibility:hidden}
+@media(max-height:620px),(max-width:950px){#chart{left:13px;width:130px}#br,#tr,#feed{right:14px}#msg{top:24%}.pane{--py:20px;--px:5vw}}
+@media(max-width:680px){#stats{grid-template-columns:repeat(3,1fr)}}
+/* The roster runs along the top left, caravan first, and stops short of the centred timer. */
+#hud{--top:20px;--more:0px;--tag:0px;--m:clamp(18px,calc((50vw - 148px)/14.5),38px)}
+/* New tower crews start a second row, and whatever sits under the roster moves down. */
+#hud:has(.friend:not([hidden])){--tag:23px}
+#hud.two{--more:calc(var(--m)*.97 + var(--tag)*2)}
+#team{position:absolute;left:32px;top:var(--top);display:flex;align-items:flex-start;gap:calc(var(--m)*.22)}#mates{display:grid;grid-template-columns:repeat(10,var(--m));gap:calc(var(--m)*.22 + var(--tag)) calc(var(--m)*.22);margin-top:calc(var(--m)*.25)}
+.mate[hidden]{display:none}.mate{position:relative;display:block;box-sizing:border-box;width:var(--m);height:var(--m);padding:calc(var(--m)*.118);border-radius:50%;isolation:isolate;box-shadow:0 1px 4px #18212e99;filter:saturate(.8) brightness(.93);opacity:.9;transition:filter .4s,opacity .4s}
+/* The ring sits on its own layer so its edges can be slightly soft while the face stays sharp. */
+.mate::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:50%;background:radial-gradient(circle closest-side,#18212ed9 calc(100% - 2.5px),transparent calc(100% - 2px)),conic-gradient(var(--ring,#8fb98a) var(--hp,100%),#18212eb3 0);filter:blur(.7px)}
+.mate.human{filter:none;opacity:1;--ring:var(--ink)}
+.mate.friend{--ring:var(--mate);box-shadow:0 1px 4px #18212e99,0 0 4px #5aa9ff59}
+.mate>:not(.tag){display:block;width:100%;height:100%;border-radius:50%;-webkit-mask:radial-gradient(circle closest-side,#000 calc(100% - 1.5px),transparent);mask:radial-gradient(circle closest-side,#000 calc(100% - 1.5px),transparent)}
+/* A person's name sits under the circle, wrapped to the width of one seat. */
+.mate:not(.friend) .tag{display:none}.tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);max-width:calc(var(--m)*1.2);font-size:clamp(8px,calc(var(--m)*.29),10px);font-weight:700;line-height:12px;color:#b5d8ff;text-shadow:0 1px 2px #18212e,0 0 3px #18212e}
+#caravan{width:calc(var(--m)*1.5);height:calc(var(--m)*1.5);padding:calc(var(--m)*.177);--ring:var(--cy);filter:none;opacity:1}#caravan.low{--ring:var(--rd)}
+/* The screen's hit effect in miniature: red closes in from the rim, then fades. */
+.mate::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#d3160f1f 15%,#d3160f80 55%,#e01a12 90%);box-shadow:0 0 9px 1px #e01a12;opacity:var(--hurt,0);pointer-events:none}
+.mate[data-st=down]{filter:grayscale(1) brightness(.55)}
+@media(max-height:620px),(max-width:950px){#team,#controls{left:14px}}
+/* Too narrow to share a line with the timer: the roster takes the full first line. */
+@media(max-width:580px),(max-width:800px) and (min-height:500px){#hud{--top:10px;--m:min(calc((100vw - 28px)/14.5),34px)}#tc,#tr{top:calc(var(--top) + var(--m)*1.5 + var(--more) + 12px)}#controls{top:calc(var(--top) + var(--m)*1.5 + var(--more) + 96px)}
+/* The timer sits right below a single row here, so it makes room for the names. */
+#hud:not(.two):has(.friend:not([hidden])){--more:calc(var(--tag) - var(--m)*.25)}}
+#down{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;text-shadow:0 2px 6px #000}
+#down[hidden],.pick #pn{display:none}
+/* Keeps its space, so Menu stays put while you are down. */
+.down #modes,.pick #modes{visibility:hidden}
+#down h2{font:400 clamp(28px,3.6vw,46px)/1.1 Rakkas,Georgia,serif}
+#down b{display:block;font:400 clamp(96px,22vh,190px)/1 Rakkas,Georgia,serif;color:var(--ink)}#down b:empty{display:none}
+.down #down{bottom:auto;top:50%;transform:translate(-50%,-50%)}.down #down h2{display:none}
+/* Over the empty sand between the wagons and the ledge, clear of every marker. */
+.pick #down{bottom:auto;top:60%}.pick #down h2{font-size:clamp(20px,2.4vw,30px)}
+.down :is(#dot,#ring,#fuse,#br,#tut,#walk,#chain,#reward,#hit,#mobile),.pick #reward{display:none}
+.pick .pd{width:44px;height:44px;background:#18212ee6;box-shadow:0 0 0 5px #5fd8c640}.pd em{position:absolute;top:calc(100% + 13px);left:50%;transform:translateX(-50%);font-size:16px;font-style:normal;font-weight:700;line-height:1;white-space:nowrap;color:var(--ink);text-shadow:0 1px 3px #000,0 0 5px #000}
+#post svg{width:22px}#post em{top:auto;bottom:calc(100% + 9px)}
+@media(max-height:500px){.pick .pd{width:30px;height:30px;box-shadow:0 0 0 3px #5fd8c640}.pd em{font-size:12px}}
+/*TOUCH*/</style></head><body><canvas id="c"></canvas>
+<div id="veil" hidden></div>
+<div id="hud">
+<aside id="chart"><canvas id="map" width="400" height="420" aria-label="Tactical map, north up"></canvas></aside>
+<div id="reward" role="img"></div><div id="ring" aria-hidden="true"></div><div id="dot"></div><div id="landing" hidden></div>
+<div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" hidden><span id="who" hidden></span><div class="bar"><i id="life"></i></div></div><div id="hit"></div>
+<div id="tc"><div class="lab" id="tml"></div><div id="tm"></div></div>
+<div id="tr" role="group" aria-label="Your kills" title="Your kills">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path id="slain" d="M8 8l8 8M16 8l-8 8" stroke-width="2.4" stroke-linecap="round"/></svg>
+<span id="kills"></span></div>
+<div id="chain" hidden><b id="count"></b></div><div id="fuse" aria-hidden="true" hidden></div>
+<div id="mobile">
+<div id="stick" aria-label="Move"><i></i></div>
+<div id="actions"><button id="pose">Cover</button><button id="jump">Jump</button><button id="focus">Focus</button></div>
+</div>
+<div id="controls">
+<button id="modes" aria-keyshortcuts="Tab"><kbd>Tab</kbd><span id="switchLabel">Towers</span></button>
+<button id="help" aria-keyshortcuts="Escape"><kbd>Esc</kbd>Menu</button>
+<button id="speaker" type="button" aria-label="Mute" aria-pressed="false" aria-keyshortcuts="M"><kbd>M</kbd><svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+</div>
+<div id="br"><div id="quiver" title="Bolts remaining"><svg aria-hidden="true" viewBox="0 0 36 14" fill="currentColor"><path d="M0 1l9 1 5 4h12V3l10 4-10 4V8H14l-5 4-9 1 5-6z"/></svg><span id="ammo" aria-label="Bolts remaining">100</span></div><button id="shoot">Shoot</button></div><div id="msg"><h2></h2><p></p></div><div id="feed"></div>
+<div id="down" hidden><h2 role="status"></h2><b></b></div><div id="post" class="pd tw" hidden><svg viewBox="-8 -10 16 17" fill="currentColor" aria-hidden="true"><path d="M0-9 6 6 0 3-6 6z"/></svg><em>Ledge</em></div>
+<div id="team"><div id="caravan" class="mate" role="img"><img alt="" src="{{WAGON}}"></div><div id="mates" role="list" aria-label="Defenders"></div></div><div id="walk" role="img" aria-label="Move with W A S D or the arrow keys"><div><kbd class="up">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div><kbd class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(0 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(270 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(180 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(90 12 12)"/></svg></kbd></div></div><div id="tut" role="group" aria-label="Controls"><button data-key="KeyF"><kbd>F</kbd>Focus</button><button data-key="KeyZ"><kbd>Z</kbd>Sit</button><button data-key="Space"><kbd>Space</kbd>Jump</button></div><div id="pn" hidden></div></div>
+<div id="load"><img alt="" fetchpriority="high" src="{{OPEN}}"><div class="lw"><b class="nm">Bread and Bolts</b><div class="trk"><i></i><svg viewBox="0 0 64 20" width="64" height="20" aria-hidden="true"><path d="M10 10h40" stroke="#e2b777" stroke-width="2.4"/><path d="M48 4l15 6-15 6 4-6z" fill="#e9e1d2"/><path d="M0 3l9 0 6 7-6 7-9 0 5-7z" fill="#c4452f"/></svg></div><span id="lt">Loading</span></div></div>
+<div class="pane" id="menu" hidden><h1>Bread and Bolts</h1><p id="blurb"></p><div id="stats" hidden></div><div id="story"><p>After years of battle on the borders of the Roman world, you are on the road home from the East, back to your family.</p><p>Deep in the desert, your group finds a salt caravan stuck below a broken aqueduct.</p><p>It is your only hope of food and rest. But raiders are coming.</p><p>You have your fellow legionaries, one arbalest and 100 bolts. Hold out until the raiders give up.</p></div><button id="go">Resume</button>
+<p id="touchHelp">Drag the scene to aim. Use the left stick to move or pan the tower view. Push farther to sprint. Tap Cover to crouch, sit or stand. Tap Focus to zoom. In Towers, tap a foundation to build or a target to direct fire. Tap Ledge to return to your opening position.</p>
+<div class="set"><label>Sensitivity<input id="sens" type="range" min=".2" max="2.5" step=".05" value="1"></label><div><label for="vol">Volume</label><div id="sound"><button id="mute" type="button" aria-label="Mute" title="Mute" aria-pressed="false"><svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><input id="vol" type="range" min="0" max="1" step=".05" value=".8"></div></div><label class="tick"><input id="music" type="checkbox" checked>Music</label><label>Graphics (restarts the round)<select id="gfx"><option value="auto">Automatic</option><option value="full">Full</option><option value="light">Light, for slow computers</option></select></label></div></div>
+<audio id="soundtrack" loop {{AUDIO}}></audio>
+<script>
+let fetched=0,progress=0;
+function showProgress(value,label){
+  const loader=document.getElementById('load');
+  if(!loader||value<progress)return;
+  progress=value;
+  loader.style.setProperty('--p',value);
+  loader.style.setProperty('--b',(1-value)**1.4*24+'px');
+  if(label)document.getElementById('lt').textContent=label;
+}
+let blocked=false;
+function noGraphics(){
+  blocked=true;
+  document.getElementById('lt').textContent='This browser cannot draw 3D (WebGL 2 is off). Turn on graphics acceleration in the browser settings, restart it and try again.';
+}
+function loadFailure(){
+  if(blocked)return;
+  document.getElementById('lt').textContent='Could not load the game. Check your connection and WebGL 2 support, then reload.';
+}
+</script>
+<!--game-->const BODY='{{BODY}}';const TEX={pFaces:'{{T:FACES}}',pS:'{{T:S}}',pR:'{{T:R}}',pC:'{{T:C}}',pP:'{{T:P}}',pL:'{{T:L}}',nR:'{{T:RN}}',nS:'{{T:SN}}',nP:'{{T:PN}}',sky:'{{T:SKY}}',pQuill:'{{T:QUILL}}'};
+/*BUNDLE*/<!--game--></body></html>

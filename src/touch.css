@@ -1,0 +1,45 @@
+#mobile,#touchHelp,.touch #controls kbd,.touch #tut,.touch #walk,
+.touch.cmd #pose,.touch.cmd #jump{display:none}
+.touch #mobile,.touch #touchHelp{display:block}.touch.down #mobile{display:none}
+.touch #c,.touch #hud,.touch #hud *{touch-action:none;-webkit-touch-callout:none}
+.touch #hud:not(.on) *{pointer-events:none}
+.touch #tc,.touch #tr{top:calc(9px + var(--st))}
+.touch #tm{font-size:26px}
+.touch #tml{max-width:124px;text-wrap:balance;line-height:1.15}
+.touch #tr{right:calc(12px + var(--sr));font-size:23px}
+.touch #controls{left:calc(12px + var(--sl));top:calc(var(--top) + var(--m)*1.5 + var(--more) + 30px);flex-direction:row;gap:5px}
+.touch #controls button{opacity:.85;font-weight:700;text-shadow:none}
+.touch #controls button,#actions button{pointer-events:auto;min-height:44px;width:auto;padding:8px 12px;background:#18212ecc;color:var(--ink);font-size:15px;border-radius:3px}
+.touch #controls button:active,#actions button:active{background:#2c3b50}
+.touch #msg{top:19%;margin:auto;width:52vw}
+/* One notice at a time, between the banner and the aim. */
+.touch #feed{left:0;right:0;bottom:auto;top:39%;text-align:center}.touch #feed div{font-size:14px}.touch #feed div:not(:last-child){display:none}
+.touch #msg h2{font-size:clamp(28px,3.5vw,32px)}
+.touch #chart{bottom:calc(148px + var(--sb));left:calc(15px + var(--sl));width:96px}
+.touch #br{bottom:calc(14px + var(--sb));right:calc(12px + var(--sr))}
+.touch #quiver{font-size:23px}
+.touch #br .bar{width:84px;margin:5px 0}
+.touch #shoot{display:block;width:82px;height:64px;font-size:18px;border:1px solid var(--hot);border-radius:32px}
+#actions{position:absolute;bottom:calc(18px + var(--sb));right:calc(104px + var(--sr));display:flex;gap:5px}
+.touch.cmd #actions{right:calc(14px + var(--sr))}
+#stick{position:absolute;bottom:calc(20px + var(--sb));left:calc(18px + var(--sl));width:108px;height:108px;border-radius:50%;border:1px solid #fffaf088;background:#18212e55;pointer-events:auto;display:grid;place-items:center}
+#stick i{width:42px;height:42px;border-radius:50%;background:#fffaf099;pointer-events:none}
+.touch #chain{bottom:calc(84px + var(--sb))}
+.touch #pn{max-height:55vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+@media(max-height:390px){.touch #chart{display:none}}
+@media(max-width:580px){
+  .touch #actions{flex-direction:column;right:calc(20px + var(--sr));bottom:calc(144px + var(--sb))}
+  .touch.cmd #actions{bottom:calc(18px + var(--sb))}
+  /* Clear of the buttons, also when the roster takes two rows. */
+  .touch #msg{top:max(22%,calc(var(--top) + var(--m)*1.5 + var(--more) + 132px));width:90vw}
+  .touch #chain{bottom:calc(145px + var(--sb))}
+}
+
+/* Phones: smaller faces beside the timer, or a full first line in portrait. */
+.touch #hud{--top:calc(8px + var(--st));--m:clamp(16px,calc((50vw - 78px - var(--sl))/14.5),26px)}.touch #team{left:calc(12px + var(--sl))}
+@media(max-width:580px),(max-width:800px) and (min-height:500px){
+  .touch #hud{--m:min(calc((100vw - 24px)/14.5),32px)}
+  .touch #tc,.touch #tr{top:calc(var(--top) + var(--m)*1.5 + var(--more) + 10px)}
+  /* A third button in the row would cover the timer. */
+  .touch #controls{display:grid;grid-template-columns:auto auto;justify-items:start}
+}

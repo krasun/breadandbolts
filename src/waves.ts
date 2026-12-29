@@ -1,0 +1,45 @@
+// The attack. Every group is [count, type, delay in seconds, side], with side -1 west, 1 east.
+// An optional last entry is a one-sentence subheadline for the wave's banner.
+// Numbers grow wave by wave, then again for every human beyond the first.
+import type {Group, WaveType} from './types.ts';
+export type Wave=[start: number,title: string,groups: Group[],note?: string];
+export const WAVES: Wave[]=[
+  [32,'Dust on the road',[[2,'husk',0,-1],[3,'husk',7,1],[2,'husk',18,-1],[2,'husk',23,1],[3,'husk',28,1]]],
+  [75,'Both sides',[[2,'husk',0,-1],[1,'wall',3],[2,'husk',8,1],[2,'shield',12,-1],[2,'sling',15,1],[2,'husk',20,1],[3,'husk',24,-1],[2,'shield',34,1],[2,'husk',36,1],[2,'husk',40,-1]]],
+  [125,'Oil and flame',[[2,'lob',0],[2,'husk',5],[2,'sapper',1,1],[1,'smoke',2,-1],[1,'ram',10],[2,'sling',8,-1],[2,'lob',14,-1],[2,'husk',19,-1],[1,'glint',22,1],[3,'husk',26,1],[2,'sapper',34,-1],[1,'smoke',35,1],[1,'glint',38,-1],[2,'lob',42,1],[3,'husk',48],[2,'husk',52,-1]],'Fire archers burn your towers while a ram heads for the wagons.'],
+  [187,'The masked host',[[1,'onager',0,-1],[1,'ballista',4],[2,'glint',0],[3,'husk',3],[1,'wall',8],[2,'sling',10,1],[2,'lob',13,1],[2,'glint',16,-1],[3,'husk',21,1],[3,'husk',28,-1],[2,'sling',34,-1],[2,'husk',38,-1],[2,'glint',42,1],[1,'wall',50],[2,'lob',56,-1],[3,'husk',60,1],[2,'husk',65,-1]]],
+  [264,'Tacfarinas',[[1,'chief',0],[1,'onager',0,1],[1,'wall',0],[1,'smoke',1,1],[1,'sapper',2,-1],[2,'glint',3],[3,'husk',6,-1],[2,'sling',7,1],[2,'lob',9,1],[1,'glint',11,1],[1,'glint',11,-1],[3,'husk',14,1],[3,'husk',18,-1]]]
+];
+// Each extra human draws a squad onto the flanks: runners first, marksmen from wave three.
+const SQUAD: [count: number,type: WaveType][][]=[[[2,'husk']],[[2,'husk'],[1,'sling']],[[2,'husk'],[1,'sling'],[1,'glint']],[[2,'husk'],[1,'sling'],[2,'glint']],[[3,'husk'],[1,'sling'],[2,'glint']]];
+export function groups(wave: number,humans=1){
+  const out=[...WAVES[wave][2]];
+  for(let k=0;k<humans-1;k++)for(const [i,[n,type]] of SQUAD[wave].entries())
+    out.push([n,type,4+(k%4)*6+i*2,(k+i)%2?-1:1]);
+  return out
+}
+// The most regular raiders allowed on the field at once.
+export const crowd=(wave: number,humans=1)=>Math.min(66,30+2*Math.max(0,wave)+4*(humans-1));
+// Aim error against people: each extra human makes raiders 6% steadier, to a floor of 60%.
+export const steadiness=(humans=1)=>Math.max(.6,1-.06*(humans-1));
+// Follow-up groups adapt to how the defence is going. Practice, the first wave, wave openings,
+// engines, shield walls and Tacfarinas always keep to the schedule.
+const FIXED: WaveType[]=['wall','ram','onager','ballista','chief'];
+export const adapts=(wave: number,type: WaveType,delay: number)=>wave>0&&delay>=10&&!FIXED.includes(type);
+// Recent accuracy from 0 to 1, where each bolt counts for a sixth and older ones fade.
+export const form=(now: number,hit: boolean)=>now+((hit?1:0)-now)/6;
+// Seconds to move a group: up to 4 early for a sharp shot, up to 6 late when bolts miss or the
+// caravan is hurt. Even accuracy with a whole caravan leaves the schedule alone, and a caravan
+// below half health never draws anyone early.
+export function shift(form: number,caravan: number){
+  const push=Math.max(-1,Math.min(1,2*(form-.5)-1.5*(1-caravan)));
+  return push>0?(caravan<.5?0:-4*push):-6*push
+}
+// A gilded standard-bearer may come once in each of waves two to four, at an unannounced moment.
+// Returns [delay, side], or null when the wave has none.
+export const BEARER={chance:.55,stand:10,rally:20,haste:1.6};
+export function bearer(wave: number,rnd: () => number){
+  if(wave<1||wave>3||rnd()>=BEARER.chance)return null;
+  const gap=WAVES[wave+1][0]-WAVES[wave][0];
+  return [8+rnd()*(gap-33),rnd()<.5?-1:1]
+}

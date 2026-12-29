@@ -1,0 +1,183 @@
+// Mouse, keyboard and menu controls. Touch controls are in ../touch.js.
+import {initAudio} from '../audio.ts';
+import {clamp} from '../core.ts';
+import {choice, choose} from '../light.ts';
+import {touchControls} from '../touch.ts';
+import {sight} from './bolts.ts';
+import {camera, returnToArcher} from './cameras.ts';
+import {cmdClick, view, zoomMap} from './command.ts';
+import {select} from './garrison.ts';
+import {requestResize} from './graphics.ts';
+import {wake} from './loop.ts';
+import {jump, press} from './player.ts';
+import {fetchesPointer, lock, noLock} from './pointer.ts';
+import {begin, pause} from './round.ts';
+import {mix, setMix, tapSpeaker} from './soundtrack.ts';
+import {cam} from './stage.ts';
+import {$, K, S, TEST, releaseKeys, touching} from './state.ts';
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+});
+let downT = 0;
+// A window that lost focus while the game loaded waits in the menu instead of starting without you.
+export let away = false;
+addEventListener('focus', () => (away = false));
+let dev = /Mac/.test(navigator.platform || navigator.userAgent) ? 'pad' : 'mouse';
+const pad = () => dev === 'pad';
+addEventListener('resize', () => {
+  requestResize();
+  wake();
+});
+let sens = 1;
+$('gfx').value = choice;
+$('gfx').onchange = e => {
+  choose((e.target as HTMLInputElement).value);
+  history.replaceState(null, '', location.pathname + location.search);
+  location.reload();
+};
+$('sens').oninput = e => (sens = +(e.target as HTMLInputElement).value);
+// While dragging, the volume to come back to after muting stays as it was.
+$('vol').oninput = e => mix(+(e.target as HTMLInputElement).value, false);
+$('vol').onchange = e => setMix(+(e.target as HTMLInputElement).value);
+$('go').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  begin();
+};
+function toggleView() {
+  if (S.mode !== 'play' || S.over || S.dead) return;
+  if (S.ac) returnToArcher();
+  initAudio();
+  view(S.view === 'cmd' ? 'archer' : 'cmd');
+}
+$('help').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  pause();
+};
+$('modes').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  toggleView();
+};
+$('speaker').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  tapSpeaker();
+};
+function trigger() {
+  if (S.mode !== 'play' || S.over || S.dead || S.view !== 'archer') return;
+  if (S.ac) {
+    returnToArcher();
+    camera(0);
+    return;
+  }
+  initAudio();
+  if (!document.pointerLockElement && !TEST && !noLock) lock();
+  press();
+}
+addEventListener('mousemove', e => {
+  if (touching) return;
+  sight.cursor(e.clientX, e.clientY);
+  if (S.mode != 'play' || S.ac || S.dead || S.view != 'archer' || (!document.pointerLockElement && !TEST && !noLock)) return;
+  const k = 0.0021 * sens * (cam.fov / 58) * (pad() ? 1.3 : 1) * (S.onT && pad() ? 0.55 : 1);
+  S.yaw -= clamp(e.movementX, -250, 250) * k;
+  S.pitch = clamp(S.pitch - clamp(e.movementY, -250, 250) * k, -1.3, 1.2);
+  S.lx = clamp(S.lx - e.movementX * 0.00012, -0.03, 0.03);
+  S.ly = clamp(S.ly + e.movementY * 0.00012, -0.03, 0.03);
+});
+touchControls({S, K, cam, sensitivity: () => sens, trigger, jump, toggleView, cmdClick, zoomMap, initAudio, tapSpeaker});
+addEventListener('mousedown', e => {
+  if (touching || (e.target as Element).closest?.('#mobile')) return;
+  if (S.mode !== 'play' || S.over || S.dead === 1 || (e.target as Element).closest?.('#menu,#modes,#help,#speaker,#tut')) return;
+  downT = performance.now();
+  if (S.view === 'cmd') {
+    if (e.target === $('c')) {
+      if (e.button === 0 && !e.ctrlKey) cmdClick(e.clientX, e.clientY);
+      else select(null);
+    }
+    return;
+  }
+  if (e.button === 0 && !e.ctrlKey) {
+    if (fetchesPointer()) lock();
+    else trigger();
+  }
+  if (e.button === 2 || (e.button === 0 && e.ctrlKey)) {
+    initAudio();
+    if (!document.pointerLockElement && !TEST && !noLock) lock();
+    if (!S.ac) act('KeyF');
+  }
+});
+$('shoot').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  if (!e.detail) trigger();
+};
+addEventListener('mouseup', e => {
+  if (S.mode !== 'play' || (e.target as Element).closest?.('#menu,#modes,#help,#speaker,#tut')) return;
+  if ((e.button === 2 || e.ctrlKey) && performance.now() - downT > 280) dev = 'mouse';
+});
+addEventListener('contextmenu', e => e.preventDefault());
+const shootKey = (e: KeyboardEvent) => e.code === 'KeyE' || e.code === 'Enter';
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM' && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest?.('select')) {
+    if (!e.repeat) tapSpeaker();
+    return;
+  }
+  if (e.code === 'Escape') {
+    if (e.repeat) return;
+    if (S.mode === 'pause') return begin();
+    if (S.view === 'cmd' && S.sel) return select(null);
+    return pause();
+  }
+  // Leave the browser its own shortcuts. Ctrl alone may be held down for anything else.
+  if (e.metaKey || e.altKey || (e.ctrlKey && !/^(Control|Arrow|Key[WASD]$|Shift)/.test(e.code))) return;
+  if (S.mode !== 'play' || S.over) return;
+  if (e.code === 'Tab') {
+    e.preventDefault();
+    if (!e.repeat) toggleView();
+    return;
+  }
+  if (S.dead === 1) return;
+  if (shootKey(e) && S.view === 'archer') {
+    e.preventDefault();
+    if (!e.repeat) trigger();
+    return;
+  }
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+  K[e.code] = 1;
+  if (S.ac || e.repeat) return;
+  if (S.view === 'cmd') {
+    if (e.code === 'KeyF') zoomMap();
+    return;
+  }
+  if (e.code === 'Space') e.preventDefault();
+  act(e.code);
+});
+// S.tut holds one bit for each opening label still to be tried, in their order on screen.
+const LABELS = ['KeyF', 'KeyZ', 'Space'];
+function act(code: string) {
+  const label = LABELS.indexOf(code);
+  if (label >= 0) S.tut &= ~(1 << label);
+  if (code === 'KeyC') S.pose = S.pose === 1 ? 0 : 1;
+  if (code === 'KeyZ') S.pose = S.pose === 2 ? 0 : 2;
+  if (code === 'KeyF') S.want = !S.want;
+  if (code === 'Space') {
+    if (S.pose) S.pose = 0;
+    else if (!S.air) jump();
+    else S.jumpBuffer = 0.12;
+  }
+}
+for (const b of $('tut').children as Iterable<HTMLElement>)
+  b.onclick = () => {
+    b.blur();
+    if (S.mode !== 'play' || S.over || S.dead === 1 || S.ac || S.view !== 'archer' || !S.tut) return;
+    initAudio();
+    act(b.dataset.key!);
+    // The pointer stays free for the other labels until the last one is used.
+    if (!S.tut && !document.pointerLockElement && !TEST && !noLock) lock();
+  };
+addEventListener('keyup', e => {
+  K[e.code] = 0;
+});
+addEventListener('blur', () => {
+  releaseKeys();
+  away = true;
+  if (!TEST) pause();
+});

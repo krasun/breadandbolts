@@ -1,0 +1,13 @@
+Ground, cliff, paving and linen photo textures: Poly Haven (polyhaven.com), CC0.
+Sky photograph: Poly Haven, Kloofendal 48d Partly Cloudy (Pure Sky), CC0. Enlarged, with cloud edges sharpened by procedural noise.
+Base human anatomy, skeleton and skin weights: MakeHuman (makehumancommunity.org), CC0.
+Face atlas: twelve fictional portraits generated with the built-in imagegen tool. See FACES.txt for the prompts.
+Caravan roster picture (caravan.webp): a fictional ox wagon generated with the built-in imagegen tool.
+First-person hands and bracers: procedural geometry in ../grip.js.
+Music: Epic Middle Eastern Percussion by Sonican, Pixabay Content License (pixabay.com/music/build-up-scenes-epic-middle-eastern-percussion-375165/). Trimmed to 75 seconds, lowered by 7.7 dB, faded at both ends and converted from MP3 to AAC.
+
+Voices: ../voices.m4a, AI-generated shouts, also used in the trailer.
+
+Eagle feathers (QUILL.webp): primaries, secondaries and tail of an adult golden eagle, cut out and straightened from scans BRD 901 in The Feather Atlas, U.S. Fish and Wildlife Service Forensics Laboratory (wwwcf.fws.gov/lab/featheratlas). Its FAQ says all images are freely available to the public and need no permission.
+
+Menu map (../way-home.svg): coastlines from Natural Earth (naturalearthdata.com), public domain, smoothed. The empire's borders and the road are drawn by hand.

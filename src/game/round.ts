@@ -1,0 +1,301 @@
+// A round from start to end: practice, waves, victory and defeat.
+import {hush, initAudio} from '../audio.ts';
+import {V, rnd} from '../core.ts';
+import {resetFeel} from '../feel.ts';
+import {keep, recall} from '../light.ts';
+import {arrival, hiding, lead, origin, wallLane} from '../tactics.ts';
+import {WAVES, adapts, bearer, crowd, groups, shift} from '../waves.ts';
+import {STATION, height} from '../world.ts';
+import {clearBolts, sight} from './bolts.ts';
+import {returnToArcher} from './cameras.ts';
+import {clearEngines, assault} from './caravan.ts';
+import {view} from './command.ts';
+import {setDead} from './death.ts';
+import {clearDebris} from './debris.ts';
+import {clearFootprints} from './footprints.ts';
+import {build, clearTowers, pads, ringM, towers} from './garrison.ts';
+import {cut} from './graphics.ts';
+import {clearGuards, muster} from './guards.ts';
+import {startLoop} from './loop.ts';
+import {say} from './notices.ts';
+import {husks} from './people.ts';
+import {ledge} from './player.ts';
+import {expectPointer, lock, releasePointer} from './pointer.ts';
+import {clearRaiders, onField, spawn} from './raiders.ts';
+import {finished, started} from './report.ts';
+import {team} from './roster.ts';
+import {GARRISON, ENGINES, FREE, NOTICE, RELIEF, ROUND, TRAINING} from './rules.ts';
+import {order, snd} from './sound.ts';
+import {playTrack, track} from './soundtrack.ts';
+import {clearEffects, fx} from './stage.ts';
+import {$, LT, S, TEST, later, releaseKeys} from './state.ts';
+import {range, targets} from './targets.ts';
+import type {Queued, WaveType, XYZ, XZ} from '../types.ts';
+
+// ---------- flow ----------
+// Everything a new round starts from. Each system clears what it owns.
+export function reset() {
+  setDead(0);
+  S.dark = 0;
+  S.fall = null;
+  clearEngines();
+  sight.reset();
+  S.last = null;
+  resetFeel(S);
+  cut();
+  clearFootprints();
+  releaseKeys();
+  $('feed').replaceChildren();
+  clearRaiders();
+  clearTowers();
+  clearDebris();
+  clearBolts();
+  LT.length = 0;
+  clearEffects();
+  range.reset();
+  if (S.view == 'cmd') view('archer');
+  Object.assign(S, {
+    phase: 'bal',
+    ts: 1,
+    at: null,
+    yaw: -0.05,
+    pitch: -0.16,
+    hp: 100,
+    st: 100,
+    wave: -1,
+    rest: 0,
+    tl: 0,
+    q: [],
+    sent: 0,
+    kills: 0,
+    shots: 0,
+    hits: 0,
+    form: 0.5,
+    heads: 0,
+    best: 0,
+    built: 0,
+    nextBuild: 0,
+    clock: 0,
+    rally: 0,
+    over: 0,
+    rel: 0,
+    foc: 0,
+    want: false,
+    kick: 0,
+    kv: 0,
+    gk: 0,
+    lx: 0,
+    ly: 0,
+    shake: 0,
+    hurt: 0,
+    bob: 0,
+    mv: 0,
+    vy: 0,
+    air: 0,
+    pose: 0,
+    cr: 0,
+    ac: null,
+    lastCam: -99,
+    sel: null,
+    cx: 2,
+    cy: -80,
+    cz: 58,
+    czs: 0,
+    tut: 0,
+    walk: 0,
+    winT: 0
+  });
+  ledge(S.p);
+  targets();
+  clearGuards();
+  team.reset();
+  muster();
+  build(pads[0], true);
+  build(pads[1], true);
+  team.step(husks.G, 0);
+  ringM.visible = false;
+}
+function approach() {
+  // These four take the places of the first wave's opening group.
+  S.rest = TRAINING;
+  S.reinforce = 0.5;
+  // They start on the open plain beyond the aqueduct, each framed by an arch as seen from the ledge.
+  for (let i = 0; i < 4; i++) {
+    const gate = V(-13.8 + i * 9.2, 0, -193.3 - i * 1.7),
+      z = -225 + rnd(-4, 4),
+      x = (gate.x * (z - S.p.z)) / (gate.z - S.p.z);
+    const h = husks.spawn('husk', V(x, height(x, z), z));
+    Object.assign(h, {
+      gate: true,
+      route: [],
+      tgt: gate,
+      sp: rnd(4.4, 5),
+      v: rnd(1.9, 2.4),
+      yaw: Math.atan2(gate.x - x, gate.z - z)
+    });
+  }
+}
+// Set once a player has been through a whole practice. Later rounds leave out the opening key hints.
+const PLAYED = 'bread-and-bolts-played';
+function finishPractice() {
+  if (S.phase !== 'bal') return;
+  keep(PLAYED, '1');
+  S.phase = 'war';
+  S.rest = 0;
+  S.tut = S.walk = 0;
+  wave(0);
+}
+export function send(i: number) {
+  const queue = (type: WaveType, delay: number, side: number, group?: Queued['group']) => {
+    const from = origin(side),
+      way = type === 'wall' ? arrival(type, wallLane(i)) : ENGINES.includes(type) ? arrival(type, side) : null;
+    S.q.push({at: WAVES[i][0] + delay - (way ? way.lead : lead(from)), wave: i, type, side, from, group});
+  };
+  for (const [n, type, delay, side = 0] of groups(i, team.humans)) {
+    // One shared shift keeps a group together.
+    const group = adapts(i, type, delay) ? {shift: null} : null;
+    for (let k = 0; k < n; k++) queue(type, delay + k * 0.8, side, group);
+  }
+  const guest = bearer(i, rnd);
+  if (guest) queue('standard', ...(guest as XZ));
+  // A massed garrison draws more attackers. The onager stands within player bolt range.
+  if (i >= 2 && towers.filter(w => w.men.length >= 2).length >= GARRISON.towers) {
+    if (i === 2) queue('onager', 2, 0);
+    for (const [n, type, delay, side] of GARRISON.party) for (let k = 0; k < n; k++) queue(type, delay + k * 0.8, side!);
+  }
+}
+export function wave(i: number) {
+  const [, title, , note] = WAVES[i];
+  if (i > 0) {
+    muster(true);
+    S.st = Math.min(100, S.st + RELIEF.caravan);
+    towers.forEach(w => w.repair(RELIEF.tower));
+  }
+  S.wave = i;
+  S.q = S.q.filter(q => q.wave >= i);
+  say(title, note ? 6 : 4, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
+  order(i ? 'hold' : 'road', STATION);
+}
+export function flow(dt: number, elapsed: number) {
+  if (S.over) return;
+  S.clock = Math.min(ROUND, S.clock + elapsed);
+  S.tl = ROUND - S.clock;
+  if (S.st <= 0) {
+    S.st = 0;
+    if (S.phase === 'bal' && !S.ownGoal) return end(false, 'The scouts broke through.');
+    fx.fire(STATION.clone(), 3.4, 40);
+    snd('fire', STATION, {g: 3});
+    if (S.ownGoal) return end(false, 'Your own bolt finished the caravan, so shoot clear of the wagons.');
+    return end(false, 'The wagons burned, so keep raiders and fire away from them.');
+  }
+  if (S.clock >= ROUND) return end(true, 'Dawn breaks, and the caravan rolls on down the salt road.');
+  while (S.sent < WAVES.length && S.clock >= WAVES[S.sent][0] - NOTICE) send(S.sent++);
+  S.q = S.q.filter(q => {
+    const g = q.group;
+    let at = q.at;
+    if (g) {
+      const by = g.shift ?? shift(S.form, S.st / 100);
+      at += by;
+      if (at <= S.clock) g.shift = by; // Settled once its first raider is due.
+    }
+    if (at > S.clock || (!FREE.includes(q.type) && onField() >= crowd(q.wave, team.humans))) return true;
+    // Engines and runners leave a hiding place one after the other.
+    const [x, z] = q.type === 'wall' ? [1e4, 0] : hiding(q.type, q.side, q.from),
+      gap = ENGINES.includes(q.type) ? 5 : 9;
+    if (
+      S.clock - at < 4 &&
+      (gap === 5
+        ? husks.L.filter(h => h.st !== 'dead')
+        : assault.engines.filter(m => m.route.length && m.crew.some(h => h.st === 'crew'))
+      ).some(o => Math.hypot(o.p.x - x, o.p.z - z) < gap)
+    )
+      return true;
+    spawn(q.type, q.side, false, q.from, q.wave);
+  });
+  if (S.phase === 'bal') {
+    S.rest = Math.max(0, TRAINING - S.clock);
+    if ((S.reinforce -= elapsed) <= 0) {
+      spawn('husk', 0);
+      S.reinforce = rnd(8, 10);
+    }
+    if (S.rest) return;
+    finishPractice();
+  }
+  while (S.clock >= WAVES[S.wave + 1]?.[0]) wave(S.wave + 1);
+}
+export function end(win: boolean, txt: string) {
+  if (S.over) return;
+  S.over = 1;
+  finished(win);
+  setDead(0);
+  track.pause();
+  if (S.ac) returnToArcher();
+  S.want = false;
+  S.buffer = 0;
+  if (S.view == 'cmd') view('archer');
+  say(win ? 'The caravan is safe' : 'Caravan lost', 3);
+  later(win ? 4 : 2.2, () => {
+    S.mode = 'end';
+    hush();
+    releasePointer();
+    $('hud').classList.remove('on');
+    $('blurb').textContent = txt;
+    $('go').textContent = 'Play again';
+    const s = $('stats');
+    s.hidden = false;
+    s.innerHTML = '';
+    for (const [a, b] of [
+      ['Best streak', S.bestChain],
+      ['Kills', S.kills],
+      ['Accuracy', (S.shots ? Math.min(100, Math.round((S.hits / S.shots) * 100)) : 0) + '%'],
+      ['Headshots', S.heads],
+      ['Longest', Math.round(S.best) + ' m'],
+      ['Towers', S.built]
+    ]) {
+      const d = document.createElement('div');
+      d.innerHTML = `<b>${b}</b>${a}`;
+      s.append(d);
+    }
+    $('menu').hidden = false;
+  });
+}
+export function begin(first?: boolean) {
+  if (first !== true) initAudio();
+  if (S.mode == 'menu' || S.over || S.mode == 'end') {
+    const replay = S.mode !== 'menu';
+    if (replay) reset();
+    started(replay);
+    track.currentTime = 0;
+    approach();
+    if (!recall(PLAYED)) {
+      S.tut = 7;
+      S.walk = 1;
+    }
+    say('Protect the caravan', 6);
+  }
+  const resumed = S.mode === 'pause';
+  S.mode = 'play';
+  startLoop();
+  playTrack();
+  $('menu').hidden = true;
+  $('hud').classList.add('on');
+  if (!TEST && first !== true && S.view == 'archer') {
+    if (resumed) expectPointer();
+    lock();
+  }
+}
+export function pause() {
+  if (S.mode != 'play' || S.over) return;
+  S.mode = 'pause';
+  track.pause();
+  hush();
+  $('hud').classList.remove('on');
+  releasePointer();
+  releaseKeys();
+  S.buffer = S.jumpBuffer = 0;
+  S.want = false;
+  $('go').textContent = 'Resume';
+  $('blurb').textContent = '';
+  $('stats').hidden = true;
+  $('menu').hidden = false;
+}

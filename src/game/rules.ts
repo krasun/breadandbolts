@@ -1,0 +1,114 @@
+// The rules of the game, as numbers. How hard a round is, who does how much damage and how long
+// everything takes is set here. The attack itself, wave by wave, is in ../waves.js.
+// Distances are metres, times seconds, speeds metres a second, angles radians.
+import type {Group, RaiderType, WaveType, XZ} from '../types.ts';
+import {WAVES} from '../waves.ts';
+
+// ---------- the round ----------
+// The caravan must stand when the clock reaches ROUND. That is the only way to win, and losing it
+// the only way to lose.
+export const ROUND = 300;
+// Practice lasts until the first wave. Four scouts are already running in meanwhile.
+export const TRAINING = WAVES[0][0];
+// A wave sets out this long before its start, so that everyone reaches the aqueduct on time.
+export const NOTICE = 55;
+// Between waves the caravan and the towers left standing recover a little.
+export const RELIEF = {caravan: 28, tower: 15};
+
+// ---------- you ----------
+export const G = 9.8;
+export const BOLTS = 100; // For the whole round.
+export const SPEED = 112; // A bolt as it leaves the arbalest.
+export const RELOAD = 1.8;
+export const OWN_BOLT = 8; // What the caravan loses when you hit a wagon.
+export const RESPAWN = 5; // Down for this long, then you choose a post.
+
+// ---------- towers ----------
+// Foundations. The first two start with old watchtowers.
+export const PADS: XZ[] = [
+  [-13, -75],
+  [15, -74],
+  [10, -91],
+  [-27, -67],
+  [27, -71],
+  [-13, -98],
+  [18, -101]
+];
+// No building during practice, and this long between new towers.
+export const BUILD_GAP = 7;
+// A foundation is free again this long after its tower fell.
+export const REBUILD = 32;
+// What each hit takes off a tower's life. A fire arrow also sets it alight.
+export const TOWER_HIT = {bolt: 7, stone: 4, fire: 14, heavy: 20, sapper: 24};
+export const BURN = {time: 5, rate: 3};
+// Crews: bolt speed, how far off they may aim, and the least time between shots.
+export const CREW = {speed: 92, error: 0.016, reload: 5.4};
+
+// This many towers with a full crew count as a massed garrison. From wave three it draws an early
+// onager, and in every wave a party of its own: [count, type, delay, side].
+export const GARRISON: {towers: number; party: Group[]} = {
+  towers: 5,
+  party: [
+    [4, 'sapper', 10, 1],
+    [4, 'lob', 13, -1],
+    [2, 'glint', 16, 1],
+    [4, 'husk', 20, -1],
+    [3, 'husk', 5, 1]
+  ]
+};
+
+// ---------- raiders ----------
+export const ENGINES: WaveType[] = ['onager', 'ballista', 'ram'];
+// These come whatever the crowd. Raiders still on their way in do not count towards it.
+export const FREE: WaveType[] = [...ENGINES, 'chief', 'standard', 'wall', 'smoke', 'sapper'];
+// What a shot does to you, how fast it flies, and how long the next one takes.
+export const RAIDER_SHOT: Partial<Record<RaiderType, {damage: number; speed: number; reload: [number, number]}>> = {
+  husk: {damage: 13, speed: 46, reload: [3, 5.4]},
+  lob: {damage: 13, speed: 46, reload: [3, 5.4]},
+  shield: {damage: 13, speed: 46, reload: [3, 5.4]},
+  sapper: {damage: 13, speed: 46, reload: [3, 5.4]},
+  smoke: {damage: 13, speed: 46, reload: [3, 5.4]},
+  glint: {damage: 24, speed: 66, reload: [3, 5.4]},
+  sling: {damage: 9, speed: 55, reload: [1, 1.5]},
+  chief: {damage: 22, speed: 46, reload: [1.6, 2.6]}
+};
+// How far off raiders may aim at you in the first and the last wave, and at anything else.
+export const RAIDER_ERROR = {first: 0.021, last: 0.0115, other: 0.028};
+// Only this many raiders can damage the wagons at once, so a crowd cannot finish them in seconds.
+// Each takes this much a second, and a little more every wave.
+export const WRECKERS = 3;
+export const WRECKING = {base: 0.45, wave: 0.1};
+// What the caravan loses to one shot: an arrow, a ballista bolt, a fire arrow, an onager stone.
+export const CARAVAN_HIT = {arrow: 0.5, heavy: 4, fire: 3};
+
+// The ram: its pace on the last stretch with a full crew. Once its pushers are gone, raiders within
+// RALLY metres retake it with a chance of WILLING, each time.
+export const RAM = {pace: 3.1, rally: 40, willing: 0.6};
+// Onagers and ballistas: seconds to the first shot and between shots, and how far they reach.
+export const ONAGER = {setup: 8, reload: 12, reach: 140, tower: 40, caravan: 6};
+export const BALLISTA = {setup: 5, reload: 8, reach: 125, damage: 42};
+
+// Someone you wounded drops what he was doing and shoots at you until he dies, from one place
+// after another. Beyond REACH he comes closer first, and while you are down he goes back to the attack.
+export const REACH = 190;
+// Whoever shoots at you may reload on his feet (a share TALL of the time), and after ROAM seconds in
+// one place, or right after his next shot if you nearly hit him, he runs to another place with a
+// clear shot at you.
+export const TALL = 0.6;
+export const ROAM: [number, number] = [5, 10];
+// Your bolt striking or passing within NEAR metres scares people, every time. Those with a bow or
+// sling hide behind a ruin close by, or else drop where they are, and shoot at you for SCARE
+// seconds after the last near miss. Everyone else swerves. Engine crews flinch but keep working.
+export const NEAR = 5;
+export const SCARE = 20;
+export const SHOOTERS: RaiderType[] = ['husk', 'glint', 'sling', 'lob', 'chief'];
+
+// ---------- wagon guards ----------
+// Where the five stand, around the caravan.
+export const POSTS: XZ[] = [
+  [-7.5, -8.5],
+  [-2.5, -9.6],
+  [3, -9.6],
+  [8, -8.2],
+  [0, -7.6]
+];

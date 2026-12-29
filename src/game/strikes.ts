@@ -1,0 +1,215 @@
+// What happens when a shot lands.
+import {play} from '../audio.ts';
+import {V, clamp} from '../core.ts';
+import {award, impact, shake, slowmo} from '../feel.ts';
+import {form} from '../waves.ts';
+import {depthAt} from '../water.ts';
+import {STATION, height} from '../world.ts';
+import {sight, stick} from './bolts.ts';
+import {camReady, follow} from './cameras.ts';
+import {damageConvoy} from './caravan.ts';
+import {popShield} from './debris.ts';
+import {hurtTower} from './garrison.ts';
+import {fallGuard} from './guards.ts';
+import {feed, mark, note} from './notices.ts';
+import {husks} from './people.ts';
+import {damage} from './player.ts';
+import {killHusk, takeStandard} from './raiders.ts';
+import {BURN, CARAVAN_HIT, OWN_BOLT, TOWER_HIT} from './rules.ts';
+import {cry, protest, snd} from './sound.ts';
+import {cb, dOf2, fx} from './stage.ts';
+import {S} from './state.ts';
+import {popBal, practise} from './targets.ts';
+import type {Hit, HitPart, Husk, Shot, Side, Vec} from '../types.ts';
+
+// An oil jar goes up and takes everyone close by with it.
+export function burst(p: Vec, by: Side) {
+  const distance = dOf2(p),
+    force = 1 / (1 + distance * 0.045);
+  shake(S, 0.86 * force);
+  S.flash = Math.max(S.flash, force * 0.22);
+  const light = fx.lights[fx.li++ % 2];
+  light.position.copy(p);
+  light.userData.i = 135;
+  snd('boom', p, {g: 0.5});
+  fx.burst(p);
+  fx.fire(p.clone().setY(height(p.x, p.z)), 0.55, 7);
+  snd('fire', p, {g: 1.6});
+  snd('pop', p);
+  for (const h of husks.L) {
+    const d = h.p.distanceTo(p);
+    if (h.st === 'dead' || d >= 3.6) continue;
+    const push = V().subVectors(h.p, p).setY(1.6).normalize();
+    killHusk(h, push.multiplyScalar(7.8 - 1.48 * d), 'pot', by);
+    if (by === 'p') takeStandard(h);
+  }
+}
+// Credit your hit: streak, icon, slow motion or the bolt camera.
+function reward(a: Shot, part: HitPart, kill: boolean, power: number, h?: Husk) {
+  if (a.who != 'p' || S.over) return;
+  const distance = a.o!.distanceTo(a.p);
+  if (part != 'bal') S.best = Math.max(S.best, distance);
+  const first = !a.scored;
+  if (first && S.phase === 'war') S.form = form(S.form, true);
+  const kind = award(S, a, part, distance, kill);
+  if (kind) note(kill && h?.type === 'standard' ? 'standard' : kind);
+  if (first && S.chain > 1) play('chain', {wet: 0.12, power: Math.min(S.chain, 5) - 1});
+  impact(S, power, a.perfect || part === 'cell' || part === 'head');
+  // Moving targets defeat the prediction at release, so cut to the kill itself.
+  if (kill && h && part === 'body' && camReady(part, distance)) {
+    a.contact = a.p.clone();
+    follow(a, h);
+  }
+  if (kill && part !== 'bal' && !S.ac && !S.dead && S.view === 'archer') slowmo(S, part === 'head');
+  // The bolt camera saves the cry for its own impact. Heads, shields and oil jars leave no time for one.
+  if (h && !S.ac && !['head', 'shield', 'cell'].includes(part)) cry(h, 0.35);
+  mark(kill || part == 'bal' || part == 'cell');
+}
+// A body on the ground keeps the bolt, and jolts if it is still settling.
+function hitFallen(a: Shot, {h: q, part, seg}: Hit, force: number, n: Vec) {
+  const p = a.p;
+  if (q!.old && q!.dt < 5) {
+    q!.still = 0;
+    const k = (q!.ps || 1 / 60) * 0.5;
+    for (const i of seg || (part === 'head' ? [4] : [0, 1, 2, 3])) q!.old[i].addScaledVector(n, -k);
+  }
+  snd('stick', p, {g: 0.54 + 0.46 * force});
+  fx.debris(p, a.d, 0.6 * force, false);
+  fx.impact(p, a.d, 0.7 * force, 'cloth');
+}
+// Romans can be hit by either side. Your own bolts cost you your streak, and someone calls it out.
+function hitGuard(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
+  const p = a.p,
+    oldHP = q!.hp;
+  const damage = a.heavy ? 3 : (part === 'head' ? 2 : part === 'body' ? 1 : 0.5) * (a.who === 'p' ? 1 : 0.65);
+  q!.hp = Math.max(0, q!.hp - damage);
+  q!.stag = 0.45;
+  snd('armor', p, {g: 0.75 * force});
+  fx.debris(p, a.d, force * 0.7, false);
+  fx.impact(p, a.d, force, 'metal');
+  if (!q!.hp) fallGuard(q!, n);
+  if (a.who === 'p') {
+    sight.hit(q, oldHP);
+    S.ttl = S.chain = 0;
+    impact(S, 0.45 * force);
+    if (part !== 'head') cry(q!, 0.5);
+    protest(q!);
+  }
+}
+// A shield takes one bolt. After that one to the head or body kills, and an arm or leg takes two.
+// Tacfarinas alone takes more, see killHusk. Whoever survives your bolt turns on you.
+function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
+  const p = a.p,
+    q = h.h,
+    oldHP = q!.hp,
+    part = h.part,
+    by = a.x ? 'x' : a.who;
+  if (part === 'shield') {
+    // The shield takes the whole bolt and shatters. The bearer is unhurt but exposed.
+    snd('wood', p, {g: 1.3 * force});
+    fx.debris(p, a.d, 1.5 * force, true);
+    fx.impact(p, a.d, 1.4 * force, 'wood');
+    popShield(q!, n);
+    q!.stag = 0.6;
+  } else {
+    fx.debris(p, a.d, force, false);
+    fx.impact(p, a.d, force, 'cloth');
+    snd('stick', p, {g: 0.54 + 0.46 * force});
+    if (part === 'cell') {
+      q!.cell = false;
+      burst(p.clone(), a.who);
+      killHusk(q!, n, 'pot', a.who);
+    } else if (part === 'head') {
+      if (a.who === 'p') S.heads++;
+      fx.helmet(p, a.d, clamp(force, 0.6, 1.3));
+      snd('metal', p, {g: 1.2 * force});
+      killHusk(q!, n, 'head', by, a.who === 'p');
+    } else {
+      const dm = (part === 'body' ? 1 : 0.5) * (a.who === 'g' ? 0.45 : a.pow + 0.12);
+      if (q!.type !== 'chief') q!.hp -= dm;
+      if (q!.type === 'chief' || q!.hp <= 0) killHusk(q!, n, 'body', by, a.who === 'p');
+      else {
+        q!.stag = 0.9;
+        q!.sp *= 0.75;
+      }
+    }
+  }
+  if (a.who === 'p') {
+    sight.hit(q, oldHP);
+    takeStandard(q!);
+    if (q!.st !== 'dead' && q!.type !== 'standard') {
+      if (!q!.grudge) q!.hide = 0;
+      q!.grudge = true;
+    }
+  }
+  // An oil jar or a shield is gone after the hit; anything else keeps the bolt.
+  if (part !== 'cell' && part !== 'shield') a.pin = stick(a, h);
+  reward(a, part, q!.st === 'dead', force * (q!.st === 'dead' ? 1 : 0.65), q);
+}
+function hitPerson(a: Shot, h: Hit, force: number, n: Vec) {
+  const q = h.h;
+  if (q!.st !== 'dead') {
+    q!.flinch = force;
+    q!.sideHit = clamp(n.x * Math.cos(q!.yaw) - n.z * Math.sin(q!.yaw), -1, 1);
+    if (!q!.guard) return hitRaider(a, h, force, n);
+    hitGuard(a, h, force, n);
+  } else hitFallen(a, h, force, n);
+  stick(a, h);
+}
+// Wagons, towers, engines, stone and sand.
+function hitThing(a: Shot, h: Hit, force: number) {
+  const p = a.p;
+  if (h.convoy && a.who === 'e' && !a.fire) damageConvoy(a.heavy ? CARAVAN_HIT.heavy : CARAVAN_HIT.arrow);
+  // The player's own bolts hurt the wagons.
+  if (h.convoy && a.who === 'p' && !S.over) {
+    damageConvoy(OWN_BOLT, true);
+    S.ttl = S.chain = 0;
+    impact(S, 0.45 * force);
+    feed('Your bolt hit the caravan');
+  }
+  if (h.tw && a.who === 'e') {
+    if (a.fire && !h.tw.burn) {
+      h.tw.burn = BURN.time;
+      fx.fire(h.tw.m.position.clone().add(V(0, 3, 0)), 1, BURN.time);
+      feed('Tower ablaze');
+    }
+    hurtTower(h.tw, TOWER_HIT[a.fire ? 'fire' : a.heavy ? 'heavy' : a.stone ? 'stone' : 'bolt']);
+  }
+  // Bolts stay in the timber, and go when the tower does.
+  if (!h.engine) {
+    const s = stick(a);
+    if (s && h.tw) s.tw = h.tw;
+  }
+  const ground = h.part === 'ground';
+  snd(ground ? 'dirt' : h.part === 'wall' || h.stone ? 'stone' : 'wood', p, {g: 0.35 + 0.4 * force});
+  const before = fx.l.length;
+  if (ground) fx.dust(p, 3, 0.27 + 0.18 * force, 1.4);
+  fx.debris(p, a.d, force, !ground);
+  fx.impact(p, a.d, force, ground ? 'sand' : h.part === 'wall' || h.stone ? 'stone' : 'wood');
+  if (ground && depthAt(p.x, p.z)) fx.splash(p, before, 0.6 + 0.4 * force);
+  if (a.fire) {
+    fx.fire(p.clone(), 0.32, 5);
+    if (a.at === 'c' && p.distanceTo(cb.copy(STATION).setY(p.y)) < 11) {
+      damageConvoy(CARAVAN_HIT.fire);
+      S.heat = clamp(S.heat + 0.26);
+    }
+  }
+}
+// A shot meets whatever trace() found. Returns 1 when it stops there and 0 when it flies on.
+export function strike(a: Shot, h: Hit) {
+  const force = clamp(a.v.length() / 82, 0.18, 1.45),
+    n = a.d.clone().multiplyScalar(2.65 * force);
+  if (h.board) return practise(a, h, force);
+  if (h.bal) {
+    popBal(h.bal, a.who, n);
+    reward(a, 'bal', true, 0.7 * force);
+    return a.x || a.pow > 0.6 ? 0 : 1;
+  }
+  if (h.part === 'player') {
+    a.hurt = true;
+    damage(a.dmg || 14, a.d);
+  } else if (h.h) hitPerson(a, h, force, n);
+  else if (h.part !== 'cover') hitThing(a, h, force);
+  // Cover stands for the rail of a deck. A bolt that meets it is simply gone, so none hangs in the air.
+  return 1;
+}
