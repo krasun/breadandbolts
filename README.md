@@ -204,6 +204,8 @@ Browsers hold sound back until your first input, so the speaker on the game scre
 
 Music leads the mix, over a faint wind. The track is *Epic Middle Eastern Percussion* by Sonican, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). It lasts 75 seconds and plays four times per round, fading in and out each time, so its last ending falls at dawn.
 
+The license does not allow sharing the track on its own, so the music files are not in this repository. Without them the game builds and plays the same, only without music. The deploy takes them from a private Cloudflare R2 bucket, `breadandbolts`, under `assets/music/`, and `npm run music` does the same for anyone with access to it. To add the music to your own build, download the track from [Pixabay](https://pixabay.com/music/build-up-scenes-epic-middle-eastern-percussion-375165/) and save a 75-second AAC copy as `src/epic-middle-eastern-percussion.m4a` and `src/percussion-phone.m4a`.
+
 The effects are ranked, so a crowded fight stays readable. Your own hits, wounds and incoming shots, siege engines and heavy hits on the caravan come first and are never left out. For a quarter of a second each of them, except the whistle of a passing shot, turns down the battle around you: shots by tower crews and raiders, sword fights, sappers at work and bodies you did not bring down. Those play more quietly, at most nine at once, and the same one never repeats within a tenth of a second.
 
 Guards call out "Raiders on the road!" at the first wave and "Hold the line!" at later ones. Tower crews sometimes shout "Loose!", and cries of pain follow only hits you can see: always when the bolt lands in the bolt camera, about a third of the time for your other hits on a raider's body or limbs, and when you are hit yourself. Headshots are silent, and so are men brought down by anyone else. Every time your bolt hits a Roman soldier, a comrade nearby shouts "Friendly fire!" in the same voice as the orders. The other shouts are spaced out. All of them vary in pitch and follow the volume slider.
@@ -218,6 +220,7 @@ You need Node.js 24 or later. The game, the checks, the build and the Worker are
 
 ```sh
 npm ci
+npm run music      # optional, needs access to the private bucket
 npm run build      # the game, as one file and as a site
 npm run check      # types, then the unit tests
 ```
@@ -226,7 +229,7 @@ The build writes the self-contained `bread-and-bolts.html` and a separate static
 
 ### Deploy
 
-The public game runs on Cloudflare at breadandbolts.dmytrokrasun.com. [GitHub Actions](.github/workflows/deploy.yml) checks every push and pull request, and publishes the game when a push to `main` passes. That needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. `npm run deploy` does the same from your own machine.
+The public game runs on Cloudflare at breadandbolts.dmytrokrasun.com. [GitHub Actions](.github/workflows/deploy.yml) checks every push and pull request, and publishes the game when a push to `main` passes. That needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token must also be able to read R2, for the [music](#sound). `npm run deploy` does the same from your own machine.
 
 ### Analytics
 
@@ -246,7 +249,7 @@ For web play, serve the whole `dist/` directory over HTTP with gzip or Brotli fo
 
 The shouts download with your first input. Content hashes let returning players reuse cached files. The web soundtrack starts downloading on input, plays once the whole file has arrived, and follows the round clock, including its loops. It does not need the host to support range requests, which Cloudflare's static assets ignore. If the download fails, the next input tries again. Slow or unavailable audio never holds up the battle.
 
-The scripts are packed with Brotli at its highest setting, and the Worker hands them out under `/br/`. On a host without that Worker the page falls back to the plain files. Phones also get a [smaller copy of the music](src/percussion-phone.m4a). About ten seconds into the first visit a phone also installs a [service worker](src/offline.js), which keeps the game for later visits, also without a connection. The page itself still comes from the network first, so a deploy shows up at once. From the browser's menu the game can be added to the home screen, where it opens without the browser's bars. Computers get neither the service worker nor the smaller music.
+The scripts are packed with Brotli at its highest setting, and the Worker hands them out under `/br/`. On a host without that Worker the page falls back to the plain files. Phones also get a smaller copy of the music. About ten seconds into the first visit a phone also installs a [service worker](src/offline.js), which keeps the game for later visits, also without a connection. The page itself still comes from the network first, so a deploy shows up at once. From the browser's menu the game can be added to the home screen, where it opens without the browser's bars. Computers get neither the service worker nor the smaller music.
 
 Browsers keep hashed assets for a year, check the page itself on every visit, and keep the [trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) for a day. A small [Worker](src/worker/index.ts) answers partial requests for the trailer, the preview clip and the music, which Safari needs to play them. The [icon](src/share/icon.svg) is a scored Roman loaf with a bolt through it. The standalone file includes the music for offline play.
 

@@ -38,7 +38,7 @@ try{
     await node('title.ts',tmp+'title.png');
     await node('effects.ts',frames,tmp+'fx44.f32');
     const raw=['-f','f32le','-ar','48000','-ac','2'];
-    ff('-f','f32le','-ar','44100','-ac','2','-i',tmp+'fx44.f32',...raw,tmp+'fx.f32');ff('-i',here+'sound/music.m4a',...raw,tmp+'music.f32');
+    ff('-f','f32le','-ar','44100','-ac','2','-i',tmp+'fx44.f32',...raw,tmp+'fx.f32');ff('-i',here+'../src/epic-middle-eastern-percussion.m4a',...raw,tmp+'music.f32');
     run('python3',here+'mix.py',here+'sound',tmp+'music.f32',tmp+'fx.f32',tmp+'mix.f32',String(LEAD),String(MORE));
     const sound=['-af','volume=-3.2dB,alimiter=limit=0.86:attack=4:release=65:level=0:latency=1','-c:a','aac','-movflags','+faststart','-t',String(FILM/60+LEAD)],at=(s: number)=>(s+LAST+LEAD).toFixed(4);
     ff('-framerate','60','-i',seq+'%04d.jpg','-loop','1','-framerate','60','-i',tmp+'title.png',...raw,'-i',tmp+'mix.f32','-filter_complex',

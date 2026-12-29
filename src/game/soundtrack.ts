@@ -74,13 +74,13 @@ let fetching = false;
 export function playTrack(event?: Event) {
   if (S.mode !== 'play' || S.over || !track.paused || track.error || S.clock >= ROUND) return;
   if (!track.hasAttribute('src')) {
-    if (!event) return;
+    if (!event || !track.dataset.src) return; // A build without the music has no address for it.
     track.load(); // Safari then lets the track start outside this gesture.
     if (fetching) return;
     fetching = true;
     // Hosts without range requests make a streamed file unseekable, which breaks
     // following the clock. A complete download can always seek.
-    fetch((mobile && track.dataset.phone) || track.dataset.src!)
+    fetch((mobile && track.dataset.phone) || track.dataset.src)
       .then(r => {
         if (!r.ok) throw new Error(String(r.status));
         return r.blob();

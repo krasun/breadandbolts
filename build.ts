@@ -15,7 +15,10 @@ const read=(name: string)=>fs.readFileSync('src/'+name);
 const inline=(name: string,type: string)=>'data:'+type+';base64,'+read(name).toString('base64');
 // The eagle's feathers need a transparent ground, and the two largest pictures shrink by a third. The rest are smaller as JPEG.
 const photo=(k: string)=>'tex/'+k+(['QUILL','SKY','FACES'].includes(k)?'.webp':'.jpg');
-const music='epic-middle-eastern-percussion.m4a';
+// The music is not in git, see music.ts. Without it the game builds and plays silently.
+const music='epic-middle-eastern-percussion.m4a',phoneMusic='percussion-phone.m4a';
+const scored=[music,phoneMusic].every(n=>fs.existsSync('src/'+n));
+if(!scored)console.warn('No music in src/, so this build has none. See Sound in README.md.');
 const opening='shots/opening.webp';
 const wagon='tex/caravan.webp';
 const shaper=world.outputFiles[0].text.replaceAll('</script','<\\/script');
@@ -31,7 +34,7 @@ function write(path: string,data: Data){
 }
 write('bread-and-bolts.html',fonts(n=>inline(n,'font/woff2')).replace('{{SHARE}}','').replace('{{CREW}}',()=>'<script type="text/plain" id="shaper">'+shaper+'</script><script>hireCrew(Promise.resolve(document.getElementById("shaper").textContent))</script>').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',inline(opening,'image/webp')).replace('{{WAGON}}',inline(wagon,'image/webp'))
   .replace('{{GAME}}',()=>'<script>'+bundle.replace(/\{\{T:(\w+)\}\}/g,(_,k)=>inline(photo(k),'image/'+(photo(k).endsWith('webp')?'webp':'jpeg')))+'</script>'
-    +'<script>document.getElementById("soundtrack").src="'+inline(music,'audio/mp4')+'"</script>')
+    +(scored?'<script>document.getElementById("soundtrack").src="'+inline(music,'audio/mp4')+'"</script>':''))
   .replace('{{AUDIO}}','preload="metadata"'));
 
 // Only the network build needs separate, cacheable assets.
@@ -65,7 +68,7 @@ const hints=images.map(url=>'<link rel="preload" as="fetch" crossorigin="anonymo
 // Link previews need absolute addresses. The hashed image name makes sites fetch a new picture.
 const SITE='https://breadandbolts.dmytrokrasun.com/',ABOUT='Defend a stranded Roman salt caravan with your arbalest until dawn. Play free in your browser.';
 // Half the size, for phones. The ear cannot tell on a phone's speaker.
-const quiet=asset('percussion-phone.m4a',read('percussion-phone.m4a'));
+const quiet=scored?asset(phoneMusic,read(phoneMusic)):'';
 const picture=SITE+asset('share/og.jpg',read('share/og.jpg'));
 // The clip starts on the exact picture above. Its plain address also serves other sites, and the tag in the query makes them fetch a new one.
 const clip=SITE+'og.mp4?v='+createHash('sha256').update(read('share/og.mp4')).digest('hex').slice(0,8);
@@ -93,7 +96,7 @@ document.head.append(Object.assign(document.createElement('link'),{rel:'manifest
 if(navigator.serviceWorker&&!location.hash.includes('test'))setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),12000)})()</script>`;
 write('dist/index.html',fonts(n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{CREW}}','<script>hireCrew((async()=>{const plain="'+script('shaper.js',shaper)+'";for(const url of[plain.replace("assets/","br/"),plain]){const r=await fetch(url,{priority:"high"});if(r.ok)return r.text()}throw 0})())</script>').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon)))
   .replace('{{GAME}}',()=>start+hints+analytics)
-  .replace('{{AUDIO}}','preload="none" data-src="'+asset(music,read(music))+'" data-phone="'+quiet+'"'));
+  .replace('{{AUDIO}}','preload="none"'+(scored?' data-src="'+asset(music,read(music))+'" data-phone="'+quiet+'"':'')));
 const html=fs.readFileSync('dist/index.html','utf8');
 // Everything a round needs. The music and the shouts join once they have been played.
 const own=[...used].filter(f=>!/\.br$|og\.jpg$|icon.*\.png$|webmanifest$/.test(f)&&!f.endsWith(music)).map(f=>'/assets/'+f);
