@@ -48,17 +48,29 @@ try {
   await page.mouse.click(640,300,{button:'right'});await step(1);
   assert.deepEqual(await used(),[true,false,false]);
   assert.ok(await shown());
+  // The prompt to build comes after a while, follows you into the tower view and leaves for good with the first tower.
+  const prompt=()=>page.evaluate(()=>{const e=document.getElementById('raise')!;return e.classList.contains('on')?e.textContent:''});
+  assert.equal(await page.evaluate(()=>G.S.raise),true);
+  await page.evaluate(()=>{G.god(true);G.S.clock=11});await step(1);assert.equal(await prompt(),'');
+  await page.evaluate(()=>{G.S.clock=12.5});await step(1);assert.equal(await prompt(),'TabBuild a tower');
+  if(process.env.SHOT){await page.waitForTimeout(400);await page.screenshot({path:process.env.SHOT+'-raise.png'})}
+  await page.keyboard.press('Tab');await step(1);assert.equal(await prompt(),'Click a free foundation');
+  await page.evaluate(()=>G.select(G.pads.find(p=>!p.tw)!));await step(1);assert.equal(await prompt(),'');
+  if(process.env.SHOT){await page.waitForTimeout(400);await page.screenshot({path:process.env.SHOT+'-pick.png'})}
+  await page.locator('#pn button').click();await step(1);
+  assert.deepEqual(await page.evaluate(()=>[G.S.built,G.S.raise,G.S.phase]),[1,false,'bal']);assert.equal(await prompt(),'');
+  await page.evaluate(()=>{G.S.mode='end';G.begin()});assert.equal(await page.evaluate(()=>G.S.raise),false);
   // Once the first wave has come, later rounds and visits open without the labels and keycaps.
   const hints=()=>page.evaluate(()=>{G.begin();G.S.manual=1;G.step(1/60);G.draw();return [G.S.phase,G.S.tut,G.S.walk]});
   await page.reload();await page.waitForFunction(()=>window.G);
   assert.deepEqual(await hints(),['bal',7,1]);
-  await page.evaluate(()=>{G.god(true);for(let i=0;i<60*40&&G.S.phase==='bal';i++)G.step(1/60)});
+  await page.evaluate(()=>{G.god(true);for(let i=0;i<60*50&&G.S.phase==='bal';i++)G.step(1/60)});
   assert.equal(await page.evaluate(()=>G.S.phase),'war');
   await page.reload();await page.waitForFunction(()=>window.G);
   assert.deepEqual(await hints(),['bal',0,0]);
   await page.waitForSelector('#tut',{state:'hidden'});await page.waitForSelector('#walk',{state:'hidden'});
   assert.deepEqual(errors,[]);
-  console.log('Passed opening labels: place, keys, clicks, dimming, hiding together and staying away for returning players.');
+  console.log('Passed opening labels: place, keys, clicks, dimming, hiding together and staying away for returning players, and the prompt to build.');
 } finally {
   await browser.close();
 }

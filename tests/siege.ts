@@ -12,9 +12,9 @@ try{
     const {S,assault,step,draw,begin,spawn,build,pads,V}=G;
     begin();S.manual=1;G.god(true);
     // Clear both old watchtowers and build one full-strength tower.
-    // Practice blocks building; after it, new towers need seven seconds between them.
+    // Practice allows a single tower; after it, new towers need seven seconds between them.
     G.hurtTower(pads[0].tw!,100);G.hurtTower(pads[1].tw!,100);S.t+=33;
-    G.tryBuild(pads[0]);const practiceBlocked=!pads[0].tw;
+    G.tryBuild(pads[0]);G.tryBuild(pads[1]);const practiceBlocked=!!pads[0].tw&&!pads[1].tw;G.hurtTower(pads[0].tw!,100);S.t+=33;
     S.phase='war';G.tryBuild(pads[2]);G.tryBuild(pads[3]);const gapBlocked=!!pads[2].tw&&!pads[3].tw;
     S.t+=7;G.tryBuild(pads[3]);const gapOver=!!pads[3].tw;
     G.hurtTower(pads[2].tw!,100);G.hurtTower(pads[3].tw!,100);S.phase='bal';S.t+=33;

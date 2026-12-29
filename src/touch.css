@@ -15,7 +15,10 @@
 #actions button{position:absolute;pointer-events:auto;width:60px;height:60px;padding:0;background:#18212ea6;color:var(--ink);font-size:15px;border-radius:50%;border:1px solid #fffaf059}
 /* Towers is part of the fight, so it waits halfway down the left edge, clear of the map. Menu and sound stay at the top. */
 .touch #modes{position:fixed;left:calc(12px + var(--sl));top:50%;translate:0 -50%;height:48px;font-size:15px;background-color:#18212e80;opacity:.85}
-@media(min-height:501px){.touch #modes{top:min(50%,calc(100% - var(--fy) - 214px))}}
+/* The prompt to build hangs from the Towers button it talks about. */
+.touch #raise{left:calc(12px + var(--sl));bottom:auto;top:calc(50% + 32px);transform:none;padding:7px 10px;font-size:15px}
+@media(max-height:500px){.touch #raise{left:calc(84px + var(--sl));top:50%;transform:translateY(-50%)}}
+@media(min-height:501px){.touch #modes{top:min(50%,calc(100% - var(--fy) - 214px))}.touch #raise{top:calc(min(50%,100% - var(--fy) - 214px) + 32px)}}
 .touch #controls button:active,#actions button:active{background-color:#2c3b50}
 .touch #msg{top:19%;margin:auto;width:52vw}
 /* One notice at a time, between the banner and the aim. */

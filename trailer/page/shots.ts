@@ -12,7 +12,7 @@ const {S,cam,V,T,height,husks,gun,STATION,assault,fx}=G,F=(G as Film).F??G.post.
 const at=(x: number,y: number,z: number)=>V(x,height(x,z)+y,z),lerp=(a: number,b: number,k: number)=>a+(b-a)*k,cl=(x: number)=>Math.min(1,Math.max(x,0)),ease=(t: number)=>cl(t)**2*(3-2*cl(t));
 const mid=(a: Vec3,b: Vec3,u: number)=>a.clone().lerp(b,u);
 G.begin();S.manual=1;G.god(true);(document.querySelector('#soundtrack') as HTMLAudioElement).pause();
-document.head.append(Object.assign(document.createElement('style'),{textContent:'#menu,#mobile,#walk,#tut{display:none!important}body:not(.film-hud) #hud{display:none!important}#cur{position:fixed;left:0;top:0;width:26px;z-index:20;filter:drop-shadow(0 2px 3px #0009)}body::before,body::after{display:none!important}#reward svg{width:44px!important;height:44px!important}#hit{scale:1.35}#chain{font-size:22px!important}.filmbar{position:fixed;left:0;right:0;height:0;background:#000;z-index:9}'}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:'#menu,#mobile,#walk,#tut,#raise{display:none!important}body:not(.film-hud) #hud{display:none!important}#cur{position:fixed;left:0;top:0;width:26px;z-index:20;filter:drop-shadow(0 2px 3px #0009)}body::before,body::after{display:none!important}#reward svg{width:44px!important;height:44px!important}#hit{scale:1.35}#chain{font-size:22px!important}.filmbar{position:fixed;left:0;right:0;height:0;background:#000;z-index:9}'}));
 const bars=['top','bottom'].map(k=>{const d=document.createElement('div');d.className='filmbar';d.style[k as 'top']=String(0);document.body.append(d);return d});
 const bar=(v: number)=>bars.forEach(b=>b.style.height=(v*10.5)+'vh');
 husks.L=[];S.sent=9;S.q=[];window.EV=[];window.VT=-1;

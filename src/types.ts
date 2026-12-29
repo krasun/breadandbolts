@@ -210,6 +210,7 @@ export interface Husk {
   haul?: Engine | null;
   place: number;
   // Romans
+  yours?: boolean; // You killed him.
   guard?: Flag;
   ally?: Flag;
   post: number;
@@ -516,6 +517,7 @@ export interface GameState extends Feel {
   czs: number;
   // Hints
   tut: number;
+  raise: boolean;
   walk: number;
   winT: number;
   dirty?: Flag;
@@ -553,5 +555,6 @@ export interface SoundOptions {
   wet?: number;
   power?: number;
   pitch?: number;
+  rank?: 'far' | 'near' | 'key';
 }
 export type Snd = (name: string, p: Vec, o?: SoundOptions) => void;

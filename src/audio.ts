@@ -1,6 +1,7 @@
 import {clamp} from './core.ts';
 import voices from './voices.m4a';
-let A: AudioContext,out: GainNode,rev: ConvolverNode,nb: AudioBuffer,wind: { b: BiquadFilterNode; v: GainNode; }[],rum: { b: BiquadFilterNode; v: GainNode; },volume=.8,rest: ReturnType<typeof setTimeout> | 0=0;
+import type {SoundOptions} from './types.ts';
+let A: AudioContext,out: GainNode,bed: GainNode,bedWet: GainNode,rev: ConvolverNode,nb: AudioBuffer,wind: { b: BiquadFilterNode; v: GainNode; }[],rum: { b: BiquadFilterNode; v: GainNode; },volume=.8,rest: ReturnType<typeof setTimeout> | 0=0;
 // Browsers hold sound back until the first input. This runs whenever it is really playing.
 let live: () => void;
 export const onLive=(f: () => void)=>{live=f};
@@ -22,13 +23,14 @@ export function initAudio(){
   // canyon impulse: sparse slap-back echoes into a dark tail
   const L=A.sampleRate*3.2|0,ir=A.createBuffer(2,L,A.sampleRate);for(let ch=0;ch<2;ch++){const q=ir.getChannelData(ch);let lp=0;for(let i=0;i<L;i++){const t=i/A.sampleRate;lp+=(Math.random()*2-1-lp)*(.5*Math.exp(-t*1.5)+.03);q[i]=lp*Math.exp(-t*2.1)*.55}for(const[t,g]of[[.19,.9],[.43,.7],[.78,.5],[1.24,.3]]){const o=(t+ch*.023)*A.sampleRate|0;for(let i=0;i<2400;i++)q[o+i]+=(Math.random()*2-1)*g*Math.exp(-i/500)*.5}}
   rev=A.createConvolver();rev.buffer=ir;const rg=A.createGain();rg.gain.value=.55;rev.connect(rg).connect(out);
+  bed=A.createGain();bed.connect(out);bedWet=A.createGain();bedWet.connect(rev);
   const loop=(f: number,q: number,g: number,type: BiquadFilterType='bandpass')=>{const s=A.createBufferSource();s.buffer=nb;s.loop=true;const b=A.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const v=A.createGain();v.gain.value=g;s.connect(b).connect(v).connect(out);s.start();return{b,v}};
   wind=[loop(320,.8,.014),loop(900,3,.0035)];rum=loop(95,1,0,'lowpass');const l=A.createOscillator(),lg=A.createGain();l.frequency.value=.09;lg.gain.value=140;wind[0].b.frequency.automationRate='k-rate';l.connect(lg).connect(wind[0].b.frequency);l.start();loadVoices(A)}
 // A voice unplugs itself once its last source ends. Connected nodes keep costing
 // audio-thread time even when silent.
-let voice: { left: number; nodes: (GainNode | StereoPannerNode)[]; },playing=0;
+let voice: { left: number; far: boolean; nodes: (GainNode | StereoPannerNode)[]; },playing=0;
 function sound(s: AudioBufferSourceNode | OscillatorNode,t: number,end: number){const v=voice;v.left++;s.onended=()=>{if(!--v.left)unplug(v)};s.start(t,(s as AudioBufferSourceNode).buffer?Math.random()*2:0);s.stop(end)}
-const unplug=(v: { left: number; nodes: (GainNode | StereoPannerNode)[]; })=>{playing--;for(const n of v.nodes)n.disconnect()};
+const unplug=(v: typeof voice)=>{playing--;if(v.far)busy--;for(const n of v.nodes)n.disconnect()};
 function nz(t: number,o: AudioNode,dur: number,g: number,f0: number,f1: number,type='lowpass',q=.7,at=.001){const s=A.createBufferSource();s.buffer=nb;const b=A.createBiquadFilter();b.type=type as BiquadFilterType;b.Q.value=q;if(dur>.12)b.frequency.automationRate='k-rate';b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+dur);const v=A.createGain();v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+at);v.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(b).connect(v).connect(o);sound(s,t,t+dur+.02)}
 function tn(t: number,o: AudioNode,dur: number,g: number,f0: number,f1: number,type: OscillatorType='sine',at=.002){const s=A.createOscillator();s.type=type;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(f1,t+dur);const v=A.createGain();v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+at);v.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(v).connect(o);sound(s,t,t+dur+.02)}
 // One falling eagle scream: a quick rise, then a long slide down with a rasp in the throat.
@@ -169,17 +171,30 @@ const S: Record<string,(t: number,o: AudioNode,k: number)=>void>={
 };
 for(const name in SHOUTS)S[name]=(t,o)=>shout(name as Shout,t,o);
 const last: Record<string,number>={};
+// How much a sound matters. 'far' is the battle going on around you: crews, raiders and guards at
+// work. It is capped, and dips for a moment under every 'key' sound: your own hits and what is
+// about to hurt you or the caravan. Key sounds are never left out. The rest is neither.
+const CROWD=9,GAP={far:.11,key:.025,near:.025},DIP=.4;
+let busy=0;
+function dip(t: number){
+  for(const b of [bed,bedWet]){b.gain.cancelScheduledValues(t);b.gain.setTargetAtTime(DIP,t,.012);b.gain.setTargetAtTime(1,t+.22,.14)}
+}
 // distance: quieter, duller, and arrives late like the real thing
-export function play(n: string,{d=0,pan=0,g=1,wet=.25,power=1,pitch=1}={}){
+export function play(n: string,{d=0,pan=0,g=1,wet=.25,power=1,pitch=1,rank='near'}: SoundOptions={}){
   if(!A||rest||A.state!=='running')return;
   // In a crowded fight, far-off sounds give way, but never the warning about your own bolt.
-  if(playing>23&&d>30&&n!=='friendly')return;
-  const t=A.currentTime;if(t-last[n]<.025)return;last[n]=t;high=pitch;
+  const far=rank==='far',key=rank==='key';
+  if(playing>23&&(far||d>30)&&!key&&n!=='friendly')return;
+  if(far&&busy>=CROWD)return;
+  // Each rank keeps its own time, so somebody else's hit never swallows yours.
+  const t=A.currentTime,id=rank+n;if(t-last[id]<GAP[rank])return;last[id]=t;high=pitch;
   const gain=A.createGain(),air=A.createBiquadFilter(),p=A.createStereoPanner(),w=A.createGain();
   gain.gain.value=g/(1+d*.011);air.type='lowpass';air.frequency.value=clamp(19000/(1+d*.018),700,19000);
   p.pan.value=clamp(pan||0,-1,1);w.gain.value=wet+(d>40?.16:0);
-  gain.connect(air).connect(p).connect(out);p.connect(w).connect(rev);
-  playing++;voice={left:0,nodes:[gain,air,p,w]};
+  gain.connect(air).connect(p).connect(far?bed:out);p.connect(w).connect(far?bedWet:rev);
+  playing++;if(far)busy++;voice={left:0,far,nodes:[gain,air,p,w]};
+  // Shots whistle past too often to dip for each.
+  if(key&&n!=='whiz')dip(t+Math.min(1.2,d/343));
   S[n]?.(t+Math.min(1.2,d/343),gain,power);
   if(!voice.left)unplug(voice)
 }

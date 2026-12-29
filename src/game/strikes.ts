@@ -23,6 +23,9 @@ import {S} from './state.ts';
 import {popBal, practise} from './targets.ts';
 import type {Hit, HitPart, Husk, Shot, Side, Vec} from '../types.ts';
 
+// Your own hits stand out. Everyone else's are part of the battle around you.
+const rank = (who: Side | undefined) => (who === 'p' ? 'key' : 'far');
+
 // An oil jar goes up and takes everyone close by with it.
 export function burst(p: Vec, by: Side) {
   const distance = dOf2(p),
@@ -32,7 +35,7 @@ export function burst(p: Vec, by: Side) {
   const light = fx.lights[fx.li++ % 2];
   light.position.copy(p);
   light.userData.i = 135;
-  snd('boom', p, {g: 0.5});
+  snd('boom', p, {g: 0.5, rank: by === 'p' ? 'key' : 'near'});
   fx.burst(p);
   fx.fire(p.clone().setY(height(p.x, p.z)), 0.55, 7);
   snd('fire', p, {g: 1.6});
@@ -54,7 +57,7 @@ function reward(a: Shot, part: HitPart, kill: boolean, power: number, h?: Husk) 
   if (first && S.phase === 'war') S.form = form(S.form, true);
   const kind = award(S, a, part, distance, kill);
   if (kind) note(kill && h?.type === 'standard' ? 'standard' : kind);
-  if (first && S.chain > 1) play('chain', {wet: 0.12, power: Math.min(S.chain, 5) - 1});
+  if (first && S.chain > 1) play('chain', {rank: 'key', wet: 0.12, power: Math.min(S.chain, 5) - 1});
   impact(S, power, a.perfect || part === 'cell' || part === 'head');
   // Moving targets defeat the prediction at release, so cut to the kill itself.
   if (kill && h && part === 'body' && camReady(part, distance)) {
@@ -74,7 +77,7 @@ function hitFallen(a: Shot, {h: q, part, seg}: Hit, force: number, n: Vec) {
     const k = (q!.ps || 1 / 60) * 0.5;
     for (const i of seg || (part === 'head' ? [4] : [0, 1, 2, 3])) q!.old[i].addScaledVector(n, -k);
   }
-  snd('stick', p, {g: 0.54 + 0.46 * force});
+  snd('stick', p, {g: 0.54 + 0.46 * force, rank: rank(a.who)});
   fx.debris(p, a.d, 0.6 * force, false);
   fx.impact(p, a.d, 0.7 * force, 'cloth');
 }
@@ -85,7 +88,7 @@ function hitGuard(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
   const damage = a.heavy ? 3 : (part === 'head' ? 2 : part === 'body' ? 1 : 0.5) * (a.who === 'p' ? 1 : 0.65);
   q!.hp = Math.max(0, q!.hp - damage);
   q!.stag = 0.45;
-  snd('armor', p, {g: 0.75 * force});
+  snd('armor', p, {g: 0.75 * force, rank: rank(a.who)});
   fx.debris(p, a.d, force * 0.7, false);
   fx.impact(p, a.d, force, 'metal');
   if (!q!.hp) fallGuard(q!, n);
@@ -108,7 +111,7 @@ function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
     by = a.x ? 'x' : a.who;
   if (part === 'shield') {
     // The shield takes the whole bolt and shatters. The bearer is unhurt but exposed.
-    snd('wood', p, {g: 1.3 * force});
+    snd('wood', p, {g: 1.3 * force, rank: rank(a.who)});
     fx.debris(p, a.d, 1.5 * force, true);
     fx.impact(p, a.d, 1.4 * force, 'wood');
     popShield(q!, n);
@@ -116,7 +119,7 @@ function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
   } else {
     fx.debris(p, a.d, force, false);
     fx.impact(p, a.d, force, 'cloth');
-    snd('stick', p, {g: 0.54 + 0.46 * force});
+    snd('stick', p, {g: 0.54 + 0.46 * force, rank: rank(a.who)});
     if (part === 'cell') {
       q!.cell = false;
       burst(p.clone(), a.who);
@@ -124,7 +127,7 @@ function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
     } else if (part === 'head') {
       if (a.who === 'p') S.heads++;
       fx.helmet(p, a.d, clamp(force, 0.6, 1.3));
-      snd('metal', p, {g: 1.2 * force});
+      snd('metal', p, {g: 1.2 * force, rank: rank(a.who)});
       killHusk(q!, n, 'head', by, a.who === 'p');
     } else {
       const dm = (part === 'body' ? 1 : 0.5) * (a.who === 'g' ? 0.45 : a.pow + 0.12);
@@ -184,7 +187,11 @@ function hitThing(a: Shot, h: Hit, force: number) {
     if (s && h.tw) s.tw = h.tw;
   }
   const ground = h.part === 'ground';
-  snd(ground ? 'dirt' : h.part === 'wall' || h.stone ? 'stone' : 'wood', p, {g: 0.35 + 0.4 * force});
+  snd(ground ? 'dirt' : h.part === 'wall' || h.stone ? 'stone' : 'wood', p, {
+    g: 0.35 + 0.4 * force,
+    // The caravan's own damage counts as much as yours. A miss of yours is worth hearing, but dips nothing.
+    rank: h.convoy && (a.who === 'p' || a.heavy || a.fire) ? 'key' : a.who === 'p' || h.convoy ? 'near' : 'far'
+  });
   const before = fx.l.length;
   if (ground) fx.dust(p, 3, 0.27 + 0.18 * force, 1.4);
   fx.debris(p, a.d, force, !ground);

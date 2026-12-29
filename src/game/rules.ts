@@ -12,6 +12,8 @@ export const ROUND = 300;
 export const TRAINING = WAVES[0][0];
 // A wave sets out this long before its start, so that everyone reaches the aqueduct on time.
 export const NOTICE = 55;
+// The prompt to build a tower comes this long into practice, and leaves with the second wave.
+export const PROMPT = 12;
 // Between waves the caravan and the towers left standing recover a little.
 export const RELIEF = {caravan: 28, tower: 15};
 
@@ -34,7 +36,8 @@ export const PADS: XZ[] = [
   [-13, -98],
   [18, -101]
 ];
-// No building during practice, and this long between new towers.
+// Towers you may build during practice, and the wait between new ones after it.
+export const EARLY = 1;
 export const BUILD_GAP = 7;
 // A foundation is free again this long after its tower fell.
 export const REBUILD = 32;

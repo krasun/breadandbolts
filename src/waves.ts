@@ -4,7 +4,7 @@
 import type {Group, WaveType} from './types.ts';
 export type Wave=[start: number,title: string,groups: Group[],note?: string];
 export const WAVES: Wave[]=[
-  [32,'Dust on the road',[[2,'husk',0,-1],[3,'husk',7,1],[2,'husk',18,-1],[2,'husk',23,1],[3,'husk',28,1]]],
+  [45,'Dust on the road',[[2,'husk',0,-1],[3,'husk',7,1],[2,'husk',18,-1],[2,'husk',23,1],[3,'husk',26,1]]],
   [75,'Both sides',[[2,'husk',0,-1],[1,'wall',3],[2,'husk',8,1],[2,'shield',12,-1],[2,'sling',15,1],[2,'husk',20,1],[3,'husk',24,-1],[2,'shield',34,1],[2,'husk',36,1],[2,'husk',40,-1]]],
   [125,'Oil and flame',[[2,'lob',0],[2,'husk',5],[2,'sapper',1,1],[1,'smoke',2,-1],[1,'ram',10],[2,'sling',8,-1],[2,'lob',14,-1],[2,'husk',19,-1],[1,'glint',22,1],[3,'husk',26,1],[2,'sapper',34,-1],[1,'smoke',35,1],[1,'glint',38,-1],[2,'lob',42,1],[3,'husk',48],[2,'husk',52,-1]],'Fire archers burn your towers while a ram heads for the wagons.'],
   [187,'The masked host',[[1,'onager',0,-1],[1,'ballista',4],[2,'glint',0],[3,'husk',3],[1,'wall',8],[2,'sling',10,1],[2,'lob',13,1],[2,'glint',16,-1],[3,'husk',21,1],[3,'husk',28,-1],[2,'sling',34,-1],[2,'husk',38,-1],[2,'glint',42,1],[1,'wall',50],[2,'lob',56,-1],[3,'husk',60,1],[2,'husk',65,-1]]],

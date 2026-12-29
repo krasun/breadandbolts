@@ -51,7 +51,7 @@ try{
     }
     // Unarmed people swerve and carry on, each time.
     for(const type of ['sapper','smoke','shield','standard']){
-      setup();if(type==='sapper'){pads[0].ready=0;G.build(pads[0],true)}
+      setup();if(type==='sapper'){pads[0].ready=0;G.build(pads[0],true);for(const m of pads[0].tw!.men)m.fire=1e9} // The crew must not shoot him first.
       h=put(type);const turns=[];
       for(const dx of [2.5,-2.5]){
         h.stag=0;const at=h.p.clone(),dir=V(h.tgt!.x-at.x,0,h.tgt!.z-at.z).normalize();near(h,dx);let side=0;

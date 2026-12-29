@@ -3,6 +3,7 @@ import {seek} from '../bodies.ts';
 import * as T from 'three';
 import {Kit, V, clamp, hullMat, lerp, rnd, tinted, upload} from '../core.ts';
 import {shake} from '../feel.ts';
+import {keep} from '../light.ts';
 import {DECK, type Piece, Tower} from '../towers.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, height} from '../world.ts';
@@ -14,7 +15,7 @@ import {feed} from './notices.ts';
 import {husks, turn} from './people.ts';
 import {damage, leave} from './player.ts';
 import {blocks} from './raiders.ts';
-import {BUILD_GAP, BURN, CREW, PADS, REBUILD, TRAINING} from './rules.ts';
+import {BUILD_GAP, BURN, CREW, EARLY, PADS, REBUILD, TRAINING} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {M4, O, cb, cc, fx, scene} from './stage.ts';
 import {$, S, hc} from './state.ts';
@@ -210,7 +211,7 @@ function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {
       d.z += rnd(-er, er);
       d.normalize();
       loose(h.muz || o, d, v, {who: 'g', x: 1});
-      snd('xbow', h.p, {g: 0.8});
+      snd('xbow', h.p, {g: 0.5, rank: 'far'});
       order('loose', h.p, 0.15);
       h.fire = CREW.reload + rnd(1);
     }
@@ -285,7 +286,9 @@ function syncObst() {
   for (let i = OBST.length; i--;) if (OBST[i].tw) OBST.splice(i, 1);
   pads.forEach(p => OBST.push({x: p.x, z: p.z, r: 2, tw: 1}));
 }
-export const buildWait = () => (S.phase === 'war' ? Math.max(0, S.nextBuild - S.t) : Math.max(0.01, TRAINING - S.clock));
+// Set once a player has built a tower. From then on nothing prompts for one.
+export const BUILT = 'bread-and-bolts-built';
+export const buildWait = () => (S.phase === 'war' ? Math.max(0, S.nextBuild - S.t) : S.built < EARLY ? 0 : Math.max(0.01, TRAINING - S.clock));
 export function build(pd: Pad, old = false, force = false) {
   if (pd.tw || pd.ready! > S.t) return;
   if (!old && !force && buildWait() > 0) return;
@@ -303,6 +306,10 @@ export function build(pd: Pad, old = false, force = false) {
   snd('hammer', pd.p, {g: 1.6, d: 10});
   fx.dust(pd.p, 16, 1.8, 1.5);
   S.built++;
+  if (S.raise) {
+    S.raise = false;
+    keep(BUILT, '1');
+  }
   S.nextBuild = S.t + BUILD_GAP;
   select(pd);
 }

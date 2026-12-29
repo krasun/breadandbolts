@@ -27,7 +27,7 @@ function round(k: Skill){
   G.begin();S.manual=1;
   const log={curve:[] as number[][],falls:0,odd:{} as Record<string,Odd>,lowest:100,peak:0,maxStep:0,slow:0,range:{} as Record<number,number[]>,own:0,built:0,lostTowers:0,rams:0,sources:{} as Record<string,number>};
   const odd=(what: string,info: unknown)=>{const o=log.odd[what]??={n:0,first:[S.clock|0,info]};o.n++};
-  let target=null,since=0,ex=0,ey=0,trip=k.build*.4+32,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
+  let target=null,since=0,ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
   const slots=new Map<Husk,{x:number;z:number;st:string;at:number;told?:number}>();let shots: [Shot,number][]=[];
   const at=(h: Husk)=>h.pts[4].clone();
   const worth=(h: Husk)=>{
@@ -47,7 +47,7 @@ function round(k: Skill){
     if(S.dead===2){G.cmdClick(innerWidth/2,innerHeight-1e4);const p=G.scr(V(0,G.height(0,-12.8),-12.8));G.cmdClick(p.x,p.y)}
     if(S.dead&&!dead)log.falls++;dead=S.dead;
     // Building: a short visit to the tower view.
-    if(!S.dead&&S.view==='archer'&&!S.ac&&now>trip&&S.phase==='war'){
+    if(!S.dead&&S.view==='archer'&&!S.ac&&now>trip&&(S.phase==='war'||!S.built)){
       const free=pads.filter(p=>!p.tw&&!(p.ready!>S.t));
       if(free.length&&G.towers.length<k.towers){G.view('cmd');cmd=1.2+1.5*k.react}
       trip=now+k.build*(.7+.6*rand())

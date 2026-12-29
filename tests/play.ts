@@ -93,7 +93,7 @@ try {
     const sprint=cam.fov;
     G.K.KeyD=G.K.ShiftLeft=0;
     const hits=S.hits,chain=S.chain;
-    for(let i=0;i<940;i++)step(1/30);
+    for(let i=0;i<1330;i++)step(1/30);
     G.draw();
     return {standing:S.bal.filter(b=>!b.dead).length,drawn:G.wares.reduce((n,m)=>n+m.count,0),targets:S.bal.length,hits,chain,sprint,positions,wave:S.wave,alive:G.alive(),expired:S.chain,gl:G.R.getContext().getError()}
   });

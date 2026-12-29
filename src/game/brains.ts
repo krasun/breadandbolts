@@ -83,7 +83,7 @@ function hack(h: Husk, dt: number) {
   h.swg = Math.max(0, h.swg || 0) + dt * 0.75;
   if (h.swg >= 1) {
     h.swg = 0;
-    snd('wood', h.p);
+    snd('wood', h.p, {g: 0.9, rank: 'far'});
     fx.dust(h.p);
     hurtTower(h.site!, TOWER_HIT.sapper);
   }
@@ -253,7 +253,7 @@ function wreck(h: Husk, dt: number, place: number) {
   h.cr = lerp(h.cr, 0.12, 1 - Math.exp(-dt * 2.6));
   if (!S.over) {
     if (place < WRECKERS) damageConvoy(dt * (WRECKING.base + S.wave * WRECKING.wave));
-    if (rnd() < dt * 3) snd('wood', h.p, {g: 0.5});
+    if (rnd() < dt * 3) snd('wood', h.p, {g: 0.5, rank: 'far'});
   }
 }
 // The point he aims at: you, a tower or the caravan. He leads you a little when you move.
@@ -310,7 +310,7 @@ function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
   d.z += rnd(-er, er);
   d.normalize();
   loose(muzzle, d, v, {who: 'e', fire: h.type == 'lob', at: h.aimAt, stone: h.type == 'sling', dmg: shot.damage});
-  snd(h.type == 'glint' ? 'xbow' : h.type == 'sling' ? 'swish' : 'twang', h.p, {g: 1.1});
+  snd(h.type == 'glint' ? 'xbow' : h.type == 'sling' ? 'swish' : 'twang', h.p, {g: 0.75, rank: 'far'});
   h.aimAt = null;
   h.fire = rnd(...shot.reload);
   if (mine) {

@@ -168,7 +168,7 @@ export function flyArrows(dt: number) {
       const dist = a.p.distanceTo(eyeP(cd));
       if (dist < 6) {
         a.w = 1;
-        snd('whiz', a.p, {g: clamp(a.v.length() / 60) * clamp(1.4 - dist / 9)});
+        snd('whiz', a.p, {g: clamp(a.v.length() / 60) * clamp(1.4 - dist / 9), rank: a.hits ? 'key' : 'near'});
       }
     }
     const from = a.who === 'p' && a.p.clone();

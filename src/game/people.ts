@@ -25,6 +25,8 @@ export function pace(h: Husk, v: number, dt: number) {
   h.v = Math.max(0, h.v + a);
   h.acc_ = lerp(h.acc_ || 0, a / Math.max(dt, 1e-4), 1 - Math.exp(-dt * 5));
 }
+// Those you brought down fall louder than the rest.
+const rank = (h: Husk) => (h.yours ? 'near' : 'far');
 export function raisePeople() {
   husks = new Husks(scene);
   husks.moving = bulk;
@@ -40,14 +42,14 @@ export function raisePeople() {
       k = clamp((v * h.scale) / 5, 0.45, 1.6);
     fx.fall(q, k);
     fx.debris(q, h.fw, k, false);
-    snd('thud', q, {g: 0.85 * k});
+    snd('thud', q, {g: 0.85 * k, rank: rank(h)});
     shake(S, (0.31 * k) / (1 + (dOf2(q) / 14) ** 2));
   };
   husks.onThump = (p: Vec, v: number, h: Husk) => {
     const k = clamp((v * h.scale) / 6, 0.25, 1);
     fx.dust(p, Math.ceil(4 * k), 0.6 * k, 1.2);
     fx.debris(p, h.fw, 0.6 * k, false);
-    snd('dirt', p, {g: 0.4 * k});
+    snd('dirt', p, {g: 0.4 * k, rank: rank(h)});
   };
   husks.onSkid = (p: Vec, vx: number, vz: number, h: Husk) => fx.skid(p, vx, vz, h.scale);
   husks.onDrop = (p: Vec, v: number, h: Husk) => {
@@ -55,7 +57,7 @@ export function raisePeople() {
     const k = clamp(v / 6, 0.3, 1);
     fx.dust(p, 2, 0.4 * k, 1);
     if (h.type === 'chief' || h.blade || h.guard) fx.sparks(p, 4, [4, 2.6, 1], 0.3);
-    snd(h.type === 'shield' || !h.blade ? 'wood' : 'sword', p, {g: 0.35 * k});
+    snd(h.type === 'shield' || !h.blade ? 'wood' : 'sword', p, {g: 0.35 * k, rank: rank(h)});
   };
   husks.onStep = (p: Vec, h: Husk, i: number) => {
     if (h.tower) return;

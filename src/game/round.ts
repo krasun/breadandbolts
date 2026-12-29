@@ -13,7 +13,7 @@ import {view} from './command.ts';
 import {setDead} from './death.ts';
 import {clearDebris} from './debris.ts';
 import {clearFootprints} from './footprints.ts';
-import {build, clearTowers, pads, ringM, towers} from './garrison.ts';
+import {BUILT, build, clearTowers, pads, ringM, towers} from './garrison.ts';
 import {cut} from './graphics.ts';
 import {clearGuards, muster} from './guards.ts';
 import {startLoop} from './loop.ts';
@@ -103,6 +103,7 @@ export function reset() {
     cz: 58,
     czs: 0,
     tut: 0,
+    raise: false,
     walk: 0,
     winT: 0
   });
@@ -185,7 +186,7 @@ export function flow(dt: number, elapsed: number) {
     S.st = 0;
     if (S.phase === 'bal' && !S.ownGoal) return end(false, 'The scouts broke through.');
     fx.fire(STATION.clone(), 3.4, 40);
-    snd('fire', STATION, {g: 3});
+    snd('fire', STATION, {g: 3, rank: 'key'});
     if (S.ownGoal) return end(false, 'Your own bolt finished the caravan, so shoot clear of the wagons.');
     return end(false, 'The wagons burned, so keep raiders and fire away from them.');
   }
@@ -273,6 +274,7 @@ export function begin(first?: boolean) {
       S.tut = 7;
       S.walk = 1;
     }
+    S.raise = !recall(BUILT);
     say('Protect the caravan', 6);
   }
   const resumed = S.mode === 'pause';

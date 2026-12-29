@@ -83,7 +83,7 @@ The dot marks where you aim, with a faint circle around it. The brighter circle 
 
 ### Towers and orders
 
-The round opens with two old watchtowers on the front foundations, each manned by two arbalesters. In tower view, select a free foundation to build an arbalest tower. You cannot build during the opening practice; a free foundation shows a countdown until building opens with the first wave, and each new tower must wait seven seconds after the last one. Every tower comes with its own crew of two, armed with crossbows. They run over from the hooded wagon and climb the ladder, which takes about 9 to 13 seconds. If the tower falls first, they go back. There are no archer towers. Select a tower and choose Shoot from here to take a shooting position, or click an enemy or patch of ground to direct its fire. To leave a tower, press Tab, then click the Ledge marker at the bottom of the tower view to return to your opening position above the wagons, or pick another tower. Pressing Tab again puts you back exactly where you were, on the same tower with the same aim and stance, even if you built something in between. You never leave your post while in tower view, so you can still be hit there, and you go down with your tower if it falls. A crewman shoots from your spot until you return. From there you can reach distant siege crews. Building is free. There are no coins or purchases.
+The round opens with two old watchtowers on the front foundations, each manned by two arbalesters. In tower view, select a free foundation to build an arbalest tower. You can build one tower during the opening practice. After that a free foundation shows a countdown until building opens fully with the first wave, and from then on each new tower must wait seven seconds after the last one. Every tower comes with its own crew of two, armed with crossbows. They run over from the hooded wagon and climb the ladder, which takes about 9 to 13 seconds. If the tower falls first, they go back. There are no archer towers. Select a tower and choose Shoot from here to take a shooting position, or click an enemy or patch of ground to direct its fire. To leave a tower, press Tab, then click the Ledge marker at the bottom of the tower view to return to your opening position above the wagons, or pick another tower. Pressing Tab again puts you back exactly where you were, on the same tower with the same aim and stance, even if you built something in between. You never leave your post while in tower view, so you can still be hit there, and you go down with your tower if it falls. A crewman shoots from your spot until you return. From there you can reach distant siege crews. Building is free. There are no coins or purchases.
 
 ### Falling and returning
 
@@ -95,7 +95,9 @@ Drag the scene to aim and tap Shoot to fire. Keep your thumb on Shoot and drag t
 
 ### Opening hints
 
-On a computer, the round opens with the movement keys, WASD and the arrows, drawn as keycaps on either side of the aim at the centre of the screen. They disappear with your first step, or when the first wave begins. There are also three labels in the middle of the bottom edge: F for Focus, Z to sit and Space to jump. Press one of those keys, or click a label while the mouse pointer is free, to make that move and dim its label. Right-clicking for Focus dims that label too. Once all three have been used they disappear together, or on their own when the first wave begins. Clicking a label leaves the pointer free for the others until the last one is used. Once you have played through to the first wave, the browser remembers it, and later rounds and visits open without the keycaps and labels. The keys still work. Clearing the site's data brings the hints back. Phones show their own buttons instead.
+On a computer, the round opens with the movement keys, WASD and the arrows, drawn as keycaps on either side of the aim at the centre of the screen. They disappear with your first step, or when the first wave begins. There are also three labels in the middle of the bottom edge: F for Focus, Z to sit and Space to jump. Press one of those keys, or click a label while the mouse pointer is free, to make that move and dim its label. Right-clicking for Focus dims that label too. Once all three have been used they disappear together, or on their own when the first wave begins. Clicking a label leaves the pointer free for the others until the last one is used. Once you have played through to the first wave, the browser remembers it, and later rounds and visits open without the keycaps and labels. The keys still work. Clearing the site's data brings the hints back.
+
+Twelve seconds into the round a prompt above them suggests a tower: Tab on a computer, the Towers button on a phone. In tower view it asks you to pick a free foundation. It leaves when you build, or when the second wave begins, and never returns once you have built a tower in that browser. Phones show their own buttons instead.
 
 ### Menu and settings
 
@@ -133,8 +135,8 @@ Times are measured from the start of the round. The opening goal, "Protect the c
 
 | Start | Phase | What to watch for |
 | --- | --- | --- |
-| 0s | Approach | Four scouts run in from beyond the aqueduct while you warm up on the practice targets. The caravan is already vulnerable. |
-| 32s | Dust on the road | Raiders enter from both sides and move between ruins. |
+| 0s | Approach | Four scouts run in from beyond the aqueduct while you warm up on the practice targets and build your first tower. The caravan is already vulnerable. |
+| 45s | Dust on the road | Raiders enter from both sides and move between ruins. |
 | 1:15 | Both sides | Three shield bearers screen two archers. Break their shields, then shoot the bearers before the line splits. Two Balearic slingers follow, then more raiders and shields. |
 | 2:05 | Oil and flame | Fire archers, sappers, smoke carriers, two slingers and a covered ram threaten the defenses. Stop the ram before it reaches the wagons. Five or more fully manned towers draw an early onager and a siege party. More sappers, smoke and fire archers come later in the wave. |
 | 3:07 | The masked host | An onager and a ballista deploy alongside arbalesters, slingers and another shield formation. More arbalesters, runners and a second shield formation follow without new engines. |
@@ -152,7 +154,7 @@ Times are measured from the start of the round. The opening goal, "Protect the c
 
 ### Towers
 
-- **Towers.** Building is locked during practice, and the greyed-out build button counts down the seconds until it opens. After that, new towers need at least seven seconds between them. An arbalest tower takes 1.3 seconds to build, has 100 health and comes with two arbalesters. The two starting watchtowers have the same crew but 60 health. You cannot add or replace crew, or upgrade a watchtower. If a tower is destroyed, you can build a new one on its foundation. Arbalesters cover 60 metres. A destroyed foundation takes 32 seconds to reopen, so a lost tower leaves a real gap. A crewman reloads in about five and a half to six and a half seconds.
+- **Towers.** You may build one tower during practice. The build button then greys out and counts down the seconds to the first wave. From there, new towers need at least seven seconds between them. An arbalest tower takes 1.3 seconds to build, has 100 health and comes with two arbalesters. The two starting watchtowers have the same crew but 60 health. You cannot add or replace crew, or upgrade a watchtower. If a tower is destroyed, you can build a new one on its foundation. Arbalesters cover 60 metres. A destroyed foundation takes 32 seconds to reopen, so a lost tower leaves a real gap. A crewman reloads in about five and a half to six and a half seconds.
 - **Tower life.** Towers lose life with every hit, but no bar or number shows it. Watch the timber instead. Each hit jolts the tower, and as its life runs down, roof reeds, rails, braces and ladder rungs break off and drop to the ground, the wood darkens and the frame starts to lean. A linen awning tears away at 30%. Below 35% the tower smoulders. Repairs put the pieces back over a few seconds. When its life runs out, the tower buckles and collapses in dust and fire, and its crew dies with it. Bolts stuck in it go with it, and anyone lying dead on its deck falls to the ground. If you are shooting from it, you die with them: your body falls with the timber, the camera follows it down, and the usual countdown and choice of post follow. In tower view, the marker's number counts the crew. Everything that hits the timber costs life: a slinger's stone 4, a bolt or arrow 7, a fire arrow 14 plus 3 per second while the tower burns, a ballista bolt 20, a sapper's strike 24 and an onager stone 40. A stone that hits a crewman hurts him, not the tower.
 
 ### Waves
@@ -201,6 +203,8 @@ Raiders can be told apart by outline: arbalesters wear tall felt caps and long b
 Browsers hold sound back until your first input, so the speaker on the game screen stays crossed out until then. That first input only starts the sound, even if it is M or a tap on the speaker, unless you had muted the game.
 
 Music leads the mix, over a faint wind. The track is *Epic Middle Eastern Percussion* by Sonican, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). It lasts 75 seconds and plays four times per round, fading in and out each time, so its last ending falls at dawn.
+
+The effects are ranked, so a crowded fight stays readable. Your own hits, wounds and incoming shots, siege engines and heavy hits on the caravan come first and are never left out. For a quarter of a second each of them, except the whistle of a passing shot, turns down the battle around you: shots by tower crews and raiders, sword fights, sappers at work and bodies you did not bring down. Those play more quietly, at most nine at once, and the same one never repeats within a tenth of a second.
 
 Guards call out "Raiders on the road!" at the first wave and "Hold the line!" at later ones. Tower crews sometimes shout "Loose!", and cries of pain follow only hits you can see: always when the bolt lands in the bolt camera, about a third of the time for your other hits on a raider's body or limbs, and when you are hit yourself. Headshots are silent, and so are men brought down by anyone else. Every time your bolt hits a Roman soldier, a comrade nearby shouts "Friendly fire!" in the same voice as the orders. The other shouts are spaced out. All of them vary in pitch and follow the volume slider.
 
@@ -319,7 +323,7 @@ node tests/replay.ts before.html    # Plays the same battles in an older build a
 
 What each check covers:
 
-- **Labels.** The check covers the opening key hints and confirms that returning players do not see them.
+- **Labels.** The check covers the opening key hints and the prompt to build, and confirms that returning players do not see them.
 - **Light.** The check runs with the graphics card turned off, on a simulated weak card and without WebGL.
 - **Report.** The check plays the web build with the real Pirsch script, which it downloads, and a local server in place of the API. It confirms the three round events, also when the script is late or blocked.
 - **Touch.** The check uses Chrome phone emulation and serves the built assets through a local test route. It also checks that buttons work while the stick is held, that controls stay clear of simulated notches and the home indicator, and the build countdown during practice.

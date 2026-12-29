@@ -110,7 +110,7 @@ export function duel(h: Husk, f: Husk, dt: number) {
     h.swg += dt / (h.type == 'chief' ? 0.95 : 0.78);
     if (h.swg > 0.48 && !h.done) {
       h.done = 1;
-      snd('swish', h.p, {g: 0.9});
+      snd('swish', h.p, {g: 0.6, rank: 'far'});
       if (d < 1.7 && f.st != 'dead') {
         const at = f.pts[2]
           .clone()
@@ -120,10 +120,10 @@ export function duel(h: Husk, f: Husk, dt: number) {
         if (rnd() < (f.ally ? 0.45 : 0.34) && !(f.stag > 0.2)) {
           f.blk = 1;
           f.stag = 0.28;
-          snd('sword', at, {g: 1.1});
+          snd('sword', at, {g: 0.75, rank: 'far'});
           fx.sparks(at, 9, [5, 3.4, 1.6], 0.5);
         } else {
-          snd('stick', at, {g: 1.2});
+          snd('stick', at, {g: 0.8, rank: 'far'});
           for (let i = 0; i < 5; i++)
             fx.p(
               0,

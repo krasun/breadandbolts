@@ -73,15 +73,15 @@ try{
   await clear(932,430,{left:59,right:59,bottom:21});
   await clear(844,390,{left:59,right:59,bottom:21});
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
-  // During practice, the locked build button counts down to the first wave.
+  // During practice, one tower may go up. After it, the locked button counts down to the first wave.
   assert.deepEqual(await p.evaluate(()=>{
     const {S}=G,pad=G.pads.find(q=>!q.tw);
-    G.view('cmd');G.select(pad!);
+    G.view('cmd');G.select(pad!);S.clock=9;G.step(.016);const free=document.querySelector('#pn button') as HTMLButtonElement,early=[free.textContent,free.disabled];S.built=1;
     const out=[10,11].map(t=>{S.clock=t;G.step(.016);const b=document.querySelector('#pn button') as HTMLButtonElement;return [b!.textContent,b!.disabled]});
-    G.select(null);G.view('archer',false);return out
-  }),[['Build in 22s',true],['Build in 21s',true]]);
+    G.select(null);G.view('archer',false);return [early,...out]
+  }),[['Arbalest tower',false],['Build in 35s',true],['Build in 34s',true]]);
   // Building opens once practice ends.
-  await p.evaluate(()=>{G.S.clock=33;G.step(.016)});
+  await p.evaluate(()=>{G.S.clock=46;G.step(.016)});
   await p.tap('#modes');
   const point=await p.evaluate(()=>{
     G.resize();G.step(.016);G.draw();

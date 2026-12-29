@@ -132,12 +132,12 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,snd,dust,smoke
     m.face=Math.atan2(aim.x-p.x,aim.z-p.z);
     const start=p.clone();start.y+=isBolt?2.12:4.25;
     if(isBolt){
-      bolt(start,aim);snd('xbow',p,{g:3})
+      bolt(start,aim);snd('xbow',p,{g:3,rank:'key'})
     }else{
       const mesh=new T.Mesh(rock,stone);
       mesh.castShadow=true;mesh.position.copy(start);scene.add(mesh);
       stones.push({mesh,start,aim,w,t:0,duration:3.8});
-      snd('wood',p,{g:3});feed(w?'Stone inbound · clear the tower':'Stone inbound · caravan')
+      snd('wood',p,{g:3,rank:'key'});feed(w?'Stone inbound · clear the tower':'Stone inbound · caravan')
     }
     m.kick=.32;m.wait=isBolt?BALLISTA.reload:ONAGER.reload
   }
@@ -200,7 +200,7 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,snd,dust,smoke
           p.z+=travel;speed=dt?travel/dt:0;
           if(rnd()<dt*5)dust(p,2,.7)
         }else if(!m.struck){
-          m.struck=true;m.kick=.32;snd('wood',p,{g:3});dust(ground(p.x,p.z+4),14,2);breach(ground(p.x,p.z+3.4))
+          m.struck=true;m.kick=.32;snd('wood',p,{g:3,rank:'key'});dust(ground(p.x,p.z+4),14,2);breach(ground(p.x,p.z+3.4))
         }
         arm.position.z=Math.sin(m.kick/.32*Math.PI)*.95
       }else{
@@ -232,7 +232,7 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,snd,dust,smoke
       }
       if(!down)continue;
       if(w)hurtTower(w,ONAGER.tower);else if(!b.w)damageConvoy(ONAGER.caravan);
-      dust(p,24,2.4);snd('stone',p,{g:3});scene.remove(b.mesh);stones.splice(i,1)
+      dust(p,24,2.4);snd('stone',p,{g:3,rank:'key'});scene.remove(b.mesh);stones.splice(i,1)
     }
     for(let i=clouds.length-1;i>=0;i--){
       const c=clouds[i];

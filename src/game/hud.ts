@@ -10,7 +10,8 @@ import {pads} from './garrison.ts';
 import {fadeMessage} from './notices.ts';
 import {husks} from './people.ts';
 import {team} from './roster.ts';
-import {SPEED} from './rules.ts';
+import {PROMPT, SPEED} from './rules.ts';
+import {WAVES} from '../waves.ts';
 import {cam} from './stage.ts';
 import {$, S, reduced, remaining, set, touching} from './state.ts';
 
@@ -34,6 +35,19 @@ export function hud(dt: number) {
   // The movement keys leave with the first step.
   if (S.view === 'archer' && S.speed > 0.05) S.walk = 0;
   set('walk', S.walk > 0 && S.view === 'archer' && !S.over, v => $('walk').classList.toggle('on', v));
+  // Until a first tower stands: how to reach the tower view, then what to pick there.
+  const ask = S.raise && !S.over && !S.dead && S.clock >= PROMPT && S.clock < WAVES[1][0] && !(S.sel && !S.sel.tw);
+  set('raise', ask ? S.view + touching : '', v => {
+    const e = $('raise');
+    if (v)
+      e.innerHTML =
+        S.view === 'cmd'
+          ? (touching ? 'Tap' : 'Click') + ' a free foundation'
+          : touching
+            ? 'Tap Towers to build one'
+            : '<kbd>Tab</kbd>Build a tower';
+    e.classList.toggle('on', !!v);
+  });
   // The map is painted by the processor too, so there it moves in small steps.
   if (
     (!touching || innerHeight > 390) &&

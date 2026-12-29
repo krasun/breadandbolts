@@ -157,7 +157,7 @@ export function arrowCam(rdt: number) {
     c!.t = 0;
     c!.to = c!.path.at(-1)!.clone();
     fx.debris(c!.to, c!.d, 1.3, false);
-    snd('stick', c!.to, {g: 1});
+    snd('stick', c!.to, {g: 1, rank: 'key'});
     cry(c!.h);
     shake(S, 0.5);
     S.flash = Math.max(S.flash, 0.12);

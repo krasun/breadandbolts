@@ -86,9 +86,9 @@ export function damage(n: number, dir: Vec) {
   S.hurt = 0.35 + 0.65 * force;
   S.heat = clamp(S.heat + 0.38);
   shake(S, 0.62 * force, dir.x * Math.cos(S.yaw) - dir.z * Math.sin(S.yaw));
-  play('hurt', {g: force});
+  play('hurt', {g: force, rank: 'key'});
   buzz(30 + 60 * force);
-  play('stick');
+  play('stick', {rank: 'key'});
   if (S.hp <= 0) die(dir);
   else groan();
 }

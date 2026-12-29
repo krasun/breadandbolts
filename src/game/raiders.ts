@@ -270,6 +270,7 @@ export function killHusk(h: Husk, imp: Vec, part: HitPart | 'pot', by: Killer, o
   }
   husks.kill(h, imp, part == 'head');
   if (own) S.kills++;
+  h.yours = own;
   if (h.type == 'chief') feed('Tacfarinas is down');
 }
 // Only your own bolt, or a jar you set off, wins the standard. The crews then reload faster for a while.
