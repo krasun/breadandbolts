@@ -254,7 +254,7 @@ export class FX{
         if(own(0,1)<.5)this.p(1,o.x+own(-.4,.4)*s,o.y+.3*s,o.z+own(-.4,.4)*s,.5,own(1.4,2.6)*s,.1,own(.6,1.1),.85*s,.5*s,1,1,1,.95,LICK);
         if(own(0,1)<.4)this.p(2,o.x+own(-.6,.6)*s,o.y+own(.5,1.6)*s,o.z+own(-.6,.6)*s,own(-.2,1.4),own(1.5,3.6),own(-.6,.6),own(.8,2.2),.03,.012,6,2.1,.35,1,RISE)}return f.t>0});
     // The newest blaze holds a flickering lamp whenever no blast needs it.
-    const f=this.fires.findLast(f=>!f.lone),lamp=this.lights[1];if(f){const i=34*f.s*clamp(f.t/3)*(.82+.18*Math.sin(f.t*23+Math.sin(f.t*9)*2));if(lamp.userData.i<i){lamp.userData.i=i;lamp.position.set(f.o.x,f.o.y+1.2*f.s,f.o.z)}}
+    const f=this.fires.filter(f=>!f.lone).pop(),lamp=this.lights[1];if(f){const i=34*f.s*clamp(f.t/3)*(.82+.18*Math.sin(f.t*23+Math.sin(f.t*9)*2));if(lamp.userData.i<i){lamp.userData.i=i;lamp.position.set(f.o.x,f.o.y+1.2*f.s,f.o.z)}}
     let b=0;for(const l of this.lights)this.blaze[b++].set(l.position.x,l.position.y,l.position.z,Math.min(l.userData.i*.02,1.6));
     for(let i=this.fires.length;i--&&b<BLAZES;){const f=this.fires[i];if(f.s>.3)this.blaze[b++].set(f.o.x,f.o.y+.8*f.s,f.o.z,f.s*clamp(f.t/3)*(.85+.15*Math.sin(f.t*19+i)))}
     while(b<BLAZES)this.blaze[b++].w=0;

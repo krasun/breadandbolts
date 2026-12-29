@@ -204,6 +204,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 <div class="set"><label>Sensitivity<input id="sens" type="range" min=".2" max="2.5" step=".05" value="1"></label><div><label for="vol">Volume</label><div id="sound"><button id="mute" type="button" aria-label="Mute" title="Mute" aria-pressed="false"><svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><input id="vol" type="range" min="0" max="1" step=".05" value=".8"></div></div><label class="tick"><input id="music" type="checkbox" checked>Music</label><label class="tick" hidden><input id="full" type="checkbox">Full screen</label><label class="tick" hidden><input id="buzz" type="checkbox">Vibration</label><label>Graphics (restarts the round)<select id="gfx"><option value="auto">Automatic</option><option value="full">Full</option><option value="light">Light, for slow computers</option></select></label></div></div>
 <audio id="soundtrack" loop {{AUDIO}}></audio>
 <script>
+// Safari before 15.4.
+if(![].at)Object.defineProperty(Array.prototype,'at',{configurable:true,writable:true,value(i){return this[i<0?this.length+i:i]}});
 let fetched=0,progress=0;
 function showProgress(value,label){
   const loader=document.getElementById('load');
