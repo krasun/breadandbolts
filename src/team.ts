@@ -56,7 +56,10 @@ export function makeTeam(root: HTMLElement,wagon: HTMLElement,faces: () => Portr
   // The lower faces sit a little low so no crop reaches the portrait above, which would spoil the backdrop.
   const EYES=[[324,228],[944,227],[320,852],[952,852],[1572,245],[2203,247],[1576,869],[2204,870],[2834,232],[3454,237],[2836,857],[3460,850]];
   const paint=(x: Seat) =>{const img=faces();if(!img)return;x.painted=true;const k=(img.width||3762)/3762,c=540*k,[ex,ey]=EYES[x.seat.face];
-    x.pic.getContext('2d',{willReadFrequently:true})!.drawImage(img,ex*k-c/2,(ey+50)*k-c/2,c,c,0,0,96,96);backdrop(x.pic,x.tint)};
+    const g=x.pic.getContext('2d',{willReadFrequently:true})!,y=(ey+50)*k-c/2;
+    // A decoded picture is stored upside down, see game/loading.ts.
+    if('close' in img){g.setTransform(1,0,0,-1,0,96);g.drawImage(img,ex*k-c/2,img.height-y-c,c,c,0,0,96,96);g.resetTransform()}
+    else g.drawImage(img,ex*k-c/2,y,c,c,0,0,96,96);backdrop(x.pic,x.tint)};
   // Health is a ring around the picture. Any loss reddens the circle with the strength and
   // fade of the screen's own hit effect. A steady drain holds it red instead of flickering.
   const glow=(x: Gauge,v: number)=>{if(x.hurt!==v)x.r.style.setProperty('--hurt',(x.hurt=v) as unknown as string)};

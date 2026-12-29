@@ -105,12 +105,15 @@ export function step(rdt: number, elapsed = rdt) {
 // Displays faster than 95 Hz skip frames down to 60-80. The loop stops while paused.
 let lt = 0;
 let raf = 0;
+// Textures may arrive before the game is ready. They must not start it.
+let started = false;
 export const wake = () => {
-  raf ||= requestAnimationFrame(frame);
+  if (started) raf ||= requestAnimationFrame(frame);
 };
 // Start again from now, so the time spent in a menu is not played.
 export function startLoop() {
   lt = performance.now();
+  started = true;
   wake();
 }
 function frame(t: number) {

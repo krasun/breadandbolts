@@ -28,8 +28,30 @@ export const STAND: Record<TextureKey, number> = {
 // download, so they come last and never hold up the start.
 export const LATE: TextureKey[] = ['nR', 'pR', 'pFaces', ...(LIGHT ? [] : (['pQuill'] as const))];
 const images = new T.TextureLoader();
+// Pictures decode away from this thread where the browser can also turn them upside down there, as
+// the graphics card wants them. Elsewhere they decode when they are first drawn, as before.
+const HOW = {imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'} as const;
+const flips = (async () => {
+  try {
+    const two = await createImageBitmap(new ImageData(new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 255]), 1, 2), HOW),
+      c = document.createElement('canvas').getContext('2d', {willReadFrequently: true})!;
+    c.drawImage(two, 0, 0);
+    return c.getImageData(0, 0, 1, 1).data[2] > 200;
+  } catch {
+    return false;
+  }
+})();
+async function picture(url: string) {
+  if (!(await flips)) return images.loadAsync(url);
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(url);
+  const t = new T.Texture(await createImageBitmap(await answer.blob(), HOW));
+  t.flipY = false;
+  t.needsUpdate = true;
+  return t;
+}
 export async function texture(k: TextureKey) {
-  const t = await images.loadAsync(TEX[k]);
+  const t = await picture(TEX[k]);
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.anisotropy = LIGHT && SOFTWARE ? 1 : mobile ? 2 : 8;
   if (k[0] === 'p') t.colorSpace = T.SRGBColorSpace;

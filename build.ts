@@ -55,7 +55,7 @@ const game=asset('game.js',bundle.replace(spoken,voices).replace(/\{\{T:(\w+)\}\
   const plain=fs.readFileSync('dist/'+game);used.add(game.slice(7)+'.br');
   write('dist/'+game+'.br',brotliCompressSync(plain,{params:{[constants.BROTLI_PARAM_QUALITY]:11,[constants.BROTLI_PARAM_LGWIN]:22,[constants.BROTLI_PARAM_SIZE_HINT]:plain.length}}));
 }
-const hints=images.map(url=>'<link rel="preload" as="image" crossorigin="anonymous" href="'+url+'" onload="showProgress(.15*++fetched/'+images.length+')">').join('');
+const hints=images.map(url=>'<link rel="preload" as="fetch" crossorigin="anonymous" href="'+url+'" onload="showProgress(.15*++fetched/'+images.length+')">').join('');
 // Link previews need absolute addresses. The hashed image name makes sites fetch a new picture.
 const SITE='https://breadandbolts.dmytrokrasun.com/',ABOUT='Defend a stranded Roman salt caravan with your arbalest until dawn. Play free in your browser.';
 // Half the size, for phones. The ear cannot tell on a phone's speaker.
