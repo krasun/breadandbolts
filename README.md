@@ -23,6 +23,7 @@ From a ledge above the wagons, you can see scouts coming through the arches. Beh
 - [Combat rules](#combat-rules)
 - [Look and sound](#look-and-sound)
 - [Development](#development)
+- [Built with AI](#built-with-ai)
 - [License](#license)
 
 ## Play
@@ -377,6 +378,10 @@ The files directly in `src/` are the building blocks these use.
 [Team](src/team.ts) assigns roster seats, and its `TEST_MATE` can mark one AI soldier as a human teammate to try out the markings. It is off (0) by default, and a marked soldier does not make the attack harder.
 
 Titles and banners are set in Rakkas, everything else in Sofia Sans Condensed. Both [fonts](src/fonts) are embedded by the build and hold only basic Latin letters and the middle dot, so other characters need a fuller copy. [Towers](src/towers.ts), [physics](src/physics.ts) and [scoring](src/feel.ts) define the other combat rules.
+
+## Built with AI
+
+The game was built with AI coding agents: Claude Code with Claude Opus 5.5 and 5.6, and Codex with GPT-6.2 Sol and GPT-6.3 Astra. The portraits and the shouts are AI-generated too. The music is not: it is a [credited track](#sound).
 
 ## License
 
