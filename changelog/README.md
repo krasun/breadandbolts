@@ -4,6 +4,7 @@ What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newe
 
 ## 29 December 2026: a safer graphics setting
 
+- **Automatic is now called Adaptive.** It works as before: it starts with full graphics where it can, and picks Light for your next visit if your computer cannot keep up.
 - **Asks before restarting.** Changing Graphics during a round now asks before it restarts the round.
 - **Fixed: phone settings on computers.** Full screen and Vibration no longer appear in the menu on a computer, where they did nothing.
 
