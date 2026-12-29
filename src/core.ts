@@ -18,7 +18,7 @@ export function noise(x: number,y: number){const i=Math.floor(x),j=Math.floor(y)
 export function fbm(x: number,y: number,o=4){let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*noise(x,y);t+=a;a*=.5;x=x*2.03+17.1;y=y*2.03+9.7}return s/t}
 
 export const SUN=V(-.74,.61,-.36).normalize();
-export const PH: Record<TextureKey,T.IUniform>={pFaces:{value:null},pS:{value:null},pR:{value:null},pC:{value:null},pP:{value:null},pL:{value:null},nR:{value:null},nS:{value:null},nP:{value:null},sky:{value:null},pQuill:{value:null}};
+export const PH: Record<TextureKey,T.IUniform>={pFaces:{value:null},pS:{value:null},pR:{value:null},pP:{value:null},pL:{value:null},nR:{value:null},nS:{value:null},nP:{value:null},sky:{value:null},pQuill:{value:null}};
 export const U: Record<'time'|'tN'|'tM'|'tG'|'tR'|'sun'|'fogD'|'depth',T.IUniform>={time:{value:0},tN:{value:null},tM:{value:null},tG:{value:null},tR:{value:null},sun:{value:SUN},fogD:{value:.00125},depth:{value:null}};
 // Air colour and depth, shared by the sky dome, the fog and the particles.
 export const SKY=`

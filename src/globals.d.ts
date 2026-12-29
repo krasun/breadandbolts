@@ -8,7 +8,7 @@ declare module '*.m4a' {
   export default url;
 }
 declare const BODY: string;
-type TextureKey = 'pFaces' | 'pS' | 'pR' | 'pC' | 'pP' | 'pL' | 'nR' | 'nS' | 'nP' | 'sky' | 'pQuill';
+type TextureKey = 'pFaces' | 'pS' | 'pR' | 'pP' | 'pL' | 'nR' | 'nS' | 'nP' | 'sky' | 'pQuill';
 declare const TEX: Record<TextureKey, string>;
 declare function showProgress(value: number, label?: string): void;
 declare function noGraphics(): void;

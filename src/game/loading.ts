@@ -15,7 +15,6 @@ export const STAND: Record<TextureKey, number> = {
   pFaces: 0x976a5a,
   pS: 0,
   pR: 0x7c5233,
-  pC: 0,
   pP: 0,
   pL: 0,
   nR: 0x8080ff,
