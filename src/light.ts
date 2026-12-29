@@ -8,10 +8,12 @@ import type {Geometry, Vec, XYZ} from './types.ts';
 const KEY='bread-and-bolts-graphics',SLOW='bread-and-bolts-slow';
 export const recall=(k: string)=>{try{return localStorage.getItem(k)}catch{return null}};
 export const keep=(k: string,v: string)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}};
+// A worker cannot ask, so index.html tells it in PHONE.
+export const mobile=typeof document==='undefined'?!!(globalThis as {PHONE?:boolean}).PHONE:matchMedia('(pointer: coarse)').matches;
 // Ask a throwaway context what will do the drawing. Null means no WebGL 2 at all.
 function probe(){
-  // Helper threads build models only for the full path.
-  if(typeof document==='undefined')return null;
+  // Workers draw nothing. They only shape the full world.
+  if(typeof document==='undefined')return '';
   const g=document.createElement('canvas').getContext('webgl2');if(!g)return null;
   const e=g.getExtension('WEBGL_debug_renderer_info'),name=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));
   g.getExtension('WEBGL_lose_context')?.loseContext();return name
@@ -19,7 +21,7 @@ function probe(){
 const renderer=probe();
 export const SUPPORTED=renderer!==null;
 export const SOFTWARE=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer||'');
-const forced=/light|full/.exec(globalThis.location?.hash)?.[0];
+const forced=typeof document==='undefined'?'full':/light|full/.exec(location.hash)?.[0];
 export const choice=forced||recall(KEY)||'auto';
 export const LIGHT=choice==='light'||choice!=='full'&&(SOFTWARE||!!recall(SLOW));
 // Without a card every triangle counts, and the picture is small enough to hide coarser shapes.

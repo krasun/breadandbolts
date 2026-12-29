@@ -1,13 +1,13 @@
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {BANK,pools} from './water.ts';
-import {convoy,amphora,PROPS,block,Timber,coil,cord} from './wagons.ts';
+import {convoy,convoyPlaces,amphora,PROPS,block,Timber,coil,cord} from './wagons.ts';
 import {camp} from './camp.ts';
 import {solid,free,SOLIDS} from './bodies.ts';
 import {ORIGINS,onLanes} from './routes.ts';
 import * as T from 'three';
-import {PH,V,U,SUN,Kit,hullMat,clamp,sstep,noise,fbm,rnd} from './core.ts';
-import {LIGHT,COARSE,lit,ground,simplify,split} from './light.ts';
-import {mobile} from './game/state.ts';
+import {PH,V,U,SUN,Kit,hullMat,clamp,sstep,noise,fbm,rnd,seedNow,reseed} from './core.ts';
+import {grain} from './wagons.ts';
+import {LIGHT,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
 import type {Water} from './water.ts';
@@ -36,11 +36,12 @@ function terrain(x: number,z: number,mesas=MESAS){const e=(x-4)*(x-4)+(z+62)*(z+
   return h}
 // Feet, bolts, bodies and dust ask for the ground thousands of times a second. Corners of
 // a quarter-metre grid over the battlefield are worked out once, on first use, then blended.
-const CELL=4,X0=-140,Z0=-340,NX=280*CELL,NZ=400*CELL,corners=new Float32Array((NX+1)*(NZ+1)).fill(NaN);
+const CELL=4,X0=-140,Z0=-340,NX=280*CELL,NZ=400*CELL;let corners=new Float32Array((NX+1)*(NZ+1)).fill(NaN);
 function corner(i: number,j: number){
   const k=j*(NX+1)+i,h=corners[k];
   return h===h?h:corners[k]=terrain(X0+i/CELL,Z0+j/CELL)
 }
+export const heights=()=>corners,takeHeights=(a: Float32Array<ArrayBuffer>)=>{corners=a};
 export function height(x: number,z: number){
   const u=(x-X0)*CELL,v=(z-Z0)*CELL;
   if(!(u>=0&&v>=0&&u<NX&&v<NZ))return terrain(x,z);
@@ -479,7 +480,7 @@ const open=(x: number,z: number,r: number)=>!onLanes(x,z,r)&&!gateway(x,z,r)&&KE
 // Draw a large still mesh in tiles, so that what lies behind the camera costs nothing. The tiles share
 // one set of vertices and only the lists of triangles are cut up, which takes a few milliseconds.
 interface Bin{n:number;i:number;ix:Uint32Array;box:T.Box3}
-function tiles(scene: T.Scene,mesh: T.Mesh,size: number,lie?: boolean){
+export function tiles(scene: T.Scene,mesh: T.Mesh,size: number,lie?: boolean){
   const g=mesh.geometry,p=g.attributes.position.array,ix=g.index!.array,n=ix.length/3,own=new Uint32Array(n),bins=new Map<number,Bin>();
   for(let i=0;i<n;i++){const a=ix[i*3]*3,x=p[a],z=p[a+2],s=Math.max(Math.abs(x),Math.abs(z+60))>240?size*3:size,k=Math.floor(x/s)*4096+Math.floor(z/s)+(s>size?1e8:0);let b=bins.get(k);if(!b)bins.set(k,b={n:0,i:bins.size} as Bin);b.n++;own[i]=b.i}
   const all=[...bins.values()];for(const b of all){b.ix=new Uint32Array(b.n*3);b.box=new T.Box3()}
@@ -492,9 +493,24 @@ function tiles(scene: T.Scene,mesh: T.Mesh,size: number,lie?: boolean){
     const m=new T.Mesh(t,mesh.material);// level sand casts nothing
     m.castShadow=mesh.castShadow&&(!lie||b.box.max.y-b.box.min.y>1.6);m.receiveShadow=mesh.receiveShadow;Object.assign(m.userData,mesh.userData);scene.add(m);return m})
 }
+// Everything that never moves is drawn as one batch.
+export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
+  const batch=new T.BatchedMesh(still.length,still.reduce((n,[g])=>n+g.attributes.position.count,0),still.reduce((n,[g])=>n+(g.index?.count||0),0),skin('timber'));
+  for(const [g,at] of still){batch.setMatrixAt(batch.addInstance(batch.addGeometry(g)),at);g.dispose()}
+  batch.perObjectFrustumCulled=true;batch.sortObjects=batch.frustumCulled=false;batch.castShadow=batch.receiveShadow=true;return batch
+}
+// Materials by name, so that a worker can shape the world and the page can dress it.
+const wear=(m: T.Material,name: string)=>{m.userData.skin=name;return m};
+const PALM='float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));';
+const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
+export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
+// Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
+export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}
+const DRAWS=189,LOT=850554907; // how often the convoy draws from rnd(), and where it leaves the carpenters' dice
+const mark=(scene: T.Scene,kind: string)=>{const o=new T.Object3D();o.userData.mark=kind;scene.add(o)};
 export type World=ReturnType<typeof buildWorld>;
-export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./contacts.ts').contactShadows>){
-  const out={} as {rim: T.DataTexture; cover: T.Vector3[]; mine: T.Vector3; brazier: T.Vector3; ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]; water: Water; solid: { x: number; z: number; r: number; }[]},mat=rockMat(),R=1500,N=440,ras=new Float32Array(N*N);
+export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: T.DataTexture}){
+  const R=1500,N=440,ras=new Float32Array(N*N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++)ras[j*N+i]=terrain((i/(N-1)-.5)*R,(j/(N-1)-.5)*R-150,SKYLINE);
   let peak=0;for(let i=0;i<ras.length;i++)if(ras[i]>peak)peak=ras[i];// a ray above every summit is done
   const rh=(x: number,z: number)=>{const i=((x/R+.5)*(N-1))|0,j=(((z+150)/R+.5)*(N-1))|0;return i<0||j<0||i>=N||j>=N?0:ras[j*N+i]};
@@ -515,13 +531,17 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
   const wide=LIGHT?(110/COARSE**.5|0):mobile?270:380,close=LIGHT?(100/COARSE**.5|0):mobile?280:400;
   const wp=(u: number)=>Math.sign(u)*(.42*Math.abs(u)+.58*Math.abs(u)**2.4)*735;
   const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*92,(u: number)=>u*92-20);near.castShadow=true;
+  return {vast,near}
+}
 
+export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number,yaw: number,ox?: boolean)=>void},part?: Part){
+  const out={} as {rim: T.DataTexture; cover: T.Vector3[]; mine: T.Vector3; brazier: T.Vector3; ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]; water: Water; solid: { x: number; z: number; r: number; }[]},mat=skin('rock') as T.MeshStandardMaterial,{vast,near}=part?{} as Partial<ReturnType<typeof layGround>>:layGround(scene,mat,out);
   const loose=LIGHT&&ground(true),d=new T.Object3D(),scatter=(n: number,f: (o: T.Object3D,c: number)=>boolean | void)=>{const a: T.Matrix4[]=[];for(let t=0;t<n*12&&a.length<n;t++){if(f(d,a.length)===false)continue;d.updateMatrix();a.push(d.matrix.clone())}return a},
     inst=(g: T.BufferGeometry,m: T.Material,...sets: T.Matrix4[][])=>{if(m===mat&&LIGHT){m=loose as T.Material;g.setAttribute('aOcc',new T.BufferAttribute(new Float32Array(g.attributes.position.count),1));g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3))}const all=LIGHT&&m===loose?sets.flat().filter(k=>Math.hypot(k.elements[8],k.elements[9],k.elements[10])>.33):sets.flat();
       // Plants thin out, and each patch of ground is skipped when out of view.
       if(LIGHT){const patch=new Map<string,T.Matrix4[]>();all.forEach((k,i)=>{if(g.attributes.aW&&i%(all.length>500?4:all.length>100?2:1))return;const e=k.elements,at=Math.floor(e[12]/70)+','+Math.floor(e[14]/70);(patch.get(at)||patch.set(at,[]).get(at)!).push(k)});for(const L of patch.values()){const q=new T.InstancedMesh(g,m,L.length);L.forEach((k: T.Matrix4,i: number)=>q.setMatrixAt(i,k));q.castShadow=true;q.computeBoundingSphere();scene.add(q)}return}
       const patch=new Map<number,T.Matrix4[]>();for(const k of all){const e=k.elements,at=Math.floor((e[12]+60)/120)*999+Math.floor(e[14]/120);(patch.get(at)||patch.set(at,[]).get(at)!).push(k)}
-      for(const L of patch.values()){const q=new T.InstancedMesh(g,m,L.length);L.forEach((k: T.Matrix4,i: number)=>q.setMatrixAt(i,k));q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();q.userData.scatter=true;q.userData.small=g===rough||g.attributes.aW||all.length>2000;scene.add(q)}};
+      for(const L of patch.values()){const q=new T.InstancedMesh(g,m,L.length);L.forEach((k: T.Matrix4,i: number)=>q.setMatrixAt(i,k));q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();q.userData.scatter=true;q.userData.small=g===rough||!!g.attributes.aW||all.length>2000;scene.add(q)}};
   // rocks reuse the terrain material so strata and dust match
   const drifts=new Drifts(),steep=(x: number,z: number)=>Math.hypot(height(x+.6,z)-height(x-.6,z),height(x,z+.6)-height(x,z-.6))/1.2;
   const rough=boulder(LIGHT?0:2,12),fine=boulder(LIGHT?1:6,20),size=V();for(const g of[rough,fine]){g.computeBoundingBox();size.max(g.boundingBox!.max)}
@@ -540,7 +560,7 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
   const pebbles=scatter(3200,(o,c: number)=>{const nr=c<420,x=nr?rnd(-20,20):rnd(-130,130),z=nr?rnd(-13,20):rnd(-230,-40),y=height(x,z);if(nr&&(y<13||fbm(x*.3,z*.3,2)<.45)||!nr&&fbm(x*.06+4,z*.06,2)<.5)return false;const s=(nr?.03:.07)+rnd()**4*(nr?.09:.30);o.position.set(x,y+s*.1,z);o.rotation.set(rnd(6),rnd(6),rnd(6));o.scale.set(s*rnd(.8,1.5),s*rnd(.5,.9),s)});
   halfway.run();
   // tussocks
-  {const g=tussock(Array.from({length:104},()=>rnd())),m=leafMat(GRASS);
+  {const g=tussock(Array.from({length:104},()=>rnd())),m=skin('tussock');
     const wild=scatter(2200,(o,c: number)=>{const near=c<70,x=near?rnd(-26,26):rnd(-280,280),z=near?rnd(-24,30):rnd(-480,-45),y=height(x,z);if(near&&(y<11.5||Math.hypot(x,z)<5)||!near&&fbm(x*.02,z*.02,2)<.45)return false;const s=near?rnd(.35,.8):rnd(.6,2);o.position.set(x,y-.04,z);o.rotation.set(0,rnd(6.28),0);o.scale.set(s,s*rnd(.7,1.1),s)});
    // more of it where water lingers: round the piers, the ruins and the bigger stones
    const spots=[...drifts.at];for(let i=0;i<17;i++)spots.push([-92+i*PITCH,-176-i*LEAN,2.6]);
@@ -554,17 +574,17 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
    inst(shrub(),m,bush);
    inst(g,m,grown,scatter(900,(o,c: number)=>{const[x0,z0,r]=spots[c%spots.length],a=lr(0,6.283),q=r*lr(.75,1.5),x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q,s=lr(.3,1.1);if(fbm(x*.05,z*.05+3,2)<.42)return false;o.position.set(x,height(x,z)-.04,z);o.rotation.set(0,lr(0,6.28),0);o.scale.set(s,s*lr(.6,1),s)}))}
 
-  // Everything that never moves is drawn as one batch.
-  const still: [T.BufferGeometry,T.Matrix4][]=[];const put=(k: Timber,x: number,z: number,ry=0,dy=0)=>still.push([LIGHT?simplify(k.done(),.08*COARSE):indexed(k.done()),new T.Matrix4().makeRotationY(ry).setPosition(x,height(x,z)+dy,z)]);
+  const still: [T.BufferGeometry | null,T.Matrix4][]=[];const put=(k: Timber | null,x: number,z: number,ry=0,dy=0)=>still.push([!k?null:LIGHT?simplify(k.done(),.08*COARSE):indexed(k.done()),new T.Matrix4().makeRotationY(ry).setPosition(x,height(x,z)+dy,z)]);
   const S=STATION;S.y=height(S.x,S.z);
   // the caravan
-  convoy((k,x: number,z: number,ry: number,dy: number,kind)=>{
+  const settle=(k: Timber | null,x: number,z: number,ry: number,dy: number,kind?: 'wagon' | 'ox')=>{
     put(k,S.x+x,S.z+z,ry,dy);
     // Bed and wheels, the drawbar or the yoked pair, and each ox.
     const box=(u: number,v: number,hx: number,hz: number,o: {hood?: boolean; top: number})=>solid({x:S.x+x+u*Math.cos(ry)+v*Math.sin(ry),z:S.z+z+v*Math.cos(ry)-u*Math.sin(ry),hx,hz,ry,...o});
     if(kind==='wagon'){const hood=x===-4.6;box(0,-.05,1.2,2.2,{hood,top:1.7});if(hood)box(0,4.7,1.08,2.5,{hood,top:1.6});else box(0,3.3,.3,1.15,{top:.95})}
     if(kind)contacts.convoy(S.x+x,S.z+z,ry,kind==='ox')
-  });
+  };
+  if(part){part.seed!(seedNow());convoyPlaces((...a)=>settle(null,...a));for(let i=0;i<DRAWS;i++)rnd();grain(LOT);part.dealt!(seedNow(),LOT)}else{let n=0;const s0=seedNow();convoy(settle);if((globalThis as any).DICE){const e=seedNow();reseed(s0);while(seedNow()!==e){rnd();n++}(globalThis as any).DICE=[n,grain()]}}
   for(const [x,z,r] of PROPS)solid({x:S.x+x,z:S.z+z,r,top:r>.3?.6:9});
   OBST.push({x:S.x,z:S.z,r:8.4});for(const[x,z,ry,l,h]of[[-4.6,1.8,.95,1.5,2.5],[2,-1.8,.35,1.5,2],[5.2,3.6,-.7,1.5,1.9]])for(const q of[-1,0,1])COL.push({convoy:true,x:S.x+x+Math.sin(ry)*q*l,z:S.z+z+Math.cos(ry)*q*l,r:.95,y0:S.y,y1:S.y+h});
   // all masonry goes into one mesh with its own material
@@ -620,16 +640,16 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
    for(const[a,c,r]of[[3.2,5.4,2.4],[7.4,6.6,1.8],[4.4,-5.2,2.1],[8.8,-4.4,1.35]])solid({x:x+a,z:z+c,r});
    for(const a of[.4,2.5,4.6])solid({x:x+4.2+Math.cos(a)*1.5,z:z-2.7+Math.sin(a)*1.5,r:.12});for(const[a,c,r]of[[3.2,5.4,1.5],[4.4,-5.2,1.4],[5.6,0,.8]])COL.push({x:x+a,z:z+c,r,y0:y-1,y1:y+1.3})}
   // date palms
-  {const R=Array.from({length:72},()=>rnd()),leaf=leafMat('float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));'),near=palm(R),keep=dice,far=LIGHT?near:palm(R,1.9);dice=keep;
+  {const R=Array.from({length:72},()=>rnd()),leaf=skin('palm'),near=palm(R),keep=dice,far=LIGHT?near:palm(R,1.9);dice=keep;
    // Each tree on its own, so that those out of view are skipped.
    PALMS.forEach(([x,z],i)=>{solid({x,z,r:.36});const d=new T.Object3D(),s=rnd(.8,1.15);d.position.set(x,height(x,z)-.15,z);d.rotation.set(0,rnd(6),0);d.scale.setScalar(s);d.updateMatrix();const q=new T.InstancedMesh(Math.hypot(x,z)<82?near:far,leaf,1);q.setMatrixAt(0,d.matrix);q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();q.boundingSphere!.radius+=1;scene.add(q);OBST.push({x,z,r:.5});COL.push({x,z,r:.2,y0:height(x,z),y1:height(x,z)+6*s});drifts.add(x,z,1.3*s,.2)})}
   // the lookout: dry-stone wall, awning, brazier, jars and spare quivers
   {M.m.identity();for(let i=0;i<34;i++){const x=-11+i*.68,z=-14.2+Math.abs(x)*.12+rnd(-.12,.12),y=height(x,z);for(let l=0;l<2;l++)M.box(rnd(.62,.8),.33,rnd(.42,.56),{p:[x+(l%2)*.3,y+.13+l*.31,z+rnd(-.05,.05)],r:[rnd(-.05,.05),rnd(-.2,.2),rnd(-.05,.05)],b:.05,rough:.045,chip:.35})}
    // The old tent drew 38 numbers here. They still go by, because the fight uses the same dice.
-   for(let i=0;i<38;i++)rnd();out.brazier=camp(scene,height,6,-3,-.35)}
-  {const m=new T.Mesh(LIGHT?simplify(M.geometry(),(x,y,z: number)=>(z<-150?.4:z<-30?.12:.08)*COARSE):M.geometry(),stoneMat());m.castShadow=m.receiveShadow=true;if(LIGHT)split(scene,m,m.material);else tiles(scene,m,40);
-   const bare=near.geometry,heaps=drifts.geometry();if(LIGHT)heaps.setAttribute('aCl',new T.BufferAttribute(new Float32Array(heaps.attributes.position.count*3),3));if(LIGHT)bare.setAttribute('aCl',new T.BufferAttribute(new Float32Array(bare.attributes.position.count*3),3));near.geometry=mergeGeometries([bare,heaps]);bare.dispose()}
-  out.ground=[vast,near];near.userData.dry=true;if(!LIGHT){tiles(scene,vast,70);tiles(scene,near,24,true)}out.water=pools(scene,height);
+   for(let i=0;i<38;i++)rnd();out.brazier=camp(skin,scene,height,6,-3,-.35)}
+  {const m=new T.Mesh(LIGHT?simplify(M.geometry(),(x,y,z: number)=>(z<-150?.4:z<-30?.12:.08)*COARSE):M.geometry(),skin('stone') as T.MeshStandardMaterial);m.castShadow=m.receiveShadow=true;if(LIGHT)split(scene,m,m.material);else tiles(scene,m,40);
+   const heaps=drifts.geometry();if(!near)part!.heaps!(heaps);else{const bare=near.geometry;if(LIGHT)heaps.setAttribute('aCl',new T.BufferAttribute(new Float32Array(heaps.attributes.position.count*3),3));if(LIGHT)bare.setAttribute('aCl',new T.BufferAttribute(new Float32Array(bare.attributes.position.count*3),3));near.geometry=mergeGeometries([bare,heaps]);bare.dispose()}}
+  if(vast&&near){out.ground=[vast,near];near.userData.dry=true;if(!LIGHT){tiles(scene,vast,70);tiles(scene,near,24,true)}out.water=pools(scene,height)}else{mark(scene,'ground');mark(scene,'water')}
   // talus: broken rock on the slopes under the cliffs, most of it where the player looks
   const FANS=[3,2,3,2,3,5,4,1];
   inst(chipStone(1.7,1.5,1.6),mat,pebbles,scatter(2600,o=>{const[mx,mz,r]=MESAS[FANS[lr()*8|0]],a=lr(0,6.283),q=r*lr(.9,1.75),x=mx+Math.cos(a)*q,z=mz+Math.sin(a)*q;if(z>-34&&Math.abs(x)<50||(mx-x)*mx+(mz-z)*(mz+60)<0)return false;
@@ -639,9 +659,7 @@ export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./
    scatter(260,o=>{const[mx,mz,r]=MESAS[FANS[lr()*8|0]],a=lr(0,6.283),q=r*lr(.85,1.45),x=mx+Math.cos(a)*q,z=mz+Math.sin(a)*q,y=height(x,z),k=steep(x,z);if(z>-34||(mx-x)*mx+(mz-z)*(mz+60)<0||Math.hypot(x+44,z+57)<14||y<2||k>.9||k<.2||fbm(x*.05+9,z*.05,2)<.44)return false;
     const s=.5+lr()**2.6*2.3;o.position.set(x,y+s*.15,z);o.rotation.set(lr(-.5,.5),lr(0,6.28),lr(-.5,.5));o.scale.set(s*lr(.8,1.6),s*lr(.4,.9),s);
     if(!open(x,z,s*1.2))o.scale.setScalar(0);else solid({x,z,r:s*1.2,rock:1,top:s*.7})}));
-  const batch=new T.BatchedMesh(still.length,still.reduce((n,[g])=>n+g.attributes.position.count,0),still.reduce((n,[g])=>n+(g.index?.count||0),0),hullMat());batch.material.userData.soil=1;
-  for(const [g,at] of still){batch.setMatrixAt(batch.addInstance(batch.addGeometry(g)),at);g.dispose()}
-  batch.perObjectFrustumCulled=true;batch.sortObjects=batch.frustumCulled=false;batch.castShadow=batch.receiveShadow=true;scene.add(batch);
+  if(part)mark(scene,'batch'),part.places!(still);else scene.add(joinStill(still as [T.BufferGeometry,T.Matrix4][]));
   // What the player walks around at the camp: tent posts, bed, jars, brazier and boulders.
   const c=Math.cos(-.35),s=Math.sin(-.35);
   out.solid=[[-3,0,.1],[3,0,.1],[-3,4,.1],[3,4,.1],[3.9,.2,.45],[1.4,3,.5],[2.1,3,.45],[-2.2,3,.5],[-1.6,3,.5],[-1,3,.5],[2.72,2.05,.42]].map(([u,v,r])=>({x:6+u*c+v*s,z:-3+v*c-u*s,r}));

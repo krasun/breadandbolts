@@ -1,11 +1,15 @@
 import {build} from 'esbuild';
 import fs from 'node:fs';
+import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {brotliCompressSync,constants} from 'node:zlib';
 
 type Data=string|Buffer;
 
-const result=await build({entryPoints:['src/start.ts'],bundle:true,loader:{'.m4a':'dataurl','.svg':'text'},minify:true,format:'iife',write:false,target:'es2022',tsconfigRaw:{},legalComments:'none'});
+const options={bundle:true,loader:{'.m4a':'dataurl','.svg':'text'},minify:true,format:'iife',write:false,target:'es2022',tsconfigRaw:{},legalComments:'none'} as const;
+const result=await build({...options,entryPoints:['src/start.ts'],define:{SHAPER:'false'}});
+// The workers that shape the world draw nothing, so theirs is a much smaller three.js.
+const world=await build({...options,entryPoints:['src/shaper.ts'],define:{SHAPER:'true'},plugins:[{name:'slim three',setup(b){b.onResolve({filter:/^three$/},()=>({path:path.resolve('src/three-shapes.ts')}))}}]});
 const template=fs.readFileSync('src/index.html','utf8').replace('/*TOUCH*/',fs.readFileSync('src/touch.css','utf8'));
 const read=(name: string)=>fs.readFileSync('src/'+name);
 const inline=(name: string,type: string)=>'data:'+type+';base64,'+read(name).toString('base64');
@@ -14,6 +18,7 @@ const photo=(k: string)=>'tex/'+k+(['QUILL','SKY','FACES'].includes(k)?'.webp':'
 const music='epic-middle-eastern-percussion.m4a';
 const opening='shots/opening.webp';
 const wagon='tex/caravan.webp';
+const shaper=world.outputFiles[0].text.replaceAll('</script','<\\/script');
 const code=result.outputFiles[0].text.replaceAll('</script','<\\/script');
 const body=read('tex/BODY.pack').toString('base64');
 const bundle=template.split('<!--game-->')[1]
@@ -24,7 +29,7 @@ function write(path: string,data: Data){
   fs.writeFileSync(path,data);
   console.log(path,Buffer.byteLength(data),'bytes');
 }
-write('bread-and-bolts.html',fonts(n=>inline(n,'font/woff2')).replace('{{SHARE}}','').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',inline(opening,'image/webp')).replace('{{WAGON}}',inline(wagon,'image/webp'))
+write('bread-and-bolts.html',fonts(n=>inline(n,'font/woff2')).replace('{{SHARE}}','').replace('{{CREW}}',()=>'<script type="text/plain" id="shaper">'+shaper+'</script><script>hireCrew(Promise.resolve(document.getElementById("shaper").textContent))</script>').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',inline(opening,'image/webp')).replace('{{WAGON}}',inline(wagon,'image/webp'))
   .replace('{{GAME}}',()=>'<script>'+bundle.replace(/\{\{T:(\w+)\}\}/g,(_,k)=>inline(photo(k),'image/'+(photo(k).endsWith('webp')?'webp':'jpeg')))+'</script>'
     +'<script>document.getElementById("soundtrack").src="'+inline(music,'audio/mp4')+'"</script>')
   .replace('{{AUDIO}}','preload="metadata"'));
@@ -85,7 +90,7 @@ if(!matchMedia('(pointer: coarse)').matches)return load(plain,loadFailure);
 load(plain.replace('assets/','br/'),()=>load(plain,loadFailure));
 document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:${JSON.stringify(manifest)}}));
 if(navigator.serviceWorker&&!location.hash.includes('test'))setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),12000)})()</script>`;
-write('dist/index.html',fonts(n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon)))
+write('dist/index.html',fonts(n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{CREW}}','<script>hireCrew(fetch("'+asset('shaper.js',shaper)+'",{priority:"high"}).then(r=>{if(!r.ok)throw 0;return r.text()}))</script>').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon)))
   .replace('{{GAME}}',()=>start+hints+analytics)
   .replace('{{AUDIO}}','preload="none" data-src="'+asset(music,read(music))+'" data-phone="'+quiet+'"'));
 const html=fs.readFileSync('dist/index.html','utf8');

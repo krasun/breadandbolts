@@ -1,5 +1,6 @@
 // What the whole game shares: the state of the round (S), the keys held down (K), timers and small page helpers.
 import {V} from '../core.ts';
+import {mobile} from '../light.ts';
 import type {Flag, GameState} from '../types.ts';
 import {BOLTS} from './rules.ts';
 
@@ -19,7 +20,7 @@ interface Elements {
 }
 export const $ = <I extends string>(i: I) => document.getElementById(i) as I extends keyof Elements ? Elements[I] : HTMLElement;
 export const TEST = location.hash.includes('test');
-export const mobile = matchMedia('(pointer: coarse)').matches;
+export {mobile};
 export let touching = mobile;
 document.body.classList.toggle('touch', touching);
 addEventListener(

@@ -8,6 +8,8 @@ import {FX} from '../fx.ts';
 import {LIGHT, SUPPORTED} from '../light.ts';
 import {STATION, buildWorld, height} from '../world.ts';
 import {$, TEST, mobile} from './state.ts';
+import {openParts} from '../crew.ts';
+import type {Parts} from '../crew.ts';
 import type {World} from '../world.ts';
 import type {LitMesh} from '../types.ts';
 
@@ -65,8 +67,8 @@ export const scr = (p: T.Vector3, o = V()) => {
 };
 // Keep the presentation surface stable. Only the offscreen passes scale under load.
 export const safe = {l: 0, r: 0, b: 0};
-export function openWorld() {
-  W = buildWorld(scene, contacts);
+export function openWorld(parts: Parts | null) {
+  W = parts ? openParts(parts, scene, contacts) : buildWorld(scene, contacts);
   // Cast from the lit faces. The far side of a half-buried stone lies under the sand and casts nothing.
   // Cloth is a single layer and casts from either side.
   scene.traverse(((m: LitMesh) => {

@@ -7,12 +7,16 @@ declare module '*.m4a' {
   const url: string;
   export default url;
 }
+// True in the workers that shape the world, which draw nothing.
+declare const SHAPER: boolean;
 declare const BODY: string;
 type TextureKey = 'pFaces' | 'pS' | 'pR' | 'pP' | 'pL' | 'nR' | 'nS' | 'nP' | 'sky' | 'pQuill';
 declare const TEX: Record<TextureKey, string>;
 declare function showProgress(value: number, label?: string): void;
 declare function noGraphics(): void;
 declare function loadFailure(): void;
+// The workers that shape the world, or nothing where they cannot run.
+declare let CREW: {workers: Worker[]; news: {role: string}[]; hear: ((news: {role: string})=>void) | null; done?: boolean} | undefined;
 interface Window {
   // Pirsch analytics, once its script has arrived. Only the public site has it.
   pirsch?: (name: string, options?: object) => Promise<unknown> | undefined;

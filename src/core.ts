@@ -6,7 +6,7 @@ import type {Geometry, PartOptions, Uniforms, XYZ} from './types.ts';
 export const V=(x=0,y=0,z=0):T.Vector3=>new T.Vector3(x,y,z);
 export const clamp=(x:number,a=0,b=1):number=>x<a?a:x>b?b:x, lerp=(a:number,b:number,t:number):number=>a+(b-a)*t;
 export const sstep=(a: number,b: number,x: number)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
-let seed=7;export const rnd=(a=1,b?:number):number=>{seed=(seed*16807)%2147483647;const r=seed/2147483647;return b===undefined?r*a:a+r*(b-a)};
+let seed=7;export const seedNow=()=>seed,reseed=(s: number)=>{seed=s};export const rnd=(a=1,b?:number):number=>{seed=(seed*16807)%2147483647;const r=seed/2147483647;return b===undefined?r*a:a+r*(b-a)};
 export const hash=(x:number,y:number):number=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 // The four corners of a cell share most of their hash, so it is written out once here.
 export function noise(x: number,y: number){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
@@ -36,6 +36,7 @@ vec4 air(vec3 fv,float dist,float density,vec3 sun){float dy=fv.y*dist/24.;dy=ab
 // Shadows of the drifting clouds. They cross the far basin and stop short of the fight.
 // They are far wider than a triangle, so the vertices carry them: x on the ground, y for the
 // air on the way there, which draws faint shafts across the distance.
+if(!SHAPER){
 T.ShaderChunk.fog_pars_vertex=`#ifdef USE_FOG
 varying float vFogDepth;varying vec2 vCloud;uniform vec2 cloudT;
 float cloud(vec3 w){vec2 p=w.xz-vec2(${(SUN.x/SUN.y).toFixed(4)},${(SUN.z/SUN.y).toFixed(4)})*w.y;float e=length(p+vec2(0.,70.));if(e<150.)return 0.;vec2 q=p*.021-cloudT*vec2(.05,.016);
@@ -86,6 +87,7 @@ T.ShaderChunk[k]=c.slice(0,a)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
    for(int i=0;i<7;i++){float f=sqrt((float(i)+.5)/7.),g=an+float(i)*2.3999632;vec2 o=vec2(cos(g),sin(g))*f*sr;float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o));if(d<shadowCoord.z+dot(gs,o)){bs+=d;bn+=1.;}}
    if(bn<.5)shadow=1.;else{float pn=clamp((shadowCoord.z-bs/bn)*shadowRadius,1.1*tx.x,22.*tx.x);shadow=0.;for(int i=0;i<12;i++){float f=sqrt((float(i)+.5)/12.),g=an+float(i)*2.3999632;vec2 o=vec2(cos(g),sin(g))*f*pn;shadow+=texture2DCompare(shadowMap,shadowCoord.xy+o,shadowCoord.z+dot(gs,o));}shadow/=12.;}
   `+c.slice(b)}
+}
 // Send only the instances in use. An empty batch costs no draw call and no upload.
 export function upload(mesh:T.InstancedMesh){
   mesh.visible=mesh.count>0;if(!mesh.visible)return;

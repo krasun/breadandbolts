@@ -5,6 +5,7 @@ import * as T from 'three';
 import {makeSky, bake} from './core.ts';
 import {early} from './game/early.ts';
 import {bakePlumage} from './eagle.ts';
+import {crewWork} from './crew.ts';
 import {LIGHT, groundFor, paintGround, split, stillSky} from './light.ts';
 import {camera} from './game/cameras.ts';
 import {hangRange} from './game/targets.ts';
@@ -79,6 +80,7 @@ function paint(sky: T.Mesh<T.SphereGeometry, T.ShaderMaterial>) {
 
 async function load() {
   for (const k in STAND) standIn(k as TextureKey);
+  const parts = crewWork(!LIGHT);
   let skyReady = false;
   const opening = Promise.all(
     (Object.keys(TEX) as TextureKey[])
@@ -113,13 +115,18 @@ async function load() {
   scene.environmentIntensity = 0.5;
   gs.environmentIntensity = 0.62;
   await tick(0.22, 'Laying the salt road');
-  await running();
-  openWorld();
-  halfway.run();
+  const made = await parts;
+  if (!made) await running();
+  openWorld(made);
+  // Made here, the world took long enough for the shaders to be ready.
+  if (!made) halfway.run();
   if (!LIGHT) fenceShadows();
-  compile(scene, cam);
+  if (!made) compile(scene, cam);
   await tick(0.45, 'Waking the raiders');
   await helped;
+  halfway.run();
+  // Only now: next to the stand-in lamps, the lamps of the world would ask for shaders nobody uses.
+  if (made) compile(scene, cam);
   raisePeople();
   compile(scene, cam);
   await tick(0.65, 'Preparing the arbalest');

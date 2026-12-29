@@ -1,13 +1,13 @@
 // The lookout's own camp behind you: a striped awning on guyed poles, a bed, jars, crates and a brazier.
 import * as T from 'three';
-import {V,hullMat,noise,sstep,lerp} from './core.ts';
+import {V,noise,sstep,lerp} from './core.ts';
 import {Timber,amphora,block,coil,cord,crate,paint,hue,sheet,sway,nail} from './wagons.ts';
 import type {Height} from './types.ts';
 
 let dice=5;const own=(a=0,b=1)=>{dice=dice*16807%2147483647;return a+dice/2147483647*(b-a)};
 const WOOD=0x6f5038,DARK=0x4a3222,IRON=0x2c2a29;
 // x,z: where it stands, turned by ry. Every piece rests on the ground below it.
-export function camp(scene: T.Scene,height: Height,x: number,z: number,ry: number){
+export function camp(skin: (k: string)=>T.Material,scene: T.Scene,height: Height,x: number,z: number,ry: number){
   const k=new Timber(),C=Math.cos(ry),S=Math.sin(ry),y0=height(x,z),g=(u: number,v: number)=>height(x+u*C+v*S,z+v*C-u*S)-y0;
   const wood={m:0,ro:.9,w:.16};
   // poles, leaning out against the pull of their ropes
@@ -43,6 +43,6 @@ export function camp(scene: T.Scene,height: Height,x: number,z: number,ry: numbe
   {const u=3.9,v=.2,y=g(u,v),iron={c:IRON,m:.8,ro:.6,w:.6};for(const a of [0,2.09,4.19]){const c=Math.cos(a),s=Math.sin(a);k.tube([[u+c*.45,y-.03,v+s*.45],[u+c*.33,y+.10,v+s*.33],[u+c*.21,y+.55,v+s*.21],[u+c*.27,y+.99,v+s*.27]],.018,iron,18);k.ball(.032,{...iron,p:[u+c*.45,y,v+s*.45],s:[1.2,.6,1.2]},8)}
    k.tor(.225,.010,{...iron,p:[u,y+.52,v],r:[1.5708,0,0]},28);k.lathe([[0,.86],[.16,.875],[.28,.95],[.345,1.055],[.365,1.06],[.36,1.075],[.33,1.07],[.265,.975],[.15,.91],[0,.90]],{...iron,p:[u,y,v]},30);for(let i=0;i<12;i++){const a=i*.5236;nail(k,[u+Math.cos(a)*.352,y+1.045,v+Math.sin(a)*.352],[Math.cos(a),.1,Math.sin(a)],.011)}
    for(let i=0;i<34;i++){const a=i*2.4,r=.255*Math.sqrt((i+.5)/34),hot=own()<.52,s=own(.028,.052);k.add(new T.IcosahedronGeometry(s,0),{p:[u+Math.cos(a)*r,y+.985+own(0,.03)+.03*(1-r*4),v+Math.sin(a)*r],r:[own(0,3),own(0,3),0],s:[1.5,.8,1],c:hot?[0xff6a20,0xff4a10,0xff8a3a][i%3]:[0x1a1716,0x5a534d,0x2a2522][i%3],e:hot?own(1.2,2.8):0,m:0,ro:1,w:0})}}
-  const m=k.mesh(hullMat({side:T.DoubleSide}));m.position.set(x,y0,z);m.rotation.y=ry;m.userData.sheer=true;m.material.shadowSide=T.DoubleSide;scene.add(m);m.updateMatrixWorld();
+  const m=k.mesh(skin('awning'));m.position.set(x,y0,z);m.rotation.y=ry;m.userData.sheer=true;scene.add(m);m.updateMatrixWorld();
   return V(3.9,g(3.9,.2)+1.05,.2).applyMatrix4(m.matrixWorld)
 }

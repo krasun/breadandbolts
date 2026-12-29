@@ -259,7 +259,13 @@ const slats=(k: Kit,w: number,h: number,d: number,p: number[],q: T.Quaternion,i:
     k.box(w-.05,h-.04,d-.05,{p,q,c:0x2a1c12,m:0,w:.16});const n=3;for(let j=0;j<n;j++){const y=(j-1)*h/n,o={q,m:0,w:.16,b:.007,c:[0x6b482d,0x7a5334,0x5d4029][(i+j)%3]};for(const e of[-1,1]){k.box(w,h/n-.012,.03,{...o,p:at(0,y,e*(d/2-.012))});k.box(.03,h/n-.012,d-.04,{...o,p:at(e*(w/2-.012),y,0)})}k.box(w,.03,d/n-.012,{...o,p:at(0,h/2-.01,(j-1)*d/n)})}
     for(const a of[-1,1])for(const b of[-1,1])k.box(.05,h+.02,.05,{p:at(a*(w/2-.012),0,b*(d/2-.012)),q,c:DARK,m:0,w:.16,b:.007});const e=.012;cord(k,[[0,-h/2,-d/2-e],[0,h/2+e,-d/2-e],[.01,h/2+.02,0],[0,h/2+e,d/2+e],[0,-h/2,d/2+e]].map(a=>at(...a as XYZ)),.012,{},16)};
 export const crate=(k: Kit,w: number,h: number,d: number,p: number[],ry: number,i=0)=>{const q=new T.Quaternion().setFromEuler(new T.Euler(0,ry,0));slats(k,w,h,d,p,q,i,(x: number,y: number,z: number)=>V(x,y,z).applyQuaternion(q).add(V(...p)).toArray())};
-export function convoy(put: (k: Timber,x: number,z: number,ry: number,dy: number,kind?: 'wagon' | 'ox')=>void){hide();let k=new Timber();const place=(style: number,x: number,z: number,ry: number,oxen: number)=>{k=new Timber();wagon(k,style);if(oxen){
+export type Put=(k: Timber,x: number,z: number,ry: number,dy: number,kind?: 'wagon' | 'ox')=>void;
+// What convoy() places, in its order, for those who need only the places.
+export function convoyPlaces(put: (x: number,z: number,ry: number,dy: number,kind?: 'wagon' | 'ox')=>void){
+  for(const[style,x,z,ry]of[[0,-4.6,1.8,.95],[1,2.0,-1.8,.35],[2,5.2,3.6,-.7]]){put(x,z,ry,style===1?-.045:0,'wagon');
+    if(!style)for(const s of[-1,1]){const c=Math.cos(ry),n=Math.sin(ry),lx=s*.62,lz=5.35;put(x+c*lx+n*lz,z-n*lx+c*lz,ry,0,'ox')}}
+  put(0,0,0,0)}
+export function convoy(put: Put){hide();let k=new Timber();const place=(style: number,x: number,z: number,ry: number,oxen: number)=>{k=new Timber();wagon(k,style);if(oxen){
       k.bar([0,.82,4.1],[0,1.38,6.34],.060,{c:WOOD,m:0,w:.16,r2:.048},9);
       // Yoke: a carved beam that lies on both necks in front of the hump, lashed to the pole
       k.add(sheet((u: number,v: number)=>{const x=u*2-1,a=v*6.2832,n=Math.exp(-(((Math.abs(x)-.62)/.2)**2)),r=.070-.014*Math.abs(x)**3+.003*Math.sin(x*31);return[x*1.02,1.555+.075*n+Math.sin(a)*r*(1-.18*n),6.09-Math.cos(a)*r*1.05]},36,10,true),{c:WOOD,m:0,w:.16,axis:[1,0,0]});
@@ -282,6 +288,7 @@ slats(k,w,h,d,p,q,i,at)}
   k.bar([6.9,0,-3.2],[6.9,5.2,-3.2],.045,{c:DARK,m:0,w:.16},9);k.bar([6.2,4.7,-3.2],[7.6,4.7,-3.2],.03,{c:DARK,m:0,w:.16},8);coil(k,[6.87,4.7,-3.2],[6.93,4.7,-3.2],.058,.012,4);k.ball(.09,{p:[6.9,5.28,-3.2],c:0xc49a45,m:.8,ro:.35,w:.3});{const g=new T.PlaneGeometry(1.2,1.3,24,20),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=.65-p.getY(i);p.setZ(i,.07*Math.sin(x*8)*y+.02*Math.sin(x*21+y*3)*y);p.setY(i,p.getY(i)+.012*Math.cos(x*31.4)*(y<.01?1:0))}g.computeVertexNormals();
     const back=g.clone();back.setIndex(Array.from(g.index!.array).reverse());back.attributes.normal.array.forEach((v,i,a)=>a[i]=-v);const fade=(c: T.Color,x: number,y: number,z: number)=>{const h=y-3.38;c.multiplyScalar(.80+.35*noise(x*5,y*5));c.lerp(hue(0xcaa054),(h>.07&&h<.13||Math.abs(x-6.9)>.54&&Math.abs(x-6.9)<.57)?.8:0);c.lerp(hue(0x8d6a45),.35*sstep(.35,0,h))};for(const f of[g,back]){k.add(f,{p:[6.9,4.03,-3.18],c:0x2b8a86,m:0,ro:1,w:.121});paint(k,fade);sway(k,(x,y: number)=>.10*sstep(4.68,3.38,y))}for(let i=0;i<7;i++)k.tor(.034,.006,{p:[6.36+i*.18,4.695,-3.2],r:[0,1.5708,0],c:0xc49a45,m:.8,w:.3},9)}put(k,0,0,0,0)}
 // The props around the wagons, as [x, z, radius] from the middle of the camp.
+export const herd=hide;
 export const PROPS=[...RIG.lines.flatMap(([a,b])=>[a,b]).map(q=>[...q,.24]),...RIG.arms.map(([x,z])=>[x,z,.14]),[6.9,-3.2,.08],
   [-7.4,-2.9,.55],[-6.2,-2.95,.55],[-5,-3,.55],[-6.8,-1.75,.55],[-5.6,-1.8,.55],[10.9,.2,.5],
   ...Array.from({length:9},(_,i)=>[8.72+(i%3)*.56,-2.28+(i/3|0)*.56,.21])];
