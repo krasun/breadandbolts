@@ -1,7 +1,8 @@
 // The stage: renderer, scenes, cameras, the sun and the world itself. Also scratch vectors, which any call may overwrite.
 import {auras} from '../aura.ts';
 import {contactShadows} from '../contacts.ts';
-import {Post, SUN, T, V} from '../core.ts';
+import * as T from 'three';
+import {Post, SUN, V} from '../core.ts';
 import {birds} from '../flock.ts';
 import {FX} from '../fx.ts';
 import {LIGHT, SUPPORTED} from '../light.ts';

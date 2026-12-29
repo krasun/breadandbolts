@@ -1,5 +1,6 @@
 // Footprints pressed into the sand. The oldest are reused.
-import {T, U, V} from '../core.ts';
+import * as T from 'three';
+import {U, V} from '../core.ts';
 import {depthAt} from '../water.ts';
 import {height} from '../world.ts';
 import {M4, Q4, UP, cb, cc, scene} from './stage.ts';

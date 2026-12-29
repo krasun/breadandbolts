@@ -1,4 +1,5 @@
-import {T} from './core.ts';
+import * as T from 'three';
+
 import type {Ghost, Shot} from './types.ts';
 
 // Recover the last fraction of a second of each parabola from its current

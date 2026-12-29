@@ -1,5 +1,6 @@
 // The lookout's own camp behind you: a striped awning on guyed poles, a bed, jars, crates and a brazier.
-import {T,V,hullMat,noise,sstep,lerp} from './core.ts';
+import * as T from 'three';
+import {V,hullMat,noise,sstep,lerp} from './core.ts';
 import {Timber,amphora,block,coil,cord,crate,paint,hue,sheet,sway,nail} from './wagons.ts';
 import type {Height} from './types.ts';
 

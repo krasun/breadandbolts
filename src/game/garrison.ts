@@ -1,6 +1,7 @@
 // Towers: building, crews, damage and collapse.
 import {seek} from '../bodies.ts';
-import {Kit, T, V, clamp, hullMat, lerp, rnd, tinted, upload} from '../core.ts';
+import * as T from 'three';
+import {Kit, V, clamp, hullMat, lerp, rnd, tinted, upload} from '../core.ts';
 import {shake} from '../feel.ts';
 import {DECK, type Piece, Tower} from '../towers.ts';
 import {BEARER} from '../waves.ts';

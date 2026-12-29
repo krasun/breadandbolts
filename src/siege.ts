@@ -1,4 +1,5 @@
-import {T,V,clamp,lerp,rnd} from './core.ts';
+import * as T from 'three';
+import {V,clamp,lerp,rnd} from './core.ts';
 import {height,STATION} from './world.ts';
 import {engine} from './engines.ts';
 import {arrival} from './tactics.ts';

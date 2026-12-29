@@ -1,5 +1,6 @@
 // Builds the scene behind the loading screen, in the order the player would notice it, then starts the round.
-import {makeSky, T, bake} from './core.ts';
+import * as T from 'three';
+import {makeSky, bake} from './core.ts';
 import {bakePlumage} from './eagle.ts';
 import {LIGHT, groundFor, paintGround, split, stillSky} from './light.ts';
 import {camera} from './game/cameras.ts';

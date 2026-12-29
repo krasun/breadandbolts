@@ -1,5 +1,6 @@
 // Surface swatches for people: one small texture array, one kind per material.
-import {T,clamp} from './core.ts';
+import * as T from 'three';
+import {clamp} from './core.ts';
 export const KIND={PLAIN:0,LINEN:1,WOOL:2,MAIL:3,LEATHER:4,HAIR:5,SKIN:6,METAL:7,CALIGA:8,PLAID:9,CARD:10};
 // Kit and layer options. In a Crowd geometry aMat is roughness, metalness, kind, occlusion.
 const mt=(e: number,ro: number,m=0)=>({e,ro,m,w:1});

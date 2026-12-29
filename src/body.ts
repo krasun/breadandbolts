@@ -1,6 +1,7 @@
 // Continuous skinned people. Base anatomy: MakeHuman body (CC0). Clothing is grown from that body here.
 import {LIGHT,COARSE,people,simplify} from './light.ts';
-import {PH,T,V,Kit,U,clamp,lerp,sstep,rnd,noise} from './core.ts';
+import * as T from 'three';
+import {PH,V,Kit,U,clamp,lerp,sstep,rnd,noise} from './core.ts';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {helmets} from './human.ts';
 import {MT,KIND,swatches} from './cloth.ts';

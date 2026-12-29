@@ -1,4 +1,5 @@
-import {T,clamp} from './core.ts';
+import * as T from 'three';
+import {clamp} from './core.ts';
 import {height} from './world.ts';
 import type {Tower} from './towers.ts';
 import type {Actors, Husk} from './types.ts';

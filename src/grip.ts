@@ -1,6 +1,7 @@
 // Hand in foregrip space. Measurements in mm. Fuse the palm, tendons and
 // phalanges once so joints stay continuous in the close first-person camera.
-import {T,V,Kit,clamp,lerp,sstep} from './core.ts';
+import * as T from 'three';
+import {V,Kit,clamp,lerp,sstep} from './core.ts';
 import {sdf,net} from './human.ts';
 import type {Geometry, PartOptions, Stuff, Vec, XYZ} from './types.ts';
 const {sm,cone,ell}=sdf;

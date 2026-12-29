@@ -1,5 +1,6 @@
 // Drawing a frame, and keeping frames fast enough.
-import {SUN, T, V, clamp, sstep} from '../core.ts';
+import * as T from 'three';
+import {SUN, V, clamp, sstep} from '../core.ts';
 import {LIGHT, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
 import {height} from '../world.ts';
 import {gun} from './gun.ts';

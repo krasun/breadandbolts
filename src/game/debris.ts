@@ -1,5 +1,6 @@
 // Pieces that fly off and come to rest: shards, planks and shields.
-import {Kit, T, V, lerp, rnd, tinted} from '../core.ts';
+import * as T from 'three';
+import {Kit, V, lerp, rnd, tinted} from '../core.ts';
 import {height} from '../world.ts';
 import {G} from './rules.ts';
 import {cb, scene} from './stage.ts';

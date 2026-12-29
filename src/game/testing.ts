@@ -1,5 +1,6 @@
 // The handle the browser checks use, as window.G. Only pages opened with #test have it.
-import {T, V} from '../core.ts';
+import * as T from 'three';
+import {V} from '../core.ts';
 import {eagles} from '../eagle.ts';
 import {LIGHT} from '../light.ts';
 import {height, STATION} from '../world.ts';
@@ -29,7 +30,8 @@ const handle = () => ({
   S,
   K,
   V,
-  T,
+  // Named one by one: handing out all of three.js would keep the unused half of it in the bundle.
+  T: {Vector3: T.Vector3, Quaternion: T.Quaternion, Matrix4: T.Matrix4, Color: T.Color, Euler: T.Euler, Group: T.Group, Mesh: T.Mesh, Object3D: T.Object3D, SphereGeometry: T.SphereGeometry, CylinderGeometry: T.CylinderGeometry, BufferGeometry: T.BufferGeometry, WebGLRenderTarget: T.WebGLRenderTarget, InstancedBufferGeometry: T.InstancedBufferGeometry, Float32BufferAttribute: T.Float32BufferAttribute, CanvasTexture: T.CanvasTexture, MeshStandardMaterial: T.MeshStandardMaterial, DoubleSide: T.DoubleSide, SRGBColorSpace: T.SRGBColorSpace, LinearMipmapLinearFilter: T.LinearMipmapLinearFilter},
   R,
   cam,
   scene,

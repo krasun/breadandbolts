@@ -1,6 +1,7 @@
 import {capsule} from './physics.ts';
 import {LIGHT,simplify} from './light.ts';
-import {T,V,Kit,hullMat,upload,clamp,lerp,sstep,rnd} from './core.ts';
+import * as T from 'three';
+import {V,Kit,hullMat,upload,clamp,lerp,sstep,rnd} from './core.ts';
 import {height} from './world.ts';
 import {near,depth,OUT} from './bodies.ts';
 import {outfits,Crowd,DIM,J as RJ,aimLimb,roll} from './body.ts';

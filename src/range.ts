@@ -1,5 +1,6 @@
 // The training board at the back of the camp: planks hung on ropes from a beam, with three painted aims.
-import {T,V,hullMat} from './core.ts';
+import * as T from 'three';
+import {V,hullMat} from './core.ts';
 import {Timber,cord,coil,nail,sheet} from './wagons.ts';
 import {arrowGeo} from './weapons.ts';
 import {height} from './world.ts';

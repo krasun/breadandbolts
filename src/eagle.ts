@@ -3,7 +3,8 @@
 // volume and not as shingles. The wings beat in the vertex shader, so a whole flock is one draw.
 // The flight and tail feathers and the coverts are photographs of a real bird (see tex/CREDITS.txt).
 // quality 2 is for a camera beside the bird, 1 for the sky, 0 for the light renderer.
-import {T,U,PH,pass,clamp,lerp,sstep} from './core.ts';
+import * as T from 'three';
+import {U,PH,pass,clamp,lerp,sstep} from './core.ts';
 import {LIGHT,lit} from './light.ts';
 
 // Own dice: the shared generator also drives the fight.

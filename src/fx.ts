@@ -1,4 +1,5 @@
-import {T,V,U,SKY,rnd,clamp,pass} from './core.ts';
+import * as T from 'three';
+import {V,U,SKY,rnd,clamp,pass} from './core.ts';
 import {height} from './world.ts';
 import {LIGHT,sparks} from './light.ts';
 import type {Vec, XYZ} from './types.ts';

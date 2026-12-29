@@ -1,5 +1,6 @@
 // Everything in flight, what it meets on the way and where it stays.
-import {Kit, T, V, clamp, hullMat, rnd, upload} from '../core.ts';
+import * as T from 'three';
+import {Kit, V, clamp, hullMat, rnd, upload} from '../core.ts';
 import {miss} from '../feel.ts';
 import {ballistics, capsule, terrainEntry} from '../physics.ts';
 import {createSight} from '../sight.ts';

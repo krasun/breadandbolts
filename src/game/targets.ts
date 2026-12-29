@@ -1,5 +1,6 @@
 // Things to practise on: hanging kitchenware and the training board.
-import {Kit, T, V, lerp, rnd, tinted, upload} from '../core.ts';
+import * as T from 'three';
+import {Kit, V, lerp, rnd, tinted, upload} from '../core.ts';
 import {impact} from '../feel.ts';
 import {Range} from '../range.ts';
 import {RIG, amphora, mark as fired} from '../wagons.ts';

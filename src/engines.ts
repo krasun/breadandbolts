@@ -1,5 +1,6 @@
 import {LIGHT,simplify} from './light.ts';
-import {T,V,Kit,hullMat,noise,sstep} from './core.ts';
+import * as T from 'three';
+import {V,Kit,hullMat,noise,sstep} from './core.ts';
 import {Timber,sheet,coil,cord,nail,paint,hue,wheel as spoked} from './wagons.ts';
 import type {Geometry, XYZ} from './types.ts';
 

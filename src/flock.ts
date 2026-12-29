@@ -1,4 +1,5 @@
-import {T,sstep} from './core.ts';
+import * as T from 'three';
+import {sstep} from './core.ts';
 import {LIGHT} from './light.ts';
 import {eagles} from './eagle.ts';
 

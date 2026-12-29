@@ -1,6 +1,7 @@
 import {LIGHT,COARSE,lit,hands,simplify} from './light.ts';
 import {grip,fingers,Fine,keys,ID,WRIST,FOREARM,PINCHARM} from './grip.ts';
-import {T,V,U,Kit,lerp,clamp,sstep} from './core.ts';
+import * as T from 'three';
+import {V,U,Kit,lerp,clamp,sstep} from './core.ts';
 import type {FineOptions} from './grip.ts';
 const WOOD=0x6b3d22,HORN=0x2d1f17,SIN=0xc7a878;
 const BOWP=[[0,.665,-.115],[0,.60,-.165],[0,.47,-.095],[0,.28,.025],[0,.10,.035],[0,0,.015]];

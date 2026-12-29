@@ -1,4 +1,5 @@
-import {T} from './core.ts';
+import * as T from 'three';
+
 import type {Husk} from './types.ts';
 // A faint blue light around defenders played by other people. It grows with distance so a
 // teammate stays easy to find, and the body and terrain still cover it.

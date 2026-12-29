@@ -1,4 +1,5 @@
-import {T,V,hullMat,rnd,hash,noise,sstep} from './core.ts';
+import * as T from 'three';
+import {V,hullMat,rnd,hash,noise,sstep} from './core.ts';
 import {LIGHT} from './light.ts';
 import {height} from './world.ts';
 import {path} from './bodies.ts';

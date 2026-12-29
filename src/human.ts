@@ -1,4 +1,5 @@
-import {T,Kit,clamp,lerp} from './core.ts';
+import * as T from 'three';
+import {Kit,clamp,lerp} from './core.ts';
 import {MT} from './cloth.ts';
 import type {XYZ} from './types.ts';
 // ---- signed-distance sculpting -> surface nets ----

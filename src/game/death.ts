@@ -1,5 +1,6 @@
 // Falling and coming back. The battle goes on meanwhile.
-import {T, V} from '../core.ts';
+import * as T from 'three';
+import {V} from '../core.ts';
 import {resetMotion, shake} from '../feel.ts';
 import {SEATS, faceId} from '../team.ts';
 import {MAPZ, PICKZ, view} from './command.ts';

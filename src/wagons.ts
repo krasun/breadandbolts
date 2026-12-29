@@ -1,4 +1,5 @@
-import {T,V,Kit,rnd,noise,clamp,sstep} from './core.ts';
+import * as T from 'three';
+import {V,Kit,rnd,noise,clamp,sstep} from './core.ts';
 import {LIGHT} from './light.ts';
 import {net,sdf} from './human.ts';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';

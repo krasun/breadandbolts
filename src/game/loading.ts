@@ -1,5 +1,6 @@
 // Textures, and the bar while they arrive.
-import {PH, T} from '../core.ts';
+import * as T from 'three';
+import {PH} from '../core.ts';
 import {LIGHT, SOFTWARE} from '../light.ts';
 import {wake} from './loop.ts';
 import {R} from './stage.ts';
