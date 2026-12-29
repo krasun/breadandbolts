@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {loosen,roundedBox} from './fast.ts';
 import {LIGHT,hull} from './light.ts';
 import type {Geometry, PartOptions, Uniforms, XYZ} from './types.ts';
 export const V=(x=0,y=0,z=0):T.Vector3=>new T.Vector3(x,y,z);
@@ -8,6 +8,7 @@ export const clamp=(x:number,a=0,b=1):number=>x<a?a:x>b?b:x, lerp=(a:number,b:nu
 export const sstep=(a: number,b: number,x: number)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 let seed=7;export const rnd=(a=1,b?:number):number=>{seed=(seed*16807)%2147483647;const r=seed/2147483647;return b===undefined?r*a:a+r*(b-a)};
 export const hash=(x:number,y:number):number=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+// The four corners of a cell share most of their hash, so it is written out once here.
 export function noise(x: number,y: number){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
   // hash() of the four corners, written out: building the world asks for noise millions of times.
   const p=Math.imul(i|0,374761393),q=Math.imul(i+1|0,374761393),r=Math.imul(j|0,668265263),s=Math.imul(j+1|0,668265263);let a=p+r|0,b=q+r|0,c=p+s|0,d=q+s|0;
@@ -291,13 +292,13 @@ export function hullMat(o:T.MeshStandardMaterialParameters={}):T.Material{if(LIG
 const few=(n:number,most:number)=>Math.min(n,most);
 const q0=new T.Quaternion(),e0=new T.Euler(),m0=new T.Matrix4(),c0=new T.Color(),UP=V(0,1,0);
 export class Kit{declare g:Geometry[];constructor(){this.g=[]}
-  add(g:Geometry,o:PartOptions={}){g=g.index?g.toNonIndexed():g;const {p=[0,0,0],r=[0,0,0],s=1,c=0x777777,ro=.6,m=.3,e=0,w=.6}=o;
+  add(g:Geometry,o:PartOptions={}){g=loosen(g);const {p=[0,0,0],r=[0,0,0],s=1,c=0x777777,ro=.6,m=.3,e=0,w=.6}=o;
     m0.compose(V(...p),o.q||q0.setFromEuler(e0.set(...r as XYZ)),Array.isArray(s)?V(...s):V(s,s,s));g.applyMatrix4(m0);
     const n=g.attributes.position.count,C=new Float32Array(n*3),A=new Float32Array(n*4);c0.set(c);
     for(let i=0;i<n;i++){C[i*3]=c0.r;C[i*3+1]=c0.g;C[i*3+2]=c0.b;A[i*4]=ro;A[i*4+1]=m;A[i*4+2]=e;A[i*4+3]=w}
     g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('aMat',new T.BufferAttribute(A,4));g.deleteAttribute('uv');this.g.push(g);return this}
   // The light path builds every part from fewer faces.
-  box(w:number,h:number,d:number,o:PartOptions={}){if(LIGHT)return this.add(new T.BoxGeometry(w,h,d),o);const b=Math.min(w,h,d);return this.add(new RoundedBoxGeometry(w,h,d,1,o.b??b*.16),o)}
+  box(w:number,h:number,d:number,o:PartOptions={}){if(LIGHT)return this.add(new T.BoxGeometry(w,h,d),o);const b=Math.min(w,h,d);return this.add(roundedBox(w,h,d,1,o.b??b*.16),o)}
   cyl(a:number,b:number,h:number,o:PartOptions={},n=14){if(LIGHT)n=few(n,7);return this.add(new T.CylinderGeometry(a,b,h,n,1,o.open||false),o)}
   ball(r:number,o:PartOptions={},n=14){if(LIGHT)n=few(n,6);return this.add(new T.SphereGeometry(r,n,Math.max(6,n*.6|0)),o)}
   tor(R:number,r:number,o:PartOptions={},n=20,arc=6.2832){return this.add(new T.TorusGeometry(R,r,LIGHT?3:7,LIGHT?few(n,12):n,arc),o)}

@@ -11,8 +11,14 @@ const ell=(x: number,y: number,z: number,cx: number,cy: number,cz: number,a: num
 const cone=(x: number,y: number,z: number,a: number[],b: number[],r1: number,r2: number)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=x-a[0],wy=y-a[1],wz=z-a[2],t=clamp((ux*wx+uy*wy+uz*wz)/(ux*ux+uy*uy+uz*uz));return L(wx-ux*t,wy-uy*t,wz-uz*t)-lerp(r1,r2,t)};
 const rbox=(x: number,y: number,z: number,cx: number,cy: number,cz: number,a: number,b: number,c: number,r: number)=>{const p=Math.abs(x-cx)-a+r,q=Math.abs(y-cy)-b+r,s=Math.abs(z-cz)-c+r;return L(Math.max(p,0),Math.max(q,0),Math.max(s,0))+Math.min(Math.max(p,q,s),0)-r};
 Object.assign(sdf,{ell,cone,sm,rbox});
-export function net(f: (x: number,y: number,z: number)=>number,[x0,y0,z0]: number[],[x1,y1,z1]: number[],h: number){h*=h>.03?1:h<.0085?1.3:1.7;const nx=Math.ceil((x1-x0)/h)+1,ny=Math.ceil((y1-y0)/h)+1,nz=Math.ceil((z1-z0)/h)+1,F=new Float32Array(nx*ny*nz),id=(i: number,j: number,k: number)=>i+nx*(j+ny*k);
-  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)F[id(i,j,k)]=f(x0+i*h,y0+j*h,z0+k*h);
+export function net(f: (x: number,y: number,z: number)=>number,[x0,y0,z0]: number[],[x1,y1,z1]: number[],h: number,band=false){h*=h>.03?1:h<.0085?1.3:1.7;const nx=Math.ceil((x1-x0)/h)+1,ny=Math.ceil((y1-y0)/h)+1,nz=Math.ceil((z1-z0)/h)+1,F=new Float32Array(nx*ny*nz),id=(i: number,j: number,k: number)=>i+nx*(j+ny*k);
+  // Sample every other point first. Where one is far from the surface its neighbours only need the sign.
+  const wide=h*3.2,put=(i: number,j: number,k: number)=>F[id(i,j,k)]=f(x0+i*h,y0+j*h,z0+k*h);
+  if(!band)for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)put(i,j,k);
+  else{for(let k=0;k<nz;k+=2)for(let j=0;j<ny;j+=2)for(let i=0;i<nx;i+=2)put(i,j,k);
+   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(!(i&1||j&1||k&1))continue;
+    let far=true,s=0;for(let c=0;c<8&&far;c++){const a=i+(c&1?i&1:-(i&1)),b=j+(c&2?j&1:-(j&1)),e=k+(c&4?k&1:-(k&1));if(a>=nx||b>=ny||e>=nz){far=false;break}const v=F[id(a,b,e)];if(c&&v<0!=s<0||Math.abs(v)<wide)far=false;s=v}
+    if(far)F[id(i,j,k)]=s;else put(i,j,k)}}
   const V=new Int32Array(F.length).fill(-1),P=[],I: number[]=[];const at=new Float32Array(8),C=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
   for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let n=0,X=0,Y=0,Z=0,inside=0;for(let c=0;c<8;c++)if((at[c]=F[id(i+(c&1),j+(c>>1&1),k+(c>>2))])<0)inside++;if(!inside||inside===8)continue;for(const[a,b]of C)if(at[a]<0!=at[b]<0){const t=at[a]/(at[a]-at[b]);X+=lerp(a&1,b&1,t);Y+=lerp(a>>1&1,b>>1&1,t);Z+=lerp(a>>2,b>>2,t);n++}if(n){V[id(i,j,k)]=P.length/3;P.push(x0+(i+X/n)*h,y0+(j+Y/n)*h,z0+(k+Z/n)*h)}}
   const q=(a: number,b: number,c: number,d: number,s: boolean)=>s?I.push(a,b,c,a,c,d):I.push(a,c,b,a,d,c);

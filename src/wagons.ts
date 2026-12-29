@@ -2,7 +2,7 @@ import * as T from 'three';
 import {V,Kit,rnd,noise,clamp,sstep} from './core.ts';
 import {LIGHT} from './light.ts';
 import {net,sdf} from './human.ts';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {roundedBox} from './fast.ts';
 import type {Geometry, PartOptions, Surface, Vec, XYZ, XZ} from './types.ts';
 const {ell,cone,sm}=sdf,WOOD=0x7a5334,DARK=0x4a3222,IRON=0x4b4744,LINEN=0xd9c8a5,CLAY=0xb0603a,ROPE=0xa58d68;
 export const RIG: {lines:[XZ,XZ,number][];arms:[number,number,number,number][]}={lines:[[[-8.6,-5.2],[-2.4,-6.6],4.5],[[3.3,-6.6],[10,-5.0],5.6]],arms:[[-10.6,2.4,8.2,1],[11.6,.6,8.6,-1]]};
@@ -122,7 +122,7 @@ function cover(k: Kit){
   // Lacing from the hem to pegs on the side rail
   for(const s of[-1,1])for(const z of[...HOOP,-1.5,-.66,.15,.97]){const h=hood(s*1.74,z,.012);cord(k,[h,[s*1.075,h[1]-.10,z+.015],[s*1.045,1.20,z+.03]],.0085,{},6,4);k.bar([s*.95,1.20,z+.03],[s*1.07,1.21,z+.03],.014,{c:WOOD,m:0,w:.16},6)}}
 // Sawn salt: no two corners are alike, and some have broken off
-export const block=(k: Kit,w: number,h: number,d: number,o: { p: number[]; r: number[]; c: number; })=>{const g=new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.11),q=g.attributes.position,cut=Array.from({length:8},()=>lot()<.4?lot(.34,.12):0),c=V();
+export const block=(k: Kit,w: number,h: number,d: number,o: { p: number[]; r: number[]; c: number; })=>{const g=roundedBox(w,h,d,2,Math.min(w,h,d)*.11),q=g.attributes.position,cut=Array.from({length:8},()=>lot()<.4?lot(.34,.12):0),c=V();
   for(let i=0;i<q.count;i++){c.fromBufferAttribute(q,i);const n=cut[+(c.x>0)+2*+(c.y>0)+4*+(c.z>0)],e=(Math.abs(c.x)/w+Math.abs(c.y)/h+Math.abs(c.z)/d)*2-(3-n*2.2),j=.010*(noise(c.x*9+w*50,c.z*9+c.y*7)-.5);
     if(n&&e>0)c.addScaledVector(v1.set(Math.sign(c.x)*w,Math.sign(c.y)*h,Math.sign(c.z)*d),-e/6);q.setXYZ(i,c.x+j,c.y+j,c.z-j)}
   g.computeVertexNormals();return Kit.prototype.add.call(k,g,{m:0,ro:.42,w:.1,...o})};
@@ -204,7 +204,7 @@ let G: Geometry[] | undefined,flesh: (x: number, y: number, z: number) => number
       d=sm(d,h,.05)}
     if(z>.58&&z<1.2)d-=.0060*Math.sin(z*58-y*15+2*noise(y*5,3))*sstep(.58,.74,z)*sstep(1.2,1.05,z)*sstep(1.45,1.25,y);  // skin folds
     return d-.006*noise(X*9+2,y*7+z*8)};
-  return[net(D,[-.45,.05,-1.14],[.45,1.74,1.02],.031),net(D,[-.22,.72,.98],[.22,1.58,1.70],.0135)]})();
+  return[net(D,[-.45,.05,-1.14],[.45,1.74,1.02],.031,true),net(D,[-.22,.72,.98],[.22,1.58,1.70],.0135,true)]})();
 // Point on the hide, seen from a along d, lifted by e: straps and hair lie on the animal
 const on=(a: number[],d: number[],e=0,far=.5)=>{let t=far;for(let i=0;i<9;i++)t-=flesh(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t)*.8;t+=e;return[a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t]};
 function ox(k: Kit,c: number){

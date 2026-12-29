@@ -18,11 +18,20 @@ const MESAS=[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-25
 // lone towers on the skyline: drawn, but no part of height()
 const SKYLINE=[...MESAS,[-128,-400,14,54],[-101,-418,9,37],[46,-505,13,60],[-300,-250,15,64],[292,-138,13,62],[150,-560,11,66]];
 export const STATION=V(4,0,-62);
-function terrain(x: number,z: number,mesas=MESAS){let h=(fbm(x*.006+7,z*.006+3,3)-.5)*7*sstep(16,90,Math.hypot(x-4,z+62))+(noise(x*.09,z*.09)-.5)*.25;
-  const w=noise(x*.034+5,z*.034)*.5+noise(x*.11,z*.11+8)*.16+noise(x*.3,z*.3)*.05;
-  for(let i=0;i<mesas.length;i++){const m=mesas[i],r=m[2],H=m[3],dx=x-m[0],dz=z-m[1];if(dx*dx+dz*dz>r*r*4.5)continue;const d=Math.sqrt(dx*dx+dz*dz)/(r*(.72+w*.8));if(d>1.6)continue;
+// Which rocks can reach each 40 m square, in their own order. Most of the desert has none.
+const NEAR=new Map<number[][],(number[][] | undefined)[]>();
+function reaching(x: number,z: number,mesas: number[][]){
+  const i=Math.floor(x/40)+20,j=Math.floor(z/40)+28;if(i<0||j<0||i>39||j>39)return mesas;
+  let all=NEAR.get(mesas);if(!all)NEAR.set(mesas,all=Array(1600));
+  return all[j*40+i]??=mesas.filter(([a,b,r])=>{const u=Math.max(0,Math.abs(a-(i-19.5)*40)-20),v=Math.max(0,Math.abs(b-(j-27.5)*40)-20);return u*u+v*v<=r*r*4.51})
+}
+// Everything is worked out only where it counts. The squares carry a margin, so a skipped term is exactly 0 or 1.
+function terrain(x: number,z: number,mesas=MESAS){const e=(x-4)*(x-4)+(z+62)*(z+62),far=e>8101?1:e<255.9?0:sstep(16,90,Math.hypot(x-4,z+62));
+  let h=(far?(fbm(x*.006+7,z*.006+3,3)-.5)*7*far:0)+(noise(x*.09,z*.09)-.5)*.25,w=-1;
+  mesas=reaching(x,z,mesas);
+  for(let i=0;i<mesas.length;i++){const m=mesas[i],r=m[2],H=m[3],dx=x-m[0],dz=z-m[1];if(dx*dx+dz*dz>r*r*4.5)continue;if(w<0)w=noise(x*.034+5,z*.034)*.5+noise(x*.11,z*.11+8)*.16+noise(x*.3,z*.3)*.05;const d=Math.sqrt(dx*dx+dz*dz)/(r*(.72+w*.8));if(d>1.6)continue;
     h=Math.max(h,h*.3+H*(sstep(1.6,.98,d)*.26+sstep(1.0,.94,d)*.34+sstep(.88,.83,d)*.24+sstep(.80,.76,d)*.16)+(noise(x*.2,z*.2)-.5)*.5)}
-  const D=Math.hypot(x,z+150);if(D>520){const k=sstep(520,720,D),m=fbm(x*.008,z*.008+40,4);h+=k*(40+150*Math.floor(m*7+sstep(.35,.65,m*7%1))/7)}
+  const D=x*x+(z+150)*(z+150)>270399?Math.hypot(x,z+150):0;if(D>520){const k=sstep(520,720,D),m=fbm(x*.008,z*.008+40,4);h+=k*(40+150*Math.floor(m*7+sstep(.35,.65,m*7%1))/7)}
   return h}
 // Feet, bolts, bodies and dust ask for the ground thousands of times a second. Corners of
 // a quarter-metre grid over the battlefield are worked out once, on first use, then blended.
@@ -465,12 +474,15 @@ const open=(x: number,z: number,r: number)=>!onLanes(x,z,r)&&!gateway(x,z,r)&&KE
 
 // Draw a large still mesh in tiles, so that what lies behind the camera costs nothing. The tiles share
 // one set of vertices and only the lists of triangles are cut up, which takes a few milliseconds.
-interface Bin{n:number;at:number;i:number;ix:Uint32Array;box:T.Box3}
+interface Bin{n:number;i:number;ix:Uint32Array;box:T.Box3}
 function tiles(scene: T.Scene,mesh: T.Mesh,size: number,lie?: boolean){
   const g=mesh.geometry,p=g.attributes.position.array,ix=g.index!.array,n=ix.length/3,own=new Uint32Array(n),bins=new Map<number,Bin>();
-  for(let i=0;i<n;i++){const a=ix[i*3]*3,x=p[a],z=p[a+2],s=Math.max(Math.abs(x),Math.abs(z+60))>240?size*3:size,k=Math.floor(x/s)*4096+Math.floor(z/s)+(s>size?1e8:0);let b=bins.get(k);if(!b)bins.set(k,b={n:0,at:0,i:bins.size} as Bin);b.n++;own[i]=b.i}
-  const all=[...bins.values()];for(const b of all){b.ix=new Uint32Array(b.n*3);b.box=new T.Box3()}const v=new T.Vector3();
-  for(let i=0;i<n;i++){const b=all[own[i]];for(let k=0;k<3;k++){const q=ix[i*3+k];b.ix[b.at++]=q;b.box.expandByPoint(v.fromArray(p,q*3))}}
+  for(let i=0;i<n;i++){const a=ix[i*3]*3,x=p[a],z=p[a+2],s=Math.max(Math.abs(x),Math.abs(z+60))>240?size*3:size,k=Math.floor(x/s)*4096+Math.floor(z/s)+(s>size?1e8:0);let b=bins.get(k);if(!b)bins.set(k,b={n:0,i:bins.size} as Bin);b.n++;own[i]=b.i}
+  const all=[...bins.values()];for(const b of all){b.ix=new Uint32Array(b.n*3);b.box=new T.Box3()}
+  const at=new Uint32Array(all.length),low=new Float64Array(all.length*3).fill(Infinity),top=new Float64Array(all.length*3).fill(-Infinity),lists=all.map(b=>b.ix);
+  for(let i=0;i<n;i++){const o=own[i],e=o*3,L=lists[o];let t=at[o];for(let k=i*3;k<i*3+3;k++){const v=ix[k],q=v*3,x=p[q],y=p[q+1],z=p[q+2];L[t++]=v;
+    if(x<low[e])low[e]=x;if(x>top[e])top[e]=x;if(y<low[e+1])low[e+1]=y;if(y>top[e+1])top[e+1]=y;if(z<low[e+2])low[e+2]=z;if(z>top[e+2])top[e+2]=z}at[o]=t}
+  all.forEach((b,i)=>{b.box.min.fromArray(low,i*3);b.box.max.fromArray(top,i*3)});
   scene.remove(mesh);
   return all.map(b=>{const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new T.BufferAttribute(b.ix,1));t.boundingBox=b.box;t.boundingSphere=b.box.getBoundingSphere(new T.Sphere());
     const m=new T.Mesh(t,mesh.material);// level sand casts nothing
@@ -480,10 +492,11 @@ export type World=ReturnType<typeof buildWorld>;
 export function buildWorld(scene: T.Scene,contacts: ReturnType<typeof import('./contacts.ts').contactShadows>){
   const out={} as {rim: T.DataTexture; cover: T.Vector3[]; mine: T.Vector3; brazier: T.Vector3; ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]; water: Water; solid: { x: number; z: number; r: number; }[]},mat=rockMat(),R=1500,N=440,ras=new Float32Array(N*N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++)ras[j*N+i]=terrain((i/(N-1)-.5)*R,(j/(N-1)-.5)*R-150,SKYLINE);
+  let peak=0;for(let i=0;i<ras.length;i++)if(ras[i]>peak)peak=ras[i];// a ray above every summit is done
   const rh=(x: number,z: number)=>{const i=((x/R+.5)*(N-1))|0,j=(((z+150)/R+.5)*(N-1))|0;return i<0||j<0||i>=N||j>=N?0:ras[j*N+i]};
-  const occ=(x: number,y: number,z: number)=>{let o=0;for(let t=6,k=0;k<40;k++,t*=1.12){const d=rh(x+SUN.x*t,z+SUN.z*t)-(y+SUN.y*t);if(d>0)o=Math.max(o,clamp(d/(1.2+t*.025)));if(o>=1)break}return o};
+  const occ=(x: number,y: number,z: number)=>{let o=0;for(let t=6,k=0;k<40&&y+SUN.y*t<peak;k++,t*=1.12){const d=rh(x+SUN.x*t,z+SUN.z*t)-(y+SUN.y*t);if(d>0)o=Math.max(o,clamp(d/(1.2+t*.025)));if(o>=1)break}return o};
   // How high the shadow of the cliffs reaches over each spot, for the sun shafts.
-  if(!LIGHT){const n=256,a=new Uint16Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*R,z=((j+.5)/n-.5)*R-150;let h=-20;for(let t=6;t<420;t*=1.07)h=Math.max(h,rh(x+SUN.x*t,z+SUN.z*t)-SUN.y*t);a[j*n+i]=T.DataUtils.toHalfFloat(h)}
+  if(!LIGHT){const n=256,a=new Uint16Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*R,z=((j+.5)/n-.5)*R-150;let h=-20;for(let t=6;t<420&&peak-SUN.y*t>h;t*=1.07)h=Math.max(h,rh(x+SUN.x*t,z+SUN.z*t)-SUN.y*t);a[j*n+i]=T.DataUtils.toHalfFloat(h)}
     const t=out.rim=new T.DataTexture(a,n,n,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true}
   const grid=(n: number,fx: (u: number) => number,fz: (u: number) => number,sink?: boolean,skin?: { P: number[]; O: number[]; C: number[]; I: number[]; })=>{const P=new Float32Array(n*n*3),O=new Float32Array(n*n),I=new Uint32Array((n-1)*(n-1)*6);
     for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1),y=terrain(x,z,SKYLINE);P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
