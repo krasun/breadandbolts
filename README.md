@@ -1,7 +1,5 @@
 # Bread and Bolts
 
-Get back home alive
-
 After years of battle on the borders of the Roman world, you are on the road home from the East, back to your family.
 
 Deep in the desert, your group finds a salt caravan stuck below a broken aqueduct.
