@@ -11,7 +11,7 @@ body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#121a25}img,
 #say p{position:absolute;left:50%;bottom:158px;margin:0;white-space:nowrap;font:800 78px/1 "Sofia Sans Condensed";letter-spacing:.5px;filter:drop-shadow(0 3px 3px #000c) drop-shadow(0 0 16px #000a)}
 /* the spoken part of each word is gold, the rest still pale */
 #say span{display:inline-block;color:transparent;background:linear-gradient(90deg,#ffb52e calc(var(--u) - 5%),#fff7e6 calc(var(--u) + 5%));-webkit-background-clip:text;background-clip:text;padding:.1em .04em;margin:-.1em 0}</style>
-<img id="bg"><div id="shade"></div>${fs.readFileSync(here+'../src/way-home.svg','utf8')}<div id="say"></div><img id="next" style="opacity:0">`;
+<img id="bg"><div id="shade"></div>${fs.readFileSync(here+'way-home.svg','utf8')}<div id="say"></div><img id="next" style="opacity:0">`;
 try{await Promise.all([0,1,2,3].map(async k=>{const p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>{console.log('ERR',e.stack!.slice(0,500));process.exitCode=1});
  await p.setContent(page);await p.addScriptTag({content:`window.WORDS=${JSON.stringify(words)}`});await p.evaluate(()=>Promise.all([document.fonts.load('40px Rakkas'),document.fonts.load('800 40px "Sofia Sans Condensed"')]));await p.addScriptTag({content:page_('map')});
  await p.evaluate(s=>{const n=document.querySelector('#next') as HTMLImageElement;n.src=s;return n.decode()},pic(first));

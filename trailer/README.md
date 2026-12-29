@@ -30,7 +30,7 @@ Eleven seconds in one take: three bolts from the ledge, a click on Mine in tower
 
 ## The opening
 
-The film opens with 23 seconds, 85 steps of the music, on the first view of the game. The menu's map (`src/way-home.svg`, read as it is) lies over it without the menu. An old legionary says slowly:
+The film opens with 23 seconds, 85 steps of the music, on the first view of the game. The menu's map as it was when the film was approved (`trailer/way-home.svg`, a copy from before the sea turned blue) lies over it without the menu. An old legionary says slowly:
 
 > After all these years of war… we are finally going home. There's a caravan ahead. Food… at last. But raiders are coming. A few more battles… and we'll see our families again.
 
