@@ -151,6 +151,9 @@ const nearMound = (x: number, y: number) => {
 function postAt() {
   return S.dead ? scr(ledge(), cc) : cc.set(innerWidth / 2, innerHeight - (innerHeight <= 500 ? 32 : 48) - safe.b, 0);
 }
+// On whole pixels, because the browser snaps the number to them and would leave it off the middle of its circle.
+const place = (e: HTMLElement, s: T.Vector3) =>
+  (e.style.transform = `translate(${Math.round(s.x)}px,${Math.round(s.y)}px) translate(-50%,-50%)`);
 export function panel() {
   const c = S.view === 'cmd',
     p = S.sel,
@@ -165,7 +168,7 @@ export function panel() {
     const s = scr(padCenter(q), cc);
     e.hidden = s.z > 1 || s.z < -1;
     if (e.hidden) continue;
-    e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
+    place(e, s);
     const key = (S.dead ? 'pick' : '') + (q.tw ? q.tw.men.length : 'x');
     if (e.k === key) continue;
     e.k = key;
@@ -180,7 +183,7 @@ export function panel() {
     }
     const s = at();
     e.hidden = s.z > 1 || s.z < -1;
-    e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
+    place(e, s);
   }
   if (!c || !p) {
     if (!el.hidden) el.hidden = true;
