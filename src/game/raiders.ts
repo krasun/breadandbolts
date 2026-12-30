@@ -136,18 +136,27 @@ export function plan(h: Husk, reroute = false) {
   h.gate = false;
   h.haul = null;
   h.draw = 0;
+  if (h.ambush) {
+    h.tgt = h.ambush.clone();
+    h.sp = 3.8;
+    return;
+  }
   if (h.type === 'standard') {
     h.tgt = (h.fled ? h.home[0] : h.spot).clone();
     h.sp = h.fled ? PACE : 4.4;
     return;
   }
-  if (h.type === 'sapper' && !towers.length) h.blade = 0;
-  if (h.type === 'sapper' && towers.length) {
-    h.site = towers.slice().sort((a, b) => a.m.position.distanceTo(h.p) - b.m.position.distanceTo(h.p))[0];
-    h.tgt = h.site.m.position.clone();
-    h.tgt!.z -= 2;
-    h.sp = 4.25;
-    return;
+  if (h.type === 'sapper') {
+    // Sappers come ashore on foot. Only ranged attacks can reach an island.
+    const site = towers.filter(w => !w.island).sort((a, b) => a.m.position.distanceTo(h.p) - b.m.position.distanceTo(h.p))[0];
+    if (site) {
+      h.site = site;
+      h.tgt = site.m.position.clone();
+      h.tgt.z -= 2;
+      h.sp = 4.25;
+      return;
+    }
+    h.blade = 0;
   }
   if (h.type === 'smoke' && !h.spent) {
     h.tgt = V(h.p.x < 0 ? -11 : 18, 0, -116);

@@ -70,7 +70,7 @@ export function raisePeople() {
     snd(h.type === 'shield' || !h.blade ? 'wood' : 'sword', p, {g: 0.35 * k, rank: rank(h)});
   };
   husks.onStep = (p: Vec, h: Husk, i: number) => {
-    if (h.tower || h.boat) return;
+    if (h.tower || h.boat || h.duty === 'quay') return;
     footprint(p, h.yaw, i, h.scale, h.v);
     fx.footfall(p, h.yaw, h.v, h.scale, i);
   };

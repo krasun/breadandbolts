@@ -2,10 +2,10 @@
 import * as T from 'three';
 import {V} from '../core.ts';
 import {resetMotion, shake} from '../feel.ts';
-import {GREEN, PERCHES, facing, stand} from '../place.ts';
+import {GREEN, PERCHES, SHIP, facing, stand} from '../place.ts';
 import {MOUND, height} from '../world.ts';
 import {SEATS, faceId} from '../team.ts';
-import {MAPZ, PICKZ, view} from './command.ts';
+import {MAPY, MAPZ, PICKZ, view} from './command.ts';
 import {cut} from './graphics.ts';
 import {unsay} from './notices.ts';
 import {husks} from './people.ts';
@@ -68,13 +68,13 @@ export function dying(elapsed: number) {
     });
     return;
   }
-  Object.assign(S, {cx: 0, cy: -55, cz: PICKZ, czs: PICKZ});
+  Object.assign(S, {cx: 0, cy: SHIP ? MAPY : -55, cz: PICKZ, czs: PICKZ});
   setDead(2);
   view('cmd');
 }
 export function respawn(w: Tower | null, mine: boolean | number = false) {
   setDead(0);
-  Object.assign(S, {hp: 100, hurt: 0, rel: 0, cx: 2, cy: -80, cz: MAPZ, czs: 0});
+  Object.assign(S, {hp: 100, hurt: 0, rel: 0, cx: 2, cy: MAPY, cz: MAPZ, czs: 0});
   if (w) enter(w);
   else if (mine !== false) takeMound(Number(mine === true ? 0 : mine));
   else takeLedge();

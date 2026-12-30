@@ -29,7 +29,7 @@ import {S} from './state.ts';
 import {burst} from './strikes.ts';
 import type {HitExtras, Husk, RaiderType, Side, Vec, WaveType, XZ} from '../types.ts';
 
-export type Duty = 'helm' | 'row' | 'fight' | 'board' | 'climb' | 'raid' | 'crew' | 'gun' | 'sail' | 'guest';
+export type Duty = 'helm' | 'row' | 'fight' | 'board' | 'climb' | 'raid' | 'crew' | 'gun' | 'sail' | 'guest' | 'quay';
 // What a boat is out for: to board, to shoot from afar, to circle with javelins, to land men, or to burn.
 export type Errand = 'board' | 'bows' | 'darts' | 'land' | 'burn' | 'galley' | 'ship';
 interface Hook {
@@ -85,7 +85,6 @@ let blazes: Blaze[] = [];
 let sailors: Husk[] = [];
 let guests: Husk[] = [];
 let alarm = 0;
-let extra = 0;
 // Boarding boats sent so far, and whether the player has been told about the far side.
 let boarders = 0;
 let told = false;
@@ -194,7 +193,7 @@ export function callShip() {
   if (!models) makeModels();
   vessels = [];
   blazes = [];
-  extra = boarders = 0;
+  boarders = 0;
   told = false;
   clearFoam();
   const {p, yaw} = wayOf(0);
@@ -247,7 +246,9 @@ const CREWS: Record<'board' | 'bows' | 'darts' | 'land', (wave: number) => Raide
 };
 export function setOut(type: WaveType, side: number, wave = S.wave): Husk | undefined {
   if (type === 'galley') return void galley();
-  const [x0, z0] = cove(side),
+  // The last landing party makes for the beach below the harbour post.
+  const ambush = type === 'landing' && wave === 3,
+    [x0, z0] = ambush ? COVES[3] : cove(side),
     x = x0 + rnd(-3, 3),
     z = z0 + rnd(-2, 2),
     yaw = Math.atan2(-x, 100);
@@ -276,6 +277,7 @@ export function setOut(type: WaveType, side: number, wave = S.wave): Husk | unde
       if (kind === 'husk' && wave > 0 && i === 0) Object.assign(h, {knife: true, hp: KNIFE.life, maxHP: KNIFE.life});
     }
     if (errand === 'darts') h.hill = true;
+    if (ambush && kind !== 'sapper') h.ambush = kind === 'glint' ? V(94, 0, -86) : V(99, 0, -90);
     if (kind === 'sapper') {
       h.blade = 1;
       h.swg = -1;
@@ -286,7 +288,7 @@ export function setOut(type: WaveType, side: number, wave = S.wave): Husk | unde
   if (type === 'standard') feed(SAY.signal);
   if (errand === 'land') {
     const free = BEACHES.filter(b => !vessels.some(q => q !== v && q.errand === 'land' && q.st !== 'gone' && Math.abs(q.aim[0] - b) < 6)),
-      best = (free.length ? free : BEACHES).slice().sort((a, b) => Math.abs(a - x) - Math.abs(b - x) + rnd(-40, 40))[0];
+      best = ambush ? BEACHES.at(-1)! : (free.length ? free : BEACHES).slice().sort((a, b) => Math.abs(a - x) - Math.abs(b - x) + rnd(-40, 40))[0];
     v.aim = [best, shore(best) + 0.4];
   }
   return last;
@@ -545,6 +547,8 @@ function ashore(v: Vessel, men: Husk[]) {
   v.t = v.v = 0;
   snd('wood', v.p, {g: 1.2, rank: 'near'});
   snd('dirt', v.p, {g: 1.2, rank: 'near'});
+  const archers = men.filter(h => h.ambush);
+  if (archers.length) sayNext('Ambush at the harbour', 'Stop the archers on the eastern beach before they sink the ship.', () => archers.some(h => h.st !== 'dead'));
   men.forEach((h, i) => {
     const x = v.aim[0] + (i - men.length / 2) * 0.9,
       z = shore(x) + 1.6 + rnd(1.2);
@@ -617,11 +621,10 @@ export function boats(dt: number) {
   if (!ship) return;
   const s = ship,
     lost = S.over && S.st <= 0;
-  if (S.over && !lost) extra += dt * 2.6;
   const x = s.p.x,
     y = s.p.y,
     z = s.p.z,
-    to = wayOf(S.clock + extra);
+    to = wayOf(S.clock);
   if (!lost) s.p.set(to.p[0], y, to.p[2]);
   s.v = Math.hypot(s.p.x - x, s.p.z - z) / dt;
   s.yaw = to.yaw;
@@ -673,7 +676,6 @@ export function boats(dt: number) {
   burning(dt);
   sail(dt);
   shelter(dt);
-  gazeAfter(dt);
 }
 // The drums and the ballista of the galley.
 function command(v: Vessel, dt: number) {
@@ -713,15 +715,23 @@ function wake(v: Vessel, dt: number) {
     if (own() < 0.6) foam(a1.x + (own() - 0.5) * b, a1.z + (own() - 0.5) * b, 0.3 + b * 0.26, 3.5 + 3 * k, 0.4 + 0.3 * k, 1.1);
   }
 }
-// The round is won: watch her sail in.
-function gazeAfter(dt: number) {
-  if (!S.over || S.st <= 0 || S.view !== 'archer') return;
-  const k = 1 - Math.exp(-dt * 0.9),
-    yaw = Math.atan2(S.p.x - ship!.p.x, S.p.z - ship!.p.z),
-    off = yaw - S.yaw;
-  S.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * k;
-  S.pitch = lerp(S.pitch, Math.atan2(1 - S.p.y, Math.hypot(S.p.x - ship!.p.x, S.p.z - ship!.p.z)) + 0.02, k);
-  S.want = true;
+// Inside the beacons. Only the merchant ship and her surviving guards arrive at the quay.
+export function moor(x: number, z: number) {
+  const s = ship!;
+  vessels = [s];
+  blazes = [];
+  clearFoam();
+  s.p.set(x, 0, z);
+  s.yaw = Math.PI / 2;
+  s.roll = s.pitch = s.v = s.low = 0;
+  matrix(s);
+  STATION.copy(s.p);
+  for (const h of allies) if (h.st !== 'dead') {
+    standGuard(h, h.post, false);
+    Object.assign(h, {foe: null, swg: -1, v: 0, cr: 0, aim: 0});
+    husks.pose(h, 0);
+  }
+  return [...guests, ...sailors];
 }
 
 // ---------- people aboard ----------
@@ -953,8 +963,7 @@ function sail(dt: number) {
   });
 }
 
-// The passengers stand on deck while it is quiet. When a boat comes close they go into the cabin and shut the door, and once
-// the round is won everyone comes out again.
+// The passengers stand on deck while it is quiet. They shelter in the cabin while a boat is close.
 function shelter(dt: number) {
   const s = ship!,
     near = !S.over && (raiding().length > 0 || blazes.length > 0 || vessels.some(v => v !== s && (v.st === 'row' || v.st === 'tied') && Math.hypot(v.p.x - s.p.x, v.p.z - s.p.z) < 48));

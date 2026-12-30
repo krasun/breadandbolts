@@ -4,7 +4,7 @@ import {clamp, lerp, rnd} from '../core.ts';
 import {move, resetMotion, shake, spread} from '../feel.ts';
 import {BEAT} from '../weapons.ts';
 import {PERCHES} from '../place.ts';
-import {MOUND, height, mound} from '../world.ts';
+import {MOUND, STATION, height, mound} from '../world.ts';
 import {loose} from './bolts.ts';
 import {view} from './command.ts';
 import {die} from './death.ts';
@@ -24,8 +24,9 @@ export function enter(w: Tower) {
   S.mound = false;
   S.pose = 0;
   S.cr = 0;
-  S.p.set(w.x, w.y + w.deck + 0.05, w.z - 0.94);
-  S.yaw = 0;
+  // The ship passes the two islands on opposite sides. Start at the rail facing her.
+  S.yaw = w.island ? Math.atan2(w.x - STATION.x, w.z - STATION.z) : 0;
+  S.p.set(w.x - 0.94 * Math.sin(S.yaw), w.y + w.deck + 0.05, w.z - 0.94 * Math.cos(S.yaw));
   S.pitch = -0.15;
   select(null);
   view('archer');

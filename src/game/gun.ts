@@ -58,7 +58,7 @@ export function gunPose(dt: number) {
     g.rotation.x -= 0.6 * low;
   }
   g.userData.pose(remaining() > 0, u);
-  g.visible = !S.ac && !S.intro && S.view == 'archer' && S.mode != 'menu' && !S.dead;
+  g.visible = !S.ac && !S.winT && !S.intro && S.view == 'archer' && S.mode != 'menu' && !S.dead;
 }
 export function takeGun() {
   gun = makeArbalest();

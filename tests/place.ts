@@ -131,8 +131,31 @@ const crossing=(page: Page)=>page.evaluate(()=>{
   fresh();{const p=fleet.ship!.p,o=V(p.x+30,4,p.z+12),n=G.stuck.length;G.loose(o,V(0,-1,0),70,{who:'p',x:true,o:o.clone()});step(30);ok('the sea swallows a bolt',G.stuck.length===n&&!G.arrows.length);
     const st=S.st;bolt(V(-2.6,1.75,4).applyMatrix4(fleet.ship!.m));ok('your bolt in her deck costs her a little and stays there',S.st===st-4&&G.stuck.at(-1)!.on===fleet.ship,[st,S.st])}
   fresh(270);{G.arrive('galley',1);ok('Tacfarinas comes on his galley',G.boss?.boat?.kind==='galley');step(900);ok('and it rows towards her',fleet.vessels.some(v=>v.kind==='galley'&&v.p.distanceTo(fleet.ship!.p)<80))}
-  fresh(299);step(90);ok('reaching the harbour wins the round',!!S.over&&S.st>0,[S.over,S.st]);
-  fresh();S.st=0;step(200);ok('without her the round is lost, and she goes down',!!S.over&&fleet.ship!.low>.2,fleet.ship!.low);
+  // Let the last landing boat row all the way from its cove. Only shots that hit can hurt the ship.
+  fresh(188);{
+    G.arrive('landing',1);
+    const archers=alive().filter(h=>h.ambush);
+    ok('the blockade sends two archers to the eastern beach',archers.length===2&&archers.every(h=>h.boat?.aim[0]===86));
+    ok('they take up positions above the water',until(()=>archers.every(h=>!h.boat&&h.st==='cover'&&h.p.x>92&&h.p.y>0),60),archers.map(h=>[h.st,h.p.toArray()]));
+    const st=S.st;
+    ok('they target the ship from shore',until(()=>archers.every(h=>h.aimAt==='c'),6));
+    ok('their arrows can hit her on the approach',until(()=>S.st<st,12),[st,S.st]);
+  }
+  fresh(298);{
+    const aboard=husks.V.slice();
+    S.st=1;G.view('cmd');step(90);
+    ok('even one point of health wins at the beacons',!!S.over&&!!S.winT&&S.st===1&&S.view==='archer',[S.over,S.st]);
+    const guards=husks.G.filter(h=>h.duty==='quay');
+    ok('the same eight start down the gangplank',aboard.length===8&&aboard.every(h=>h.duty==='quay'&&h.p.z<-112)&&guards.length===2);
+    step(200);
+    const through=()=>aboard.filter(h=>h.p.z>-108).length;
+    ok('the gate stays open as people pass',through()>0&&through()<8&&guards.every(h=>Math.abs(h.p.x-144)>1.5));
+    step(270);
+    ok('the guards close the gate behind the last sailor',through()===8&&guards.every(h=>Math.abs(h.p.x-144)<1)&&S.st===1&&document.getElementById('msg')!.textContent!.includes('Everyone is safe'));
+    ok('the result counts all eight',until(()=>S.mode==='end',3)&&document.getElementById('stats')!.textContent!.includes('8 of 8'));
+  }
+  fresh();ok('replay clears the rescue',!S.winT&&husks.V.every(h=>h.boat===fleet.ship)&&!husks.G.some(h=>h.duty==='quay')&&!document.body.classList.contains('cine'));
+  S.st=0;step(200);ok('without her the round is lost, and she goes down',!!S.over&&!S.winT&&fleet.ship!.low>.2,fleet.ship!.low);
   for(const i of [0,1,2,3,4]){G.takeMound(i);step(20);ok('post '+(i+1)+' stands on its own ground',S.mound&&S.perch===i&&Math.abs(S.p.y-G.height(S.p.x,S.p.z))<.1&&S.p.y>1.5,S.p.y)}
   // The Rock, across the water.
   {const rail=(side: number)=>V(side*3.55,2.75,2).applyMatrix4(fleet.ship!.m),sees=(p: ReturnType<typeof V>)=>{const eye=V(S.p.x,S.p.y+1.66,S.p.z),d=p.clone().sub(eye),far=d.length();return !G.trace(eye,d.normalize(),far-.7,'p')};
@@ -147,6 +170,27 @@ const crossing=(page: Page)=>page.evaluate(()=>{
   {fresh(150);const v=send('skiff',8,2);for(const h of alive())G.killHusk(h,V(0,0,-1),'body','g');let deep=0;for(let i=0;i<60*25;i++){step();const q=V().copy(v.p).applyMatrix4(fleet.ship!.inv);if(Math.abs(q.z)<12)deep=Math.max(deep,3.7*Math.sqrt(1-Math.abs(q.z/13)**3.1)-Math.abs(q.x))}ok('an empty boat does not drift through her',deep<.3,deep)}
   // The archers' boats react to it as well.
   {fresh(150);G.takeMound(4);step(5);const v=send('bowmen',30);for(const h of alive())h.hp=1e9;step(60*30);const rock=G.height(42,-222)>5;ok('archers keep the ship between you and them',rock&&v.p.z>fleet.ship!.p.z+5,[v.p.z-fleet.ship!.p.z,v.st])}
+  // Both islands are in view when the chart opens. A local watch climbs each ladder.
+  for(const [i,name] of ['VIII','IX'].entries()){
+    fresh(i?225:95);G.view('cmd');step(2);
+    const p=G.pads[7+i],q=G.scr(p.p);
+    G.cmdClick(q.x,q.y);
+    ok('select island '+name,S.sel===p&&q.x>0&&q.x<innerWidth&&q.y>0&&q.y<innerHeight);
+    G.tryBuild(p,false,false,!!i);
+    const w=p.tw!;
+    ok('tower '+name+' has two men on the island',w.men.length===2&&w.men.every(h=>h.p.distanceTo(p.p)<3));
+    step(360);
+    ok('tower '+name+' is manned',w.men.every(h=>!h.way&&h.p.y>w.y+w.deck)&&G.team.seats.some(s=>s.role==='Tower '+name));
+    const v=send('skiff',i?-16:16);
+    ok('tower '+name+' fires at the boat',until(()=>G.arrows.some(a=>a.who==='g'&&a.p.distanceTo(w.m.position)<12),5),v.st);
+    G.enter(w);step(2);
+    const ship=G.scr(G.STATION);
+    ok('entering tower '+name+' faces the ship',S.at===w&&ship.z<1&&Math.abs(ship.x-innerWidth/2)<8);
+    G.takeLedge();
+    for(const t of G.towers)if(t!==w)G.hurtTower(t,999);
+    const h=husks.spawn('sapper',V(65,1,-78));h.blade=1;G.plan(h);
+    ok('a sapper cannot walk to tower '+name,!h.site&&!h.blade);
+  }
   return out
 });
 

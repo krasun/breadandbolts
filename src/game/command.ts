@@ -17,7 +17,9 @@ import {cam, cb, cc, safe, scr} from './stage.ts';
 import {$, S, TEST, hc, releaseKeys} from './state.ts';
 import type {Husk, Pad, View} from '../types.ts';
 
-export const MAPZ = 58;
+// Frame the island foundations as well as the beach when opening the chart.
+export const MAPZ = SHIP ? 92 : 58;
+export const MAPY = SHIP ? -103 : -80;
 export const PICKZ = 95;
 export function view(v: View, grab = true) {
   if (S.view == v) return;
@@ -131,9 +133,9 @@ export function cmdClick(x: number, y: number) {
   select(null);
 }
 export function zoomMap() {
-  S.cz = S.dead ? (S.cz === PICKZ ? MAPZ : PICKZ) : S.cz === MAPZ ? 32 : MAPZ;
+  S.cz = S.dead ? (S.cz === PICKZ ? 58 : PICKZ) : S.cz === MAPZ ? 32 : MAPZ;
 }
-const NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+const NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 export const towerName = (w: Tower) => 'Tower ' + NUM[pads.findIndex(p => p.tw === w)];
 function padCenter(p: Pad) {
   return cb.copy(p.p).setY(p.p.y + (p.tw ? p.tw.deck + (p.tw.low ? 3.2 : 4.6) : 0.05));

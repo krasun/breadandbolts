@@ -1,7 +1,7 @@
 // The plan of the Crossing: where land ends, how deep the sea is, how it moves and the way the ship drifts. Plain numbers,
 // so the workers, the water's shader, the boats and the tests all ask the same place.
 import {fbm,noise,sstep} from './core.ts';
-import {PERCHES,SHELF} from './place.ts';
+import {ISLANDS,PERCHES,SHELF} from './place.ts';
 import type {XYZ,XZ} from './types.ts';
 
 // ---------- the coast ----------
@@ -22,6 +22,8 @@ export const GATE: [XZ,XZ]=[[126,-133],[146,-173]];
 export const JETTY: [XZ,XZ]=[[36,-76],[36,-99]];
 // Where landing parties run their boats ashore.
 export const BEACHES: number[]=[-74,-38,-14,14,62,86];
+// Including the submerged shelf around each island.
+export const ISLAND_RADIUS=12;
 // Two landmarks on the far shore, on ground of their own: the temple of Athena at Assos, y: how high it stands, and the burial
 // mound of Protesilaos, across the strait from Troy.
 export const TEMPLE={x:-46,z:-346,y:23},TOMB={x:-104,z:-291,r:17,h:9.5};
@@ -50,6 +52,12 @@ export function coast(x: number,z: number){
   const strip=(line: [XZ,XZ],half: number,top: number,skirt: number)=>{const k=1-sstep(half,half+skirt,along(x,z,line));if(k)h=h!+(Math.max(top,h!)-h!)*k};
   if(x>100&&z<-90){for(const m of MOLES)strip(m,2.1,2,2.6);for(const [a,b] of GATE)strip([[a,b],[a,b]],5,2.1,2.8)}
   if(Math.abs(x-36)<8)strip(JETTY,1.5,1.9,.9);
+  // Level stone for the tower and its ladder, then a broken lip down to the sea.
+  for(const [a,b] of ISLANDS){
+    const d2=(x-a)**2+(z-b)**2;if(d2>ISLAND_RADIUS**2)continue;
+    const r=Math.sqrt(d2),edge=ISLAND_RADIUS-4*noise(x*.24,z*.24),k=sstep(SHELF,edge,r);
+    h=2.4+(h-2.4)*k+4*k*(1-k)*(noise(x*.65,z*.65)-.5)*1.6
+  }
   const level=(o: {x:number;z:number;y:number},w: number,d: number,skirt: number)=>{const u=Math.max(0,Math.abs(x-o.x)-w),v=Math.max(0,Math.abs(z-o.z)-d);if(u<skirt&&v<skirt)h+=(o.y-h)*(1-sstep(0,skirt,Math.hypot(u,v)))};
   if(z<-255){level(TEMPLE,18,10,26);const d=Math.hypot(x-TOMB.x,z-TOMB.z)/TOMB.r;if(d<1)h+=TOMB.h*(1-d*d)**1.3}
   else if(x>95&&z>-90)level(QUARTER,33,8,17);

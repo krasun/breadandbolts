@@ -98,13 +98,15 @@ export const hull=(o: {color?:T.ColorRepresentation;side?:T.Side}={})=>lit({...o
 // The ground, once painted. Steep faces and loose rock keep a photograph of stone.
 const PATCH: Record<'near'|'far',XYZ>={near:[0,-88,230],far:[0,-150,1500]},painted: Record<'near'|'far',T.IUniform>={near:{value:null},far:{value:null}};
 export function ground(rock=false){
+  // Around an island the wall turns quickly. Blend the two projections, not their unrelated coordinates.
+  const coast=SHIP&&!rock;
   return new T.ShaderMaterial({defines:rock?{ROCK:1}:{},uniforms:{...base(),near:painted.near,far:painted.far,pR:PH.pR},
     vertexShader:`attribute float aOcc;attribute vec3 aCl;varying vec3 p,l;varying vec4 h;varying float k,s;
 ${LAMP}${SKY}${FILM}
 void main(){
  ${PLACE}
  vec3 n=normalize(mat3(M)*normal),w=(M*vec4(position,1.)).xyz;p=w;
- float skin=${rock?'0.':'step(.5,aCl.x)'};s=mix(abs(n.x)>abs(n.z)?w.z:w.x,aCl.x+aCl.z*61.,skin);
+ float skin=${rock?'0.':'step(.5,aCl.x)'};s=${coast?'smoothstep(-.4,.4,abs(n.x)-abs(n.z))':'mix(abs(n.x)>abs(n.z)?w.z:w.x,aCl.x+aCl.z*61.,skin)'};
  k=${rock?'1.':'max(skin,smoothstep(.80,.66,n.y))'};
  vec3 tone=mix(${rock?'vec3(.62,.60,.56)':'vec3(1.35,.86,.66)'},mix(vec3(.80,.60,.54),vec3(1.40,1.16,1.02),smoothstep(.1,.95,aCl.z))*(1.-.78*clamp(aCl.y,0.,1.)),skin);
  float open=1.-clamp(aOcc,0.,1.);
@@ -126,7 +128,8 @@ void main(){vec3 c=vec3(0.);
  #endif
  #ifdef ROCK
  // The vertex colour is that of average rock, already toned. The photograph varies it.
- c=mix(c,l*sqrt(texture2D(pR,vec2(s,p.y)*${rock?'.4':'.062'}).rgb)*vec3(2.24,3.45,5.5),k);
+ vec3 stone=${coast?'mix(texture2D(pR,p.xy*.062).rgb,texture2D(pR,p.zy*.062).rgb,s)':`texture2D(pR,vec2(s,p.y)*${rock?'.4':'.062'}).rgb`};
+ c=mix(c,l*sqrt(stone)*vec3(2.24,3.45,5.5),k);
  #endif
  gl_FragColor=vec4(mix(c,h.rgb,h.a),1.);}`})
 }

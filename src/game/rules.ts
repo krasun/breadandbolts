@@ -2,7 +2,7 @@
 // everything takes is set here. The attack itself, wave by wave, is in ../waves.js.
 // Distances are metres, times seconds, speeds metres a second, angles radians.
 import type {Group, RaiderType, WaveType, XZ} from '../types.ts';
-import {GATES, SHIP} from '../place.ts';
+import {GATES, ISLANDS, SHIP} from '../place.ts';
 import {WAVES} from '../waves.ts';
 
 // ---------- the round ----------
@@ -39,7 +39,7 @@ export const RESPAWN = 5; // Down for this long, then you choose a post.
 // Foundations. The first two start with old watchtowers.
 // The Mountain Gates have fewer.
 export const PADS: XZ[] = SHIP
-  ? [[-3, -74], [24, -75], [-32, -71], [54, -72], [-58, -73], [82, -79], [104, -93]]
+  ? [[-3, -74], [24, -75], [-32, -71], [54, -72], [-58, -73], [82, -79], [104, -93], ...ISLANDS]
   : GATES
   ? [[-13, -75], [15, -74], [-27, -67], [-13, -98], [18, -101]]
   : [

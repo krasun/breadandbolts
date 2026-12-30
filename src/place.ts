@@ -34,6 +34,8 @@ export const PERCHES: Perch[]=SHIP?[{name:'Lighthouse',x:-98,z:-103,y:17},{name:
 // The one post across the water, from which you see the side of the ship that the others do not. -1 elsewhere.
 export const ROCK=PERCHES.findIndex(p=>p.name==='Rock');
 export const SHELF=3.7;
+// Two tower foundations out in the strait, one on each side of the merchant ship's course.
+export const ISLANDS: XZ[]=[[-68,-127],[64,-157]];
 // Which way a crag looks, and where you stand on it: up at the breastwork, or its own edge would hide the field.
 export const facing=(p: Perch)=>SHIP?Math.atan2(p.x-LOOK[p.name][0],p.z-LOOK[p.name][1]):Math.atan2(p.x-4,p.z+118);
 export const LOOK: Record<string,XZ>={Lighthouse:[-70,-175],Wreck:[-30,-160],Pier:[20,-150],Harbour:[70,-160],Rock:[30,-124]};
@@ -88,11 +90,11 @@ const village: typeof desert={
   charge:'Village',guard:'Village guard',mound:'Crag',laying:'Climbing to the pass'
 };
 const ship: typeof desert={
-  protect:'Bring them all to the village',goal:'Eight people are on this ship. Protect her until she reaches the harbour.',survive:'Bring all 8 people to the village',safe:'Everyone is safe',lost:'The ship is lost',
-  won:'All eight people reached the village. When the mast is mended, the ship will take you west.',
+  protect:'Bring all eight to safety',goal:'Keep the ship afloat until she passes between the harbour beacons.',survive:'Keep the ship afloat',safe:'Everyone is safe',lost:'The ship is lost',
+  won:'All eight made it ashore. The guards shut the gate behind them. Once the mast is mended, the ship will take you west.',
   own:'Your own bolt sank the ship with everyone on board, so shoot clear of her.',
   onager:()=>'',
-  burned:'Nobody on the ship reached the village, so stop the boats before they throw their hooks.',
+  burned:'The ship sank short of the harbour. Watch for boarding hooks, fire ships and archers on the beach.',
   ram:'', // Nothing on wheels comes here, so this and the two like it are never said.
   hit:'Your bolt hit the ship',stone:'',signal:'A standard-bearer on one of the boats',
   ramNote:'Fire ships are coming. Shoot the oil jars on them while they are far away.',
@@ -104,7 +106,7 @@ export const MISSION=Object.fromEntries(Object.entries({'':desert,'mountain-gate
 export const STORY=SHIP?[
   'After years of battle on the borders of the Roman world, you are on the long road home from the far east, back to your family.',
   'Beyond the mountains you reach the sea. A merchant ship was to take your group across the strait, but raiders found her first. Her mast is broken, and the current carries her towards the village.',
-  'Eight people are still on board, and the raiders are rowing out to take her.',
+  'Six passengers and two sailors are trapped aboard. While some raiders row out to take the ship, others land on the beach to cut off her escape.',
   'You have your fellow legionaries, one arbalest and 100 bolts. Bring all eight to the village alive.'
 ]:[
   'After years of battle on the borders of the Roman world, you are on the long road home from the far east, back to your family.',

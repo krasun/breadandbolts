@@ -10,7 +10,8 @@ import {camp} from './camp.ts';
 import {Timber,amphora,crate,sheet} from './wagons.ts';
 import {pennant} from './banners.ts';
 import {indexed} from './weld.ts';
-import {HOUSES,LOOK,PERCHES,doorstep} from './place.ts';
+import {HOUSES,ISLANDS,LOOK,PERCHES,doorstep} from './place.ts';
+import {PADS} from './game/rules.ts';
 import {BEACHES,GATE,JETTY,SITES,STACKS,farShore,shore} from './strait.ts';
 import {acropolis,built,dinghy,monuments} from './monuments.ts';
 import {clump,house} from './village.ts';
@@ -153,7 +154,11 @@ export function cliffs(scene: T.Scene,mat=skin('rock') as T.Material){
     plain=(k: string)=>{const m=ground(true);m.fragmentShader=m.fragmentShader.replace('*.4)',k);m.vertexShader=m.vertexShader.replace('vec3(.62,.60,.56)','vec3(.98,.92,.80)');return m},
     lay=(g: T.BufferGeometry,size: number,cast=true)=>{const m=new T.Mesh(g,LIGHT?plain(cast?'*.05)':'*.0045)'):mat);m.castShadow=cast&&!LIGHT;m.receiveShadow=!LIGHT;if(size&&!LIGHT)tiles(scene,m,size);else scene.add(m)};
   lay(rock,300);if(LIGHT)return;
-  lay(faces(terrain,-160,212,-140,-18,.54,3.2),190);lay(faces(terrain,20,66,-246,-198,.5,3),190);lay(faces(terrain,-270,250,-420,-256,1.35,5),400);
+  lay(faces(terrain,-160,212,-167,-18,.54,3.2),190);lay(faces(terrain,20,66,-246,-198,.5,3),190);lay(faces(terrain,-270,250,-420,-256,1.35,5),400);
+  // Low mastic along the windward edge, clear of the centre and the ladder.
+  for(const [x,z] of ISLANDS)for(const [u,v] of [[-4,1.2],[-3.6,2.3],[4,-1]]){
+    const a=x+u*Math.sign(x),b=z+v;tops.push([a,height(a,b),b])
+  }
   const d=new T.Object3D(),leaf=skin('sprig');
   const q=new T.InstancedMesh(bush('mastic'),leaf,tops.length);
   tops.forEach(([x,y,z],i)=>{d.position.set(x,y-.15,z);d.rotation.set(0,i*2.4,0);d.scale.setScalar(1.4*(.6+.7*(i*.37%1))*(Math.abs(x)>200?1.9:1));d.updateMatrix();q.setMatrixAt(i,d.matrix)});
@@ -173,8 +178,7 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
   const scatter=(n: number,f: (c: number)=>false | [x: number,z: number,s: number,sink?: number,flat?: number,thin?: number])=>{const a: T.Matrix4[]=[];for(let t=0;t<n*14&&a.length<n;t++){const p=f(a.length);if(!p)continue;const [x,z,s,sink=0,flat=0,thin=1]=p;d.position.set(x,(z<-262||Math.abs(x)>140?terrain:height)(x,z)-sink,z);d.rotation.set(flat*lr(-.3,.3),lr(0,6.283),flat*lr(-.3,.3));d.scale.set(s*lr(.85,1.2)*thin,s*lr(.8,1.15),s*lr(.85,1.2)*thin);d.updateMatrix();a.push(d.matrix.clone())}return a};
   // Where raiders find cover on the beach: boats pulled ashore, walls and stacked cargo. [x, z, kind]
   const COVER: number[][]=[[-82,-73,0],[-66,-66,1],[-45,-70,2],[-24,-73,0],[-13,-66,1],[8,-69,2],[27,-67,0],[45,-73,1],[63,-68,2],[78,-70,0],[95,-83,1]];
-  const pads=[[-58,-73],[-32,-71],[-3,-74],[24,-75],[54,-72],[82,-79],[104,-93]];
-  const keep=[...GROVE.flatMap(([,l])=>l.map(([x,z])=>[x,z,1.1])),...HOUSES.map(o=>[o.x,o.z,5]),...COVER.map(([x,z])=>[x,z,2.6]),...pads.map(([x,z])=>[x,z,3.4]),...PERCHES.map(p=>[p.x,p.z,5.5]),...SITES,...BEACHES.map(x=>[x,shore(x)+3,4]),[-107,-96,6],[JETTY[0][0],JETTY[0][1],4]];
+  const keep=[...GROVE.flatMap(([,l])=>l.map(([x,z])=>[x,z,1.1])),...HOUSES.map(o=>[o.x,o.z,5]),...COVER.map(([x,z])=>[x,z,2.6]),...PADS.map(([x,z])=>[x,z,3.4]),...PERCHES.map(p=>[p.x,p.z,5.5]),...SITES,...BEACHES.map(x=>[x,shore(x)+3,4]),[-107,-96,6],[JETTY[0][0],JETTY[0][1],4]];
   const yard=(x: number,z: number)=>Math.hypot(x*.36,z+56)<13;
   const open=(x: number,z: number,r: number)=>!yard(x,z)&&keep.every(([a,b,q])=>(a-x)**2+(b-z)**2>(q+r)**2)&&free(x,z,r*.8);
 

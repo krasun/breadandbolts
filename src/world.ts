@@ -10,11 +10,11 @@ import {grain} from './wagons.ts';
 import {LIGHT,SHARP,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
-import {GATES,GREEN,SHIP,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
+import {GATES,GREEN,SHIP,ISLANDS,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
 import {buildVillage,CRACKS,FIELD,GLOW,LAID} from './village.ts';
 import {fallMat,relief,RUINED} from './gates.ts';
 import {buildCoast,SHORE} from './coast.ts';
-import {coast,ship} from './strait.ts';
+import {ISLAND_RADIUS,coast,ship} from './strait.ts';
 import {city,saltBlock,heap,mouth,gallery,platform} from './desert.ts';
 import {SCANS} from './scans.ts';
 import {sprigMat} from './foliage.ts';
@@ -656,7 +656,11 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
   if(!LIGHT){const n=256,a=new Uint16Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*R,z=((j+.5)/n-.5)*R-150;let h=-20;for(let t=6;t<420&&peak-SUN.y*t>h;t*=1.07)h=Math.max(h,rh(x+SUN.x*t,z+SUN.z*t)-SUN.y*t);a[j*n+i]=T.DataUtils.toHalfFloat(h)}
     const t=out.rim=new T.DataTexture(a,n,n,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true}
   const grid=(n: number,fx: (u: number) => number,fz: (u: number) => number,sink?: boolean,skin?: { P: number[]; O: number[]; C: number[]; I: number[]; })=>{const P=new Float32Array(n*n*3),O=new Float32Array(n*n),I=new Uint32Array((n-1)*(n-1)*6);
-    for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1),y=lay(x,z);P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
+    for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
+      const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1);
+      // The wide grid can miss an island altogether on light graphics. Leave the bed here and lay each island below.
+      const y=sink&&SHIP&&ISLANDS.some(([a,b])=>(x-a)**2+(z-b)**2<ISLAND_RADIUS**2)?-7:lay(x,z);
+      P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
     const buried=(a: number)=>Math.abs(P[a*3])<WIDE-6&&Math.abs(P[a*3+2]+20)<86;
     // the sea hides its bed where it is deep
     const deep=(a: number)=>SHIP&&!LIGHT&&P[a*3+1]<-4.9;let q=0;
@@ -664,12 +668,16 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
     let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('aOcc',new T.BufferAttribute(O,1));g.setIndex(new T.BufferAttribute(SHIP?I.slice(0,q):I,1));
     // the skin goes first, so that depth rejects the drums behind it before they are shaded
     if(skin){let s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(skin.P,3));s.setAttribute('aOcc',new T.Float32BufferAttribute(skin.O,1));s.setIndex(skin.I);s.setAttribute('aCl',new T.Float32BufferAttribute(skin.C,3));if(LIGHT){s.computeVertexNormals();s=simplify(s,3.2*COARSE);s.deleteAttribute('normal')}g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(n*n*3),3));g=mergeGeometries([s,g])}
-    g.computeVertexNormals();
-    const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m};
+    g.computeVertexNormals();return g};
   // A phone's picture is too small to show the difference, and it opens sooner.
   const wide=LIGHT?(110/COARSE**.5|0):mobile&&!SHARP?270:SHIP?310:380,close=LIGHT?(100/COARSE**.5|0):mobile&&!SHARP?280:400;
   const wp=(u: number)=>Math.sign(u)*(.42*Math.abs(u)+.58*Math.abs(u)**2.4)*735;
-  const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*WIDE,(u: number)=>u*92-20);near.castShadow=true;if(GATES&&!LIGHT){near.castShadow=false;scene.add(shade(near,close,mat))}
+  const vast=new T.Mesh(grid(wide,wp,u=>wp(u)-190,true,cliffs(occ)),mat);
+  const field=grid(close,u=>u*WIDE,u=>u*92-20);
+  const islands=SHIP?ISLANDS.map(([x,z])=>grid(LIGHT?21:41,u=>x+u*ISLAND_RADIUS,u=>z+u*ISLAND_RADIUS)):[];
+  const near=new T.Mesh(SHIP?mergeGeometries([field,...islands]):field,mat);
+  vast.receiveShadow=near.receiveShadow=near.castShadow=true;scene.add(vast,near);
+  if(GATES&&!LIGHT){near.castShadow=false;scene.add(shade(near,close,mat))}
   return {vast,near}
 }
 

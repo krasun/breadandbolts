@@ -21,6 +21,10 @@ export function shadows() {
     r = clamp(S.cz * 1.05, 40, 95);
     x = S.cx;
     z = S.cy - 6;
+  } else if (S.winT) {
+    r = 24;
+    x = STATION.x;
+    z = STATION.z + 10;
   } else if (S.intro) {
     // The ship starts outside this box, so it follows the camera from her.
     const k = sstep(0, 1, 1 - S.intro / INTRO.fly);
@@ -251,12 +255,12 @@ let shadeT = 0;
 let shadeKey = '';
 function shade() {
   shadows();
-  const key = S.view + !!S.ac + S.dead + !!S.intro,
+  const key = S.view + !!S.ac + S.dead + !!S.intro + !!S.winT,
     now = performance.now();
   if (!S.ac && !S.intro && !S.dead && S.view === 'archer' && key === shadeKey && now - shadeT < 30) return;
   shadeKey = key;
   shadeT = now;
-  fenced = S.view === 'archer' && !S.ac && !S.intro && !S.dead;
+  fenced = !S.winT && S.view === 'archer' && !S.ac && !S.intro && !S.dead;
   sun.shadow.needsUpdate = true;
 }
 const VPm = new T.Matrix4();

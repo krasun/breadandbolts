@@ -244,6 +244,7 @@ export interface Husk {
   w?: number;
   rise?: number;
   duty?: Duty;
+  ambush?: Vec;
   climb?: number;
   rope?: Vessel;
   oar?: number;

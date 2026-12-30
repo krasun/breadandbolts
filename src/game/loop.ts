@@ -21,6 +21,7 @@ import {drawLogs, rollLogs} from './logs.ts';
 import {husks} from './people.ts';
 import {idleSelf, player} from './player.ts';
 import {alive} from './raiders.ts';
+import {disembark} from './rescue.ts';
 import {team} from './roster.ts';
 import {flow} from './round.ts';
 import {introCam} from './mission.ts';
@@ -83,11 +84,11 @@ export function step(rdt: number, elapsed = rdt) {
   S.rise = Math.max(0, S.rise - rdt);
   dying(elapsed);
   runTimers(dt);
-  if (S.dead) {}
+  if (S.dead || S.winT) {}
   else if (S.intro) idleSelf(rdt);
   else if (S.view == 'archer' && !S.ac) player(rdt);
   else if (!S.ac) idleSelf(rdt);
-  if (dt > 0) {
+  if (dt > 0 && !S.winT) {
     balStep();
     range.step(dt);
     shards(dt);
@@ -102,7 +103,8 @@ export function step(rdt: number, elapsed = rdt) {
     weather(dt);
   }
   flow(dt, elapsed);
-  if (S.intro) introCam(rdt);
+  if (S.winT) disembark(dt);
+  else if (S.intro) introCam(rdt);
   else if (S.ac) arrowCam(rdt - hold);
   else if (S.dead === 1) fallCam();
   else if (S.view == 'cmd') cmdCam(rdt);

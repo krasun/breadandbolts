@@ -52,7 +52,7 @@ export class Husks{
    for(const n in P){const glow=n=='cell';const q=new T.InstancedMesh(LIGHT?simplify(P[n],.035):indexed(P[n]),glow?this.lm:this.hm,MAXH*(mul[n]||1));q.frustumCulled=false;q.castShadow=!glow;q.receiveShadow=!glow;q.count=0;scene.add(q);this.m[n]=q}}
   spawn(type: RaiderType,p: Vec,o: Partial<Husk>={}): Husk{const h: Husk={type,p:p.clone(),yaw:0,v:0,ph:rnd(1),hp:type==='chief'?8:1,st:'run',cr:0,aim:0,t:rnd(2),tgt:null,pts:Array.from({length:13},()=>V()),old:null,stag:0,scale:type=='shield'?1.04:type=='chief'?1.07:type=='lob'?1.08:1,fire:rnd(1,3),sp:type=='shield'?1.5:type=='lob'?1.9:rnd(2.5,3.2),lean:0,cell:type=='lob',...o} as Husk;h.maxHP=h.hp;h.scale*=rnd(.95,1.05);h.wd=rnd(.94,1.13);h.sk=rnd(.70,1.10);this.L.push(h);this.pose(h,0);return h}
   // ---- locomotion: feet are planted in the world and the body travels over them ----
-  pose(h: Husk,dt: number){if(dt>0)this.settle?.(h,dt);const s=h.scale,P=h.pts,b=h.p,c=Math.cos(h.yaw),n=Math.sin(h.yaw),v=h.v,cr=h.cr,a=h.aim,TAU=6.2832,W=(o: Vec,x: number,y: number,z: number)=>o.set(b.x+(c*x+n*z)*s,b.y+y*s,b.z+(-n*x+c*z)*s),gr=(x: number,z: number)=>h.boat||h.guard&&!h.ally?b.y:height(x,z);
+  pose(h: Husk,dt: number){if(dt>0&&h.duty!=='quay')this.settle?.(h,dt);const s=h.scale,P=h.pts,b=h.p,c=Math.cos(h.yaw),n=Math.sin(h.yaw),v=h.v,cr=h.cr,a=h.aim,TAU=6.2832,W=(o: Vec,x: number,y: number,z: number)=>o.set(b.x+(c*x+n*z)*s,b.y+y*s,b.z+(-n*x+c*z)*s),gr=(x: number,z: number)=>h.duty==='quay'||h.boat||h.guard&&!h.ally?b.y:height(x,z);
     const mv=sstep(.08,.6,v),jog=sstep(1.9,2.9,v),fq=(.60+.25*v)/Math.sqrt(s),st=lerp(.63,.37,jog);const rest=(i: number,o: Vec)=>{const d=i?-1:1;W(o,d*(.115+cr*.07+a*.03),0,d*(.05+.13*a+.17*cr));o.y=gr(o.x,o.z);return o};
     if(!h.f||Math.hypot(h.f[0].p.x-b.x,h.f[0].p.z-b.z)>1.3||Math.hypot(h.f[1].p.x-b.x,h.f[1].p.z-b.z)>1.3){h.f=[0,1].map(i=>({p:rest(i,V()),a:V(),to:V(),sw:0,q:0,pt:0}));h.hy=0}
     if(v>.08)h.ph=(h.ph+fq*dt)%1;
@@ -82,6 +82,7 @@ export class Husks{
     }
     if(h.duty==='row'){const k=Math.cos(h.oar||0),e=.10*Math.max(0,Math.sin(h.oar||0));mix(L,.24,.20+e,.36-.17*k,1);mix(Rr,-.24,.20+e,.36-.17*k,1);h.ln=lerp(h.ln||0,.12-.26*k,.2)}
     else if(h.duty==='helm'){const k=.05*Math.sin(h.t*.9);mix(L,.10+k,.20,.36,1);mix(Rr,-.14+k,.26,.30,1)}
+    else if(h.duty==='quay'&&h.guard){mix(L,.2,.4,.41,1);mix(Rr,-.2,.36,.41,1)}
     // Village work. Tools are drawn between the hands, see game/villagers.ts.
     if(h.job)toil(h,mix,L,Rr);
     if(h.hill&&!h.blade){const q=h.aim*sstep(0,.7,h.draw||0);mix(Rr,-.27,.20+.52*q,.16-.38*q,1);mix(L,.16,.10+.34*q,.24+.24*q,1)}
@@ -230,7 +231,7 @@ export class Husks{
   }
   // Shields, blades, slings, bows and crossbows.
   gear(h: Husk,alive: boolean){
-    if(h.job!==undefined&&(h.job!=='hunt'||!alive))return;
+    if(h.duty==='quay'||h.job!==undefined&&(h.job!=='hunt'||!alive))return;
     // A hillman's javelin is drawn with the villagers' tools.
     if(h.hill&&!h.blade){(h.muz??=V()).copy(h.pts[AR]);return}
     const P=h.pts,s=h.scale,shield=h.type==='shield';

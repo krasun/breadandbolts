@@ -40,6 +40,23 @@ test('the Rock lies across the water, in reach of her all the way and clear of t
   assert.ok(fight.every(p=>gap(p,[x,z])<150),'too far: '+Math.max(...fight.map(p=>gap(p,[x,z]))));
   for(const c of COVES)assert.ok(gap(c,[x,z])>20,'a cove is too close')
 });
+test('the two offshore foundations stand level and cover different parts of the crossing',()=>{
+  const islands=PADS.filter(([x,z])=>z<shore(x));
+  assert.equal(islands.length,2);
+  assert.equal(PADS.length-islands.length,7);
+  for(const [i,p] of islands.entries()){
+    const [x,z]=p;
+    for(let j=0;j<24;j++){
+      const a=j*Math.PI/12,c=Math.cos(a),s=Math.sin(a);
+      assert.equal(coast(x+3*c,z+3*s),coast(x,z),'uneven footing or ladder');
+      assert.ok(coast(x+12*c,z+12*s)<-2,'connected to land');
+    }
+    const distances=way.map(q=>gap(p,q));
+    assert.ok(Math.min(...distances)>24,'no room for boats alongside the ship');
+    assert.ok(distances.filter(d=>d<40).length>=40,'too little time in archer range');
+    assert.ok(distances[i?235:105]<40,'the western tower should help early and the eastern one late');
+  }
+});
 test('boats set out from deep water, hidden from the ledge and away from the ship',()=>{
   COVES.forEach(([x,z],i)=>{
     assert.ok(coast(x,z)<-.6,'cove '+i+' is dry');

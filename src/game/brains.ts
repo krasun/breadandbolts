@@ -154,6 +154,7 @@ function arrive(h: Husk, l: number) {
         : h.type === 'glint'
           ? rnd(9, 14)
           : rnd(4.2, 7);
+    if (h.ambush && !h.slip) h.wait = Infinity;
     h.slip = false;
     h.fire = rnd(2.05, 3.35);
     h.draw = 0;
@@ -285,6 +286,7 @@ function mark(h: Husk) {
 // Nock, draw, hold and loose.
 function shoot(h: Husk, dt: number, mad: boolean) {
   if (mad) h.aimAt = 'p';
+  else if (h.ambush && !h.boat) h.aimAt = 'c';
   else if (!h.aimAt || (typeof h.aimAt === 'object' && !towers.includes(h.aimAt))) h.aimAt = chooseTarget(h, towers, S);
   const T0 = mark(h);
   const off = turn(h, Math.atan2(T0.x - h.p.x, T0.z - h.p.z), dt);

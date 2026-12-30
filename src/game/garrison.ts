@@ -4,6 +4,7 @@ import * as T from 'three';
 import {Kit, V, clamp, hullMat, lerp, rnd, tinted, upload} from '../core.ts';
 import {shake} from '../feel.ts';
 import {keep} from '../light.ts';
+import {SHIP} from '../place.ts';
 import {BED, type Piece, TAIL, Tower} from '../towers.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, height} from '../world.ts';
@@ -51,8 +52,8 @@ export function hurtTower(w: Tower, n: number) {
   }
   if (S.sel?.tw == w) select(null);
   // The crew goes down with the tower.
-  // Men still on their way to it turn back to the wagon.
-  for (const h of w.men.filter((h: Husk) => h.way)) {
+  // Only crews on the mainland can turn back home.
+  for (const h of w.men.filter(h => h.way && !w.island)) {
     w.men.splice(w.men.indexOf(h), 1);
     h.left = w;
     h.tower = null;
@@ -338,7 +339,8 @@ export function select(pd: Pad | null) {
         q = r + (i % 2 ? 0.35 : -0.35),
         x = Math.cos(a) * q,
         z = Math.sin(a) * q;
-      p.setXYZ(i, x, height(pd.x + x, pd.z + z) + 0.35, z);
+      const ground = height(pd.x + x, pd.z + z);
+      p.setXYZ(i, x, (SHIP ? Math.max(0.2, ground) : ground) + 0.35, z);
     }
     p.needsUpdate = true;
   }

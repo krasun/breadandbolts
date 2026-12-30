@@ -1,5 +1,5 @@
 import type * as T from 'three';
-import {GATES,SHIP,GOAT,HOUSES,PERCHES,stream} from './place.ts';
+import {GATES,SHIP,GOAT,HOUSES,ISLANDS,PERCHES,stream} from './place.ts';
 import {GATE,JETTY,LONG,MOLES,STACKS,farShore,ship,shore} from './strait.ts';
 import {chart as fleet} from './game/boats.ts';
 import type {Engine, GameState, Husk, Pad} from './types.ts';
@@ -52,6 +52,7 @@ function background(){
     c.beginPath();for(let i=-180;i<=180;i+=3)c.lineTo(x(i),y(shore(i)));for(let i=180;i>=-180;i-=3)c.lineTo(x(i),y(farShore(i)));c.closePath();c.fillStyle='#2f6379d8';c.fill();c.lineWidth=1.2;c.strokeStyle='#1f4654';c.stroke();
     c.strokeStyle='#8a6b46';c.lineWidth=2.4;for(const [[a,b],[d,e]] of [...MOLES,JETTY]){c.beginPath();c.moveTo(x(a),y(b));c.lineTo(x(d),y(e));c.stroke()}
     for(const [a,b] of GATE){c.fillStyle='#6b4a2e';c.fillRect(x(a)-3,y(b)-3,6,6)}for(const [a,b,r] of STACKS)disk(c,x(a),y(b),r*SCALE*.9,'#c9b58c','#6b4a2e');
+    for(const [a,b] of ISLANDS)disk(c,x(a),y(b),7*SCALE,'#efe2b8','#6b4a2e');
     // Her way to the village.
     c.beginPath();for(let t=0;t<=LONG;t+=6){const {p}=ship(t);c.lineTo(x(p[0]),y(p[2]))}c.setLineDash([4,3]);c.lineWidth=1.8;c.strokeStyle='#fff3cf';c.stroke();c.setLineDash([]);
     for(const p of PERCHES){const u=x(p.x),v=y(p.z);c.beginPath();c.moveTo(u-5,v+3);c.lineTo(u,v-5);c.lineTo(u+5,v+3);c.closePath();c.fillStyle='#6b4a2e';c.fill()}

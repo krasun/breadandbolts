@@ -23,10 +23,10 @@ if(GATES)([
 });
 // Everyone comes by boat to the Crossing, and each entry is a number of boats.
 if(SHIP)([
-  ['Oars in the water',[[1,'skiff',0,1],[1,'landing',9,-1],[1,'skiff',17,-1]]],
+  ['Oars in the water',[[1,'skiff',0,1],[1,'landing',9,-1],[1,'skiff',17,-1]],'Raiders ashore attack you and your towers. Keep the ship afloat.'],
   ['Grappling irons',[[1,'skiff',0,-1],[1,'skiff',4,1],[1,'landing',9,1],[1,'bowmen',16,-1],[1,'skiff',23,1],[1,'javelins',31,-1]]],
   ['Burning tide',[[1,'fireship',0,1],[1,'landing',6,1],[1,'skiff',13,-1],[1,'fireship',19,-1],[1,'bowmen',25,1],[1,'skiff',32,1],[1,'fireship',39,1],[1,'landing',45,-1]],SAY.ramNote],
-  ['The blockade',[[2,'skiff',0,1],[1,'javelins',8,-1],[1,'landing',14,1],[1,'fireship',21,1],[1,'skiff',28,-1],[1,'bowmen',35,1],[1,'fireship',42,-1],[2,'skiff',50,1],[1,'fireship',62,1]]],
+  ['The blockade',[[2,'skiff',0,1],[1,'javelins',8,-1],[1,'landing',14,1],[1,'fireship',21,1],[1,'skiff',28,-1],[1,'bowmen',35,1],[1,'fireship',42,-1],[2,'skiff',50,1],[1,'fireship',62,1]],'A landing party is heading for the harbour. Stop the archers on the eastern beach.'],
   ['Tacfarinas',[[1,'galley',-16,1],[1,'skiff',2,-1],[1,'fireship',8,1],[1,'skiff',13,1]]]
 ] as [string,Group[],string?][]).forEach(([title,g,note],i)=>{WAVES[i]=note?[WAVES[i][0],title,g,note]:[WAVES[i][0],title,g]});
 // Each extra human draws a squad onto the flanks: runners first, marksmen from wave three.

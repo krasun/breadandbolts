@@ -12,7 +12,7 @@ import {returnToArcher} from './cameras.ts';
 import {callShip, scouts, souls} from './boats.ts';
 import {present} from './mission.ts';
 import {clearEngines, assault} from './caravan.ts';
-import {view} from './command.ts';
+import {MAPY, MAPZ, view} from './command.ts';
 import {setDead} from './death.ts';
 import {clearDebris} from './debris.ts';
 import {clearFootprints} from './footprints.ts';
@@ -27,6 +27,7 @@ import {letSleep, stayAwake} from './phone.ts';
 import {ledge} from './player.ts';
 import {expectPointer, lock, releasePointer} from './pointer.ts';
 import {advance, clearRaiders, onField, sly, spawn, alive} from './raiders.ts';
+import {RESCUE, rescue, resetQuay} from './rescue.ts';
 import {finished, started} from './report.ts';
 import {team} from './roster.ts';
 import {GARRISON, ENGINES, FREE, MOST, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
@@ -41,6 +42,7 @@ import type {Queued, WaveType, XYZ, XZ} from '../types.ts';
 // ---------- flow ----------
 // Everything a new round starts from. Each system clears what it owns.
 export function reset() {
+  if (SHIP) resetQuay();
   setDead(0);
   S.dark = 0;
   S.fall = null;
@@ -107,8 +109,8 @@ export function reset() {
     lastCam: -99,
     sel: null,
     cx: 2,
-    cy: -80,
-    cz: 58,
+    cy: MAPY,
+    cz: MAPZ,
     czs: 0,
     tut: 0,
     raise: false,
@@ -294,8 +296,10 @@ export function end(win: boolean, txt: string) {
   S.want = false;
   S.buffer = 0;
   if (S.view == 'cmd') view('archer');
-  say(win ? SAY.safe : SAY.lost, 3);
-  later(SHIP ? (win ? 6 : 4.5) : win ? 4 : 2.2, () => {
+  if (SHIP && win) rescue();
+  else say(win ? SAY.safe : SAY.lost, 3);
+  later(SHIP ? (win ? RESCUE : 4.5) : win ? 4 : 2.2, () => {
+    if (S.winT) document.body.classList.remove('cine', 'intro');
     S.mode = 'end';
     letSleep();
     hush();
