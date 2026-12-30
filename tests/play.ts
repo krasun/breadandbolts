@@ -109,9 +109,10 @@ try {
   await page.keyboard.press('Tab');
   assert.equal(await page.textContent('#switchLabel'),'Archer');
   await step(1);
+  // Markers stand on whole pixels, see place() in src/game/command.ts.
   const markers=await page.evaluate(()=>G.pads.map(({e,p,tw})=>{
     const rect=e.getBoundingClientRect(),s=G.scr(p.clone().add(G.V(0,tw?10.2:.05,0)));
-    return {x:s.x,y:s.y,error:Math.hypot(rect.x+rect.width/2-s.x,rect.y+rect.height/2-s.y)};
+    return {x:s.x,y:s.y,error:Math.hypot(rect.x+rect.width/2-Math.round(s.x),rect.y+rect.height/2-Math.round(s.y))};
   }));
   assert.equal(markers.length,7);
   assert.ok(markers.every(m=>m.error<.1));
