@@ -2,7 +2,8 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loosen,roundedBox} from './fast.ts';
 import {LIGHT,SHARP,hull} from './light.ts';
-import {GATES,SHIP} from './place.ts';
+import {CLOUDS,GRADE,TOSUN,VAULT} from './mood.ts';
+import {GATES,GREEN,SHIP} from './place.ts';
 import type {Geometry, PartOptions, Uniforms, XYZ} from './types.ts';
 export const V=(x=0,y=0,z=0):T.Vector3=>new T.Vector3(x,y,z);
 export const clamp=(x:number,a=0,b=1):number=>x<a?a:x>b?b:x, lerp=(a:number,b:number,t:number):number=>a+(b-a)*t;
@@ -18,23 +19,20 @@ export function noise(x: number,y: number){const i=Math.floor(x),j=Math.floor(y)
   return E+(C+(D-C)*u-E)*v}
 export function fbm(x: number,y: number,o=4){let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*noise(x,y);t+=a;a*=.5;x=x*2.03+17.1;y=y*2.03+9.7}return s/t}
 
-export const SUN=V(-.74,.61,-.36).normalize();
+export const SUN=V(...TOSUN).normalize();
 export const PH: Record<TextureKey,T.IUniform>={pFaces:{value:null},pS:{value:null},pR:{value:null},pP:{value:null},pL:{value:null},nR:{value:null},nS:{value:null},nP:{value:null},sky:{value:null},pQuill:{value:null}};
 export const U: Record<'time'|'tN'|'tM'|'tG'|'tR'|'sun'|'fogD'|'depth',T.IUniform>={time:{value:0},tN:{value:null},tM:{value:null},tG:{value:null},tR:{value:null},sun:{value:SUN},fogD:{value:.00125},depth:{value:null}};
 // Air colour and depth, shared by the sky dome, the fog and the particles.
-export const SKY=`${SHIP?`// Midday by the sea: the same sky without its morning gold.
-vec3 noon(float y,float k){float w=.5+.5*k;return mix(mix(vec3(.86,1.04,1.22),vec3(.74,.96,1.26),w),vec3(.62,.96,1.34),smoothstep(0.,.45,y));}`:GATES?`// Dusk at the Gates: a last glow low by the sun, and blue night coming from the other side.
-vec3 dusk(float y,float k){float w=.5+.5*k;return mix(mix(vec3(.30,.36,.60),vec3(1.02,.56,.42),w*w),mix(vec3(.17,.23,.46),vec3(.42,.36,.50),w*w),smoothstep(0.,.55,y));}`:''}
-vec3 skyBase(vec3 d,vec3 sun){float y=max(d.y,0.),k=dot(d,sun),s=max(k,0.),h=.5+.5*k,w=h*h*(.8+.2*h),q=s*s*s*s*s*s;
+export const SKY=`${VAULT||`vec3 skyBase(vec3 d,vec3 sun){float y=max(d.y,0.),k=dot(d,sun),s=max(k,0.),h=.5+.5*k,w=h*h*(.8+.2*h),q=s*s*s*s*s*s;
  vec3 c=mix(mix(vec3(.56,.61,.68),vec3(1.26,.92,.60),w),mix(vec3(.34,.50,.73),vec3(.70,.70,.68),w),smoothstep(0.,.24,y));c=mix(c,vec3(.10,.23,.47),smoothstep(.12,.8,y));
- c+=vec3(1.,.76,.46)*(q*.18+q*q*q*q*q*q*s*s*s*s*.34);return c${GATES?'*dusk(y,k)':SHIP?'*noon(y,k)':''};}
+ c+=vec3(1.,.76,.46)*(q*.18+q*q*q*q*q*q*s*s*s*s*.34);return c;}`}
 // Two airs: thin blue air that grows with distance alone, and warm dust that settles.
 // Rims stay clear and cool while the foot of every ridge sinks into the dust before the next.
 vec4 air(vec3 fv,float dist,float density,vec3 sun){float dy=fv.y*dist/24.;dy=abs(dy)<.01?.01:clamp(dy,-6.,30.);
  float low=min(exp(-clamp(cameraPosition.y/24.,-1.,4.))*(1.-exp(-dy))/dy,1.6);
- float thin=dist*density*${SHIP?'.27':'.54'},dust=dist*density*${SHIP?'.20':GATES?'.80':'1.30'}*low*smoothstep(70.,420.,dist),sum=thin+dust;
- float k=.5+.5*dot(fv,sun);vec3 cool=mix(vec3(.40,.53,.74),vec3(1.02,.82,.62),k*k*k)${SHIP?'*vec3(.74,1.02,1.40)':GATES?'*vec3(.42,.47,.62)':''};
- vec3 warm=${SHIP?'vec3(.70,.98,1.28)*':GATES?'vec3(.86,.96,1.12)*':''}skyBase(normalize(vec3(fv.x,max(fv.y,.015),fv.z)),sun)*mix(vec3(1.16,.92,.68),vec3(1.10,.98,.82),k);
+ float thin=dist*density*${SHIP?'.34':GATES?'.36':'.54'},dust=dist*density*${SHIP?'.10':GATES?'.40':'1.30'}*low*smoothstep(70.,420.,dist),sum=thin+dust;
+ float k=.5+.5*dot(fv,sun);vec3 cool=${SHIP?'mix(vec3(.19,.36,.64),vec3(.58,.68,.78),k*k*k)':GATES?'mix(vec3(.15,.27,.48),vec3(.62,.56,.50),k*k*k)':'mix(vec3(.40,.53,.74),vec3(1.02,.82,.62),k*k*k)'};
+ vec3 warm=skyBase(normalize(vec3(fv.x,max(fv.y,.015),fv.z)),sun)*${SHIP?'mix(vec3(.90,.98,1.06),vec3(.84,.92,.98),k)':GATES?'mix(vec3(.78,.94,1.12),vec3(.70,.82,.98),k)':'mix(vec3(1.16,.92,.68),vec3(1.10,.98,.82),k)'};
  return vec4(mix(cool,warm,dust/max(sum,1e-5))*.95,1.-exp(-sum*sqrt(sqrt(sum))));}`;
 // Shadows of the drifting clouds. They cross the far basin and stop short of the fight.
 // They are far wider than a triangle, so the vertices carry them: x on the ground, y for the
@@ -61,7 +59,7 @@ vec3 fr=(vec4(-vViewPosition,0.)*viewMatrix).xyz;float fd=length(fr);
 vec4 haze=air(fr/fd,fd,fogDensity,fogColor);
 haze.rgb*=vCloud.y;
 // Distance takes the colour out of stone before it takes the shape.
-{float pale=.42*smoothstep(70.,480.,fd);gl_FragColor.rgb=mix(gl_FragColor.rgb,dot(gl_FragColor.rgb,vec3(.3,.6,.1))*vec3(.90,1.,1.16),pale);}
+{float pale=${SHIP?'.20':GATES?'.24':'.42'}*smoothstep(70.,480.,fd);gl_FragColor.rgb=mix(gl_FragColor.rgb,dot(gl_FragColor.rgb,vec3(.3,.6,.1))*vec3(.90,1.,1.16),pale);}
 gl_FragColor.rgb=mix(gl_FragColor.rgb,haze.rgb,haze.a);
 #endif`;
 {const k='lights_fragment_begin',a='getDirectionalLightInfo( directionalLight, directLight );',c=T.ShaderChunk[k];
@@ -116,7 +114,11 @@ export function bake(r:T.WebGLRenderer){
   float sc=smoothstep(.62,.8,vn(vec2(v.x*6.+v.y*2.,v.y*160.),320.))*vn(v*24.,24.);gl_FragColor=vec4(f,c,sc,vn(v*256.,256.)*.6+vn(v*96.,96.)*.4);}`,{}),a);
   pass(r,fsm(`varying vec2 v;uniform sampler2D t;void main(){float e=1./1024.;vec4 c=texture2D(t,v),x=texture2D(t,v+vec2(e,0)),y=texture2D(t,v+vec2(0,e));
   vec4 dx=c-x,dy=c-y;gl_FragColor=vec4(vec2(dx.g,dy.g)*1.6+.5,vec2(dx.r+dx.a*.06,dy.r+dy.a*.06)*9.+.5);}`,{t:{value:a.texture}}),b);
-  U.tN.value=a.texture;U.tM.value=b.texture;bakeGround(r)}
+  U.tN.value=a.texture;U.tM.value=b.texture;if(CLOUDS&&!LIGHT)bakeClouds(r);bakeGround(r)}
+// The sky of the places without a photograph, one turn of the horizon wide. Rows gather near the horizon.
+const dome:T.IUniform={value:null};
+function bakeClouds(r:T.WebGLRenderer){const n=matchMedia('(pointer: coarse)').matches&&!SHARP?2048:4096,t=new T.WebGLRenderTarget(n,n/4,{depthBuffer:false,wrapS:T.RepeatWrapping}),m=fsm(CLOUDS,{tN:U.tN,sun:U.sun});
+  pass(r,m,t);m.dispose();dome.value?.dispose();dome.value=t.texture}
 // Relief of the basin floor. tG is the dry pan, one tile in nine metres: slope, height and a number
 // per plate. tR is blown sand: slope of the ripples, then gravel and trodden hollows as heights.
 function bakeGround(r:T.WebGLRenderer){
@@ -322,18 +324,18 @@ export class Kit{declare g:Geometry[];constructor(){this.g=[]}
 
 // The lighting copy drops the sun disc: the key light already carries it, and a
 // second, shadowless sun would warm every shadow that the blue sky should fill.
-export function makeSky(fill=false){return new T.Mesh(new T.SphereGeometry(2400,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{sun:U.sun,tN:U.tN,time:U.time,sky:PH.sky,fill:{value:fill?1:0}},
+export function makeSky(fill=false){return new T.Mesh(new T.SphereGeometry(2400,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{sun:U.sun,tN:U.tN,time:U.time,sky:CLOUDS&&!LIGHT?dome:PH.sky,fill:{value:fill?1:0}},
   vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position=p.xyww;}',
   fragmentShader:`varying vec3 d;uniform vec3 sun;uniform sampler2D tN,sky;uniform float time,fill;${SKY}
   void main(){vec3 n=normalize(d);vec3 c=skyBase(n,sun);float s=max(dot(n,sun),0.);
   // Advect cloud detail without dragging the sun or horizon along.
   float drift=(1.-smoothstep(.70,.99,s))*smoothstep(.015,.24,n.y);
   vec3 skyDir=normalize(n+drift*vec3(-.14*sin(time*.021),0.,.08*sin(time*.017)));
-  float az=(atan(skyDir.z,skyDir.x)-atan(sun.z,sun.x))/6.283185;vec2 su=vec2(fract(az+0.5947),clamp(pow(asin(clamp(skyDir.y,0.,1.))/1.570796,.70),.002,.998));
+  float az=(atan(skyDir.z,skyDir.x)-atan(sun.z,sun.x))/6.283185;vec2 su=vec2(${CLOUDS&&!LIGHT?'fract(atan(skyDir.z,skyDir.x)/6.283185)':'fract(az+0.5947)'},clamp(pow(asin(clamp(skyDir.y,0.,1.))/1.570796,.70),.002,.998));
   // Tiled noise frays the photograph finer than its pixels and lets the edges churn.
-  vec2 fu=su*vec2(31.,9.)+time*.0009;su+=(vec2(textureLod(tN,fu,2.).r,textureLod(tN,fu.yx+.4,2.).r)-.5)*vec2(.0014,.0050)*(1.-fill);
-  vec3 q=textureLod(sky,su,0.).rgb;q*=q;q=q/max(1.-q,vec3(.02));q=min(q,vec3(9.))*vec3(1.40,1.33,1.27);
-  ${SHIP?'q*=noon(max(n.y,0.),dot(n,sun));':GATES?'q*=dusk(max(n.y,0.),dot(n,sun))*.9;':''}float hz=smoothstep(.0,.16,n.y);c=mix(c,q,hz*.94);if(fill>.5)c=min(c,vec3(1.5))*vec3(.84,1.,1.28);
+  vec2 fu=su*vec2(31.,9.)+time*.0009;su+=(vec2(textureLod(tN,fu,2.).r,textureLod(tN,fu.yx+.4,2.).r)-.5)*${CLOUDS&&!LIGHT?'vec2(.0007,.0024)':'vec2(.0014,.0050)'}*(1.-fill);
+  ${CLOUDS&&!LIGHT?'vec4 Q=textureLod(sky,su,0.);vec3 q=Q.rgb;Q.a=clamp(Q.a+((textureLod(tN,su*vec2(23.,7.),0.).r*.6+textureLod(tN,su.yx*vec2(19.,61.),0.).r*.4)-.52)*2.6*Q.a*(1.-Q.a),0.,1.);':'vec3 q=textureLod(sky,su,0.).rgb;'}q*=q;q=q/max(1.-q,vec3(.02));q=min(q,vec3(9.))${CLOUDS&&!LIGHT?'':'*vec3(1.40,1.33,1.27)'};
+  float hz=smoothstep(.0,.16,n.y);${CLOUDS&&!LIGHT?'c=mix(c,q,Q.a*smoothstep(0.,.03,n.y));':'c=mix(c,q,hz*.94);'}if(fill>.5)c=min(c,vec3(1.5))*${GATES?'vec3(.72,.95,1.32)':SHIP?'vec3(.86,1.02,1.26)':'vec3(.84,1.,1.28)'};
   gl_FragColor=vec4(c,1.);}`}))}
 
 const tone=new T.Color();
@@ -387,7 +389,7 @@ export class Post{
    float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),lit=0.,all=0.,last=0.;
    for(int i=0;i<STEPS;i++){float f=(float(i)+j)/float(STEPS),t=d*f*sqrt(f),dt=t-last;last=t;vec3 p=o+r*t;
     float mist=texture2D(tN,p.xz*.0045+vec2(-time*.0016,p.y*.004)).r;
-    float w=dt*(.00055*exp(-max(p.y,0.)/14.)*(.25+1.5*mist)+.00062*exp(-max(p.y,0.)/60.))*exp(-t*.0022),s=1.;
+    float w=dt*(.00055*exp(-max(p.y,0.)/14.)*(.25+1.5*mist)+.00062*exp(-max(p.y,0.)/60.)${GATES?'+.0016*(.1+1.5*mist)*exp(-max(p.y,0.)/4.5)*exp(-pow((p.z+193.+.185*p.x)/24.,2.))':''})*exp(-t*.0022),s=1.;
     vec4 q=smat*vec4(p,1.);if(near>.5&&all3(q.xyz)){s=step(q.z-.0006,unpackRGBAToDepth(texture2D(sm,q.xy)));}
     vec2 e=(p.xz-vec2(0.,-150.))/1500.+.5;if(e.x>0.&&e.y>0.&&e.x<1.&&e.y<1.)s*=smoothstep(-2.5,2.5,p.y-texture2D(rim,e).r);
     // Gaps in the clouds break the light into beams that all lean the way of the sun.
@@ -409,7 +411,7 @@ export class Post{
    // AgX: highlights bleach smoothly toward white instead of clipping by channel.
    vec3 film(vec3 c){c=mat3(.842479,.0423282,.0423757,.0784336,.878469,.0784336,.0792237,.0791661,.879143)*c*exposure;
     c=clamp((log2(max(c,1e-6))+12.47393)/16.5,0.,1.);vec3 q=c*c,w=q*q;c=15.5*w*q-40.14*w*c+31.96*w-6.868*q*c+.4298*q+.1191*c-.00232;
-    c=pow(max(c,0.),vec3(1.50));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.30);
+    c=pow(max(c,0.),vec3(${GRADE.curve}));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,${GRADE.colour});
     return mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980434,-.0990297,-.0989612,1.151074)*c;}
    void main(){
     vec2 u=v;
@@ -425,19 +427,19 @@ export class Post{
       float nw=LM(vec2(-1.,-1.)),ne=LM(vec2(1.,-1.)),sw=LM(vec2(-1.,1.)),se=LM(vec2(1.,1.)),mm=sqrt(dot(min(c,vec3(4.)),W)),lo=min(mm,min(min(nw,ne),min(sw,se))),hi=max(mm,max(max(nw,ne),max(sw,se)));
       if(hi-lo>max(.045,hi*.09)){vec2 dr=vec2((sw+se)-(nw+ne),(nw+sw)-(ne+se));float rd=max((nw+ne+sw+se)*.03,.008);dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+rd),-6.,6.)*pxl;
        vec3 A=.5*(texture2D(t,u-dr/6.).rgb+texture2D(t,u+dr/6.).rgb),Bb=A*.5+.25*(texture2D(t,u-dr*.5).rgb+texture2D(t,u+dr*.5).rgb);float lb=sqrt(dot(min(Bb,vec3(4.)),W));c=max(lb<lo||lb>hi?A:Bb,0.);}}
-     else{vec3 n=texture2D(t,u+vec2(pxl.x,0)).rgb+texture2D(t,u-vec2(pxl.x,0)).rgb+texture2D(t,u+vec2(0,pxl.y)).rgb+texture2D(t,u-vec2(0,pxl.y)).rgb;c=max(c+clamp((c-n*.25)*.42,-.22*c,.30*c),0.);}}if(softOn>.5){vec4 so=texture2D(soft,u);c=mix(c,so.rgb,so.a);}float oc=isGun?1.:texture2D(ao,u).r;float lm=dot(c,vec3(.3,.6,.1));c*=mix(vec3(1.),mix(vec3(.24,.19,.20),vec3(1.),oc),1.-.65*smoothstep(.5,1.5,lm));if(raysOn>.5&&!isGun){vec2 ry=texture2D(rays,u).xy;c=c*(1.-.75*(1.-exp(-max(ry.y,0.)*2.2)))+vec3(${GATES?'5.2,3.1,1.9':'10.8,8.2,5.4'})*ry.x;}
-    vec3 bl=texture2D(b,u).rgb;c+=bl*.20;
+     else{vec3 n=texture2D(t,u+vec2(pxl.x,0)).rgb+texture2D(t,u-vec2(pxl.x,0)).rgb+texture2D(t,u+vec2(0,pxl.y)).rgb+texture2D(t,u-vec2(0,pxl.y)).rgb;c=max(c+clamp((c-n*.25)*.42,-.22*c,.30*c),0.);}}if(softOn>.5){vec4 so=texture2D(soft,u);c=mix(c,so.rgb,so.a);}float oc=isGun?1.:texture2D(ao,u).r;float lm=dot(c,vec3(.3,.6,.1));c*=mix(vec3(1.),mix(vec3(${GRADE.occlusion}),vec3(1.),oc),1.-.65*smoothstep(.5,1.5,lm));if(raysOn>.5&&!isGun){vec2 ry=texture2D(rays,u).xy;c=c*(1.-.75*(1.-exp(-max(ry.y,0.)*2.2)))+vec3(${GRADE.rays})*ry.x${GRADE.mist};}
+    vec3 bl=texture2D(b,u).rgb;c+=bl*${GRADE.bloom};
     if(sunV>0.){vec2 d=(sunP-v)/8.;vec3 g=vec3(0);vec2 p=v;for(int i=0;i<8;i++){g+=min(texture2D(b,p).rgb,vec3(3.));p+=d;}c+=g/8.*vec3(1.,.72,.45)*.14*sunV;}
-    c*=1.-.25*smoothstep(.35,1.05,length((v-.5)*vec2(1.25,1.1))*1.25);
+    c*=1.-${GRADE.edge}*smoothstep(.35,1.05,length((v-.5)*vec2(1.25,1.1))*1.25);
     // Warm key, cool sky fill.
-    float tone=dot(c,vec3(.3,.6,.1));c*=mix(vec3(.93,.99,1.09),mix(vec3(1.),vec3(1.05,1.,.92),smoothstep(.5,1.4,tone)),smoothstep(.02,.42,tone));
+    float tone=dot(c,vec3(.3,.6,.1));c*=mix(vec3(${GRADE.shade}),mix(vec3(1.),vec3(${GRADE.light}),smoothstep(.5,1.4,tone)),smoothstep(.02,.42,tone));
     c+=flash*vec3(1.,.8,.55);float l=dot(c,vec3(.3,.6,.1));
     c=mix(c,vec3(l*.42,l*.07,l*.06)+vec3(.05,0.,.0),hurt*smoothstep(.25,.85,length(v-.5)*1.3));
     // Death mutes the colours and closes in like the hit effect, in black.
     c=mix(c,mix(c,vec3(dot(c,vec3(.3,.6,.1))),.97)*.46*(1.-.97*smoothstep(.2,.8,length(v-.5)*1.3)),dark);
     c=film(max(c,0.));
     c+=(fract(sin(dot(gl_FragCoord.xy+mod(time*60.,97.),vec2(12.9898,78.233)))*43758.5453)-.5)*.012;gl_FragColor=vec4(c,1.);}`,
-   {rays:S(null),soft:S(null),softOn:S(0),raysOn:S(0),lean:S(0),exposure:S(2.05),blur:S(.5),iVP:S(new T.Matrix4()),pVP:S(new T.Matrix4()),pxl:S(new T.Vector2()),ao:S(null),dz:S(null),gunOn:S(0),t:S(null),b:S(null),time:U.time,asp:S(1),hurt:S(0),dark:S(0),flash:S(0),kick:S(0),sunP:S(new T.Vector2()),sunV:S(0)})}
+   {rays:S(null),soft:S(null),softOn:S(0),raysOn:S(0),lean:S(0),exposure:S(GRADE.exposure),blur:S(.5),iVP:S(new T.Matrix4()),pVP:S(new T.Matrix4()),pxl:S(new T.Vector2()),ao:S(null),dz:S(null),gunOn:S(0),t:S(null),b:S(null),time:U.time,asp:S(1),hurt:S(0),dark:S(0),flash:S(0),kick:S(0),sunP:S(new T.Vector2()),sunV:S(0)})}
   size(w: number,h: number){if(w===this.w&&h===this.h&&this.was===this.lean)return;this.w=w;this.h=h;this.was=this.lean;this.rt?.dispose();this.mips?.forEach(m=>m.dispose());
     const o={type:T.HalfFloatType,depthBuffer:false};
     this.rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:this.lean?0:w*h>1600000?2:4});this.rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);this.ao?.dispose();this.ao2?.dispose();const a={depthBuffer:false};this.ao=new T.WebGLRenderTarget(w>>1,h>>1,a);this.ao2=new T.WebGLRenderTarget(w>>1,h>>1,a);this.fog?.dispose();this.fog2?.dispose();this.near?.dispose();this.near2?.dispose();if(!this.lean){this.fog=new T.WebGLRenderTarget(w/3|0,h/3|0,o);this.fog2=new T.WebGLRenderTarget(w/3|0,h/3|0,o);this.near=new T.WebGLRenderTarget(w>>1,h>>1,o);this.near2=new T.WebGLRenderTarget(w>>1,h>>1,o)}this.mips=[];for(let i=1;i<=5;i++)this.mips.push(new T.WebGLRenderTarget(Math.max(2,w>>i),Math.max(2,h>>i),{...o,depthBuffer:false}))}

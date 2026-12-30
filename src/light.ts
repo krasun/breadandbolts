@@ -3,10 +3,11 @@
 // material, shadows included, and everything else is lit at its vertices.
 import * as T from 'three';
 import {U,PH,SKY,pass} from './core.ts';
+import {GRADE,TOSUN} from './mood.ts';
 import {GATES,SHIP} from './place.ts';
 import type {Geometry, Vec, XYZ} from './types.ts';
-// Sunlight, and the light from below and above. Dusk at the Mountain Gates has less of each.
-const [SUNLIT,LOW,HIGH]=SHIP?['vec3(1.62,1.42,1.12)','vec3(.24,.23,.20)','vec3(.32,.42,.54)']:GATES?['vec3(1.10,.62,.34)','vec3(.13,.11,.10)','vec3(.19,.24,.38)']:['vec3(1.78,1.27,.77)','vec3(.26,.18,.12)','vec3(.30,.36,.48)'];
+// Sunlight, and the light from below and above. A low golden sun at the Mountain Gates, a white one over the sea.
+const [SUNLIT,LOW,HIGH]=SHIP?['vec3(1.74,1.44,1.06)','vec3(.22,.21,.19)','vec3(.28,.40,.56)']:GATES?['vec3(1.62,1.08,.62)','vec3(.20,.18,.15)','vec3(.28,.35,.46)']:['vec3(1.78,1.27,.77)','vec3(.26,.18,.12)','vec3(.30,.36,.48)'];
 
 const KEY='bread-and-bolts-graphics',SLOW='bread-and-bolts-slow';
 export const recall=(k: string)=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -36,14 +37,14 @@ export const choose=(v: string)=>{keep(KEY,v==='auto'?'':v);keep(SLOW,'')};
 export const tooSlow=()=>keep(SLOW,'1');
 
 // AgX, as in the last pass of the full path.
-export const FILM=`vec3 film(vec3 c){c=c*.94+vec3(.035,.036,.036);c=mat3(.842479,.0423282,.0423757,.0784336,.878469,.0784336,.0792237,.0791661,.879143)*c*2.05;
+export const FILM=`vec3 film(vec3 c){c=c*.94+vec3(.035,.036,.036);c=mat3(.842479,.0423282,.0423757,.0784336,.878469,.0784336,.0792237,.0791661,.879143)*c*${GRADE.exposure.toFixed(2)};
  c=clamp((log2(max(c,1e-6))+12.47393)/16.5,0.,1.);vec3 q=c*c,w=q*q;c=15.5*w*q-40.14*w*c+31.96*w-6.868*q*c+.4298*q+.1191*c-.00232;
- c=pow(max(c,0.),vec3(1.50));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.30);
+ c=pow(max(c,0.),vec3(${GRADE.curve}));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,${GRADE.colour});
  return clamp(mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980434,-.0990297,-.0989612,1.151074)*c,0.,1.);}
 `;
 // Sun and sky in the frame of the scene. The weapon's scene turns with the camera.
 interface Lamp{key:T.IUniform<Vec>;up:T.IUniform<Vec>}
-export const world: Lamp={key:{value:new T.Vector3(-.74,.61,-.36).normalize()},up:{value:new T.Vector3(0,1,0)}},hands: Lamp={key:{value:new T.Vector3(-.74,.61,-.36).normalize()},up:{value:new T.Vector3(0,1,0)}};
+export const world: Lamp={key:{value:new T.Vector3(...TOSUN).normalize()},up:{value:new T.Vector3(0,1,0)}},hands: Lamp={key:{value:new T.Vector3(...TOSUN).normalize()},up:{value:new T.Vector3(0,1,0)}};
 const LAMP=`uniform vec3 key,up,sun;uniform float fogD;
 vec3 lamp(vec3 n){float h=.5+.5*dot(n,up);return ${SUNLIT}*max(dot(n,key),0.)+mix(${LOW},${HIGH},h);}
 `;
