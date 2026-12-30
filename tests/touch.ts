@@ -72,6 +72,9 @@ try{
   await clear(390,844,{top:47,bottom:34});
   await clear(320,560,{});
   await clear(667,375,{});
+  await clear(568,320,{});
+  await clear(740,330,{left:50,right:50,bottom:21});
+  await clear(812,375,{left:50,right:50,bottom:21});
   await clear(1180,820,{bottom:20});
   // Focus works under the left thumb while the right one aims.
   const zoom=await p.locator('#focus').boundingBox(),was=await p.evaluate(()=>[G.S.want,G.S.yaw] as const);

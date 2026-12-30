@@ -20,6 +20,11 @@
 /* The prompt to build hangs from the Towers button it talks about. */
 .touch #raise{left:calc(12px + var(--sl));bottom:auto;top:calc(50% + 32px);transform:none;padding:7px 10px;font-size:15px}
 @media(max-height:500px){.touch #raise{left:calc(84px + var(--sl));top:50%;transform:translateY(-50%)}}
+/* The lowest screens have no room between the speaker and the stick, so Towers stands beside Menu. */
+@media(max-height:380px){
+  .touch #modes{left:calc(72px + var(--sl));top:calc(var(--top) + var(--m)*1.5 + var(--more) + 10px);translate:none}
+  .touch #raise{left:calc(72px + var(--sl));top:calc(var(--top) + var(--m)*1.5 + var(--more) + 54px);transform:none;padding:4px 10px}
+}
 @media(min-height:501px){.touch #modes{top:min(50%,calc(100% - var(--fy) - 214px))}.touch #raise{top:calc(min(50%,100% - var(--fy) - 214px) + 32px)}}
 .touch #controls button:active,#actions button:active{background-color:#2c3b50}
 .touch #msg{top:19%;margin:auto;width:52vw}
