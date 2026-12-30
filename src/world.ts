@@ -14,10 +14,14 @@ import {GATES,GREEN,SHIP,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
 import {buildVillage,CRACKS,FIELD} from './village.ts';
 import {buildCoast,SHORE} from './coast.ts';
 import {coast,ship} from './strait.ts';
+import {city,saltBlock,heap,mouth,gallery,platform} from './desert.ts';
 import {SCANS} from './scans.ts';
 import type {Water} from './water.ts';
+import type {Court} from './desert.ts';
 // Dressing draws from its own generator. The shared rnd() also drives the fight.
 let dice=11;export const lr=(a=0,b=1)=>{dice=Math.imul(dice^dice>>>15,dice|1);dice^=dice+Math.imul(dice^dice>>>7,dice|61);return a+(b-a)*(((dice^dice>>>14)>>>0)/4294967296)};
+// Looks that came later draw from a seed of their own, so that everything after them lands where it always has.
+export const aside=<K>(seed: number,f: ()=>K)=>{const keep=dice;dice=seed;const r=f();dice=keep;return r};
 // x,z,radius,height
 // At the Mountain Gates only the ledge, a crag beside the village and the rocks that hide newcomers. Its ridges are in pass().
 const MESAS=SHIP?[[0,6,30,15]]:GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
@@ -314,6 +318,11 @@ export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,hea
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=.95-.12*b.a;')};
   return m}
 
+// Far ruins stand beyond the reach of the shadow map, so what faces away from the sun is shaded here.
+function ruinMat(){const m=stoneMat() as T.MeshStandardMaterial;if(LIGHT)return m;const base=m.onBeforeCompile;
+  m.onBeforeCompile=(s,r)=>{base.call(m,s,r);s.uniforms.sun=U.sun;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 sun;')
+    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{float day=smoothstep(-.02,.20,dot(gn,sun));reflectedLight.directDiffuse*=day;reflectedLight.directSpecular*=day;}')};
+  m.customProgramCacheKey=()=>'ruin';return m}
 // One quarry, so neighbours match; the odd replacement does not.
 export const quarry=(x: number,y: number)=>new T.Color(0xd2b68c).lerp(new T.Color(0xbd9668),clamp(noise(x*.21+3,y*.33)*1.5-.35)).lerp(TINTS[lr(0,7)|0],lr()<.07?.8:lr(0,.28));
 const PITCH=9.2,LEAN=1.7,SPAN=Math.hypot(PITCH,LEAN),SPRING=11.1; // pier spacing, set-back per pier, along the line
@@ -332,11 +341,16 @@ function aqueduct(M: Masonry,tops: number[]){
     cells.forEach(({X,Z,gone,y,h},r)=>{if(h<ground-.4)return;const open=gone.size||cells[r-1]?.gone.size||cells[r+1]?.gone.size||(top<99&&r===cells.length-1);
       for(let a=0;a<X.length-1;a++)for(let b=0;b<Z.length-1;b++){if(gone.has(a*4+b))continue;const na=X.length-2,nb=Z.length-2;
         let vis=+(a===0)|+(a===na)<<1|+(b===0)<<4|+(b===nb)<<5;if(open||y<1.7&&h>=1.7||y<5.6&&h>=5.6)vis|=open?63:8;
-        if(vis)M.slab(S+X[a],y,Z[b],S+X[a+1],h,Z[b+1],{vis,tint:quarry(S+X[a],y),b:lr(.03,.055),out:.022,ero:.10,stain:top<99?.25:sstep(5,10.4,h)*.8})}});
+        if(vis)M.slab(S+X[a],y,Z[b],S+X[a+1],h,Z[b+1],{vis,tint:quarry(S+X[a],y),b:lr(.05,.085),out:.045,ero:.12,stain:top<99?.25:.2+sstep(5,10.4,h)*.7})}
+    });
+    // a plinth and two weathered string courses where the pier steps in
+    for(const[y,h,w,o]of[[.55,.24,.2,.10],[1.62,.2,.2,.05],[5.5,.22,.09,.10]])if(y+h<top-.6)for(let a=0;a<2;a++)for(let b=0;b<2;b++)if(lr()>.12)M.slab(S+(a-1)*(1.25+w+o),y,(b-1)*(1.55+w+o),S+a*(1.25+w+o),y+h,b*(1.55+w+o),{vis:63,tint:quarry(S+a,y),stain:.35,b:.05});
     // rubble and mortar of the core, laid bare where the facing is gone
-    if(top<99){const y=beds[rows.length];for(let k=0;k<16;k++){const w=lr(.22,.5);M.box(w,lr(.16,.34),lr(.2,.45),{p:[S+lr(-.85,.85),y+lr(-.62,-.22),lr(-1.1,1.1)],r:[lr(-.5,.5),lr(0,3),lr(-.5,.5)],rough:.06,b:.05,tint:quarry(S,y)})}continue}
+    if(top<99){const y=beds[rows.length];for(let k=0;k<16;k++){const w=lr(.22,.5);M.box(w,lr(.16,.34),lr(.2,.45),{p:[S+lr(-.85,.85),y+lr(-.62,-.22),lr(-1.1,1.1)],r:[lr(-.5,.5),lr(0,3),lr(-.5,.5)],rough:.06,b:.05,tint:quarry(S,y)})}
+     // and a heap of it round the foot, no wider than the pier's own footprint
+     for(let k=0;k<(LIGHT?8:34);k++){const a=lr(0,6.283),q=1.25+.65*lr()**.8,X=clamp(Math.cos(a)*q*1.35,-1.85,1.85),Z=clamp(Math.sin(a)*q*1.5,-2.2,2.2),w=lr(.2,.62);M.box(w*lr(1,1.5),w*.7,w,{p:[S+X,M.floor(S+X,Z)+lr(0,.5)*(2-q),Z],r:[lr(-.6,.6),lr(0,3),lr(-.6,.6)],rough:.06,b:.06})}continue}
     // impost: two projecting courses that carried the centring
-    for(const[y0,y1,o]of[[SPRING-.42,SPRING-.18,.13],[SPRING-.18,SPRING,.27]])for(let a=0;a<2;a++)for(let b=0;b<3;b++)if(lr()>.05)M.slab(S+(a-1)*(1.25+o),y0,-1.55-o+b*(3.1+2*o)/3,S+a*(1.25+o),y1,-1.55-o+(b+1)*(3.1+2*o)/3,{vis:63,stain:.3,b:.03})}
+    for(const[y0,y1,o]of[[SPRING-.78,SPRING-.60,.07],[SPRING-.42,SPRING-.18,.20],[SPRING-.18,SPRING,.38]])for(let a=0;a<2;a++)for(let b=0;b<3;b++)if(lr()>.05)M.slab(S+(a-1)*(1.25+o),y0,-1.55-o+b*(3.1+2*o)/3,S+a*(1.25+o),y1,-1.55-o+(b+1)*(3.1+2*o)/3,{vis:63,stain:.3,b:.03})}
   const R0=3.42,R1=4.16,HT=1.36,half=SPAN/2;
   for(const[i0,i1]of[[0,5],[8,11],[13,16]]){const A=i0*SPAN,B=i1*SPAN,ends=[[lr(1.5,2.3),lr(1.2,2.1)],[lr(1.5,2.3),lr(1.2,2.1)]];
     // how high the wall still stands at s: weathered along the crown, tumbled at the open ends
@@ -354,10 +368,33 @@ function aqueduct(M: Masonry,tops: number[]){
         for(let k=0;k<n;k++){const u0=-1+2*(k+(k?joint(row,k):0))/n,u1=-1+2*(k+1+(k+1<n?joint(row,k+1):0))/n,s=S+(u0+u1)/2*g1,c=crown(s);if(h>c+.15)continue;const near=c-h<1.3||s<A+1.4||s>B-1.4;
           for(const b of[0,1])M.hexa([0,1,2,3,4,5,6,7].map(q=>[S+(q&1?u1:u0)*(q&2?g1:g0),q&2?h:y,q&4?(b?HT:.02):(b?.02:-HT)]),{vis:near?63:b?32:16,tint:quarry(s,y),b:lr(.03,.05),out:.022,ero:.08,stain:sstep(13,15.4,h)})}}
       y=h}
-    // string course, then the two walls of the water channel
-    const line=(y0: number,y1: number,z0: number,z1: number,step: number,o: { stain: number; b: number; } | { stain: number; out: number; ero: number; b: number; })=>{for(let s=A-2.5;s<B+2.5;){const e=s+lr(.75,1.25)*step;if(y1<crown((s+e)/2)&&lr()>.035)M.slab(s,y0,z0,e,y1,z1,{vis:63,tint:quarry(s,y0),...o});s=e}};
-    for(const b of[-1,1])line(15.45,15.75,b<0?-HT-.2:0,b<0?0:HT+.2,1.3,{stain:.2,b:.035});
-    for(const b of[-1,1])for(let k=0;k<4;k++)line(15.75+k*.42,16.17+k*.42,b<0?-HT:HT-.62,b<0?.62-HT:HT,.62,{stain:.45,out:.045,ero:.10,b:.045})}
+    // a band of thin stones stands proud of each arch
+    for(let i=i0;i<i1;i++)for(let j=0;j<21;j++)for(const e of[-1,1]){const C=i*SPAN+half,a=j/21*Math.PI,b=(j+1)/21*Math.PI,R2=R1+.05;if(crown(C+Math.cos(a)*R2)<SPRING+Math.sin(a)*R2+.9||lr()<.05)continue;
+      M.hexa([0,1,2,3,4,5,6,7].map(q=>{const t=q&1?a:b,r=q&2?R2+.24:R2-.02;return[C+Math.cos(t)*r,SPRING+Math.sin(t)*r,q&4?(e>0?HT+.13:-HT+.1):(e>0?HT-.1:-HT-.13)]}),{vis:e>0?40:24,tint:quarry(C+j,7),stain:.4,b:.035})}
+    // stones the masons left sticking out to carry their scaffolds
+    for(let i=i0;i<=i1;i++)for(const e of[-1,1])for(const [u,y]of[[-.7,12.6],[.7,12.6],[-.9,9.2],[.9,9.2],[0,7.2]])if(lr()<.8&&crown(i*SPAN+u)>y+1.5){const z=e*((y>SPRING?HT:1.6)+.16);M.box(.34,.34,.5,{p:[i*SPAN+u,y,z],rough:.03,b:.05,stain:.5})}
+    // The upper storey carries the water. It stands only along part of each stretch and comes down in steps at its ends.
+    const [ua,ub]=i0===0?[A+.9*SPAN,A+4.2*SPAN]:i0===8?[A-.2*SPAN,A+1.62*SPAN]:[A+1.36*SPAN,B+1],DECK=15.95,HU=1.02,UP=2.45,r0=1.60,r1=2.08,SP=DECK+UP,TOP=SP+r1+.32,hp=SPAN/4;
+    const upper=(s: number)=>{if(crown(s)<15.3)return 0;const out=Math.max(ua-s,s-ub);return out<=0?99:DECK+(TOP+1.4-DECK)*(1-out/3.4)+1.3*(noise(s*.9,i0+2.5)-.5)};
+    // cornice of the lower storey on its row of small brackets
+    const line=(y0: number,y1: number,z0: number,z1: number,step: number,keep: (s: number)=>boolean,o: StoneOptions)=>{for(let s=A-2.5;s<B+2.5;){const e=s+lr(.75,1.25)*step;if(keep((s+e)/2)&&lr()>.03)M.slab(s,y0,z0,e,y1,z1,{vis:z0<-.5&&z1<=0?31:z0>=0?47:63,tint:quarry(s,y0),...o});s=e}};
+    const whole=(s: number)=>crown(s)>15.4;
+    for(const b of[-1,1]){line(15.45,15.67,b<0?-HT-.16:0,b<0?0:HT+.16,1.4,whole,{stain:.3,b:.035});line(15.67,15.95,b<0?-HT-.42:0,b<0?0:HT+.42,1.5,whole,{stain:.35,b:.05});
+      if(!LIGHT)for(let s=A-2;s<B+2;s+=1.1)if(whole(s))M.slab(s-.13,15.36,b<0?-HT-.36:HT-.05,s+.13,15.68,b<0?-HT+.05:HT+.36,{vis:b<0?23:39,tint:quarry(s,9),stain:.5,b:.03})}
+    for(let k=2*i0-1;k<=2*i1+1;k++){const S=k*SPAN/2,t=Math.min(upper(S),SP-.36);
+      for(let y=DECK,j=0;y<t-.2;j++){const h=Math.min(y+(j%3?.44:.54),SP-.36);for(let a=0;a<2;a++){const w=.72,o={vis:(j&1?a?47:31:a?62:61)&(t<SP-.4||y<DECK+.1?63:51),tint:quarry(S+a,y),stain:.3,b:lr(.045,.07),out:.035,ero:.1};if(j&1)M.slab(S-w,y,(a-1)*HU,S+w,h,a*HU,o);else M.slab(S+(a-1)*w,y,-HU,S+a*w,h,HU,o)}y=h}
+      if(upper(S)>SP)for(const [y,h,o]of[[SP-.36,.16,.09],[SP-.20,.20,.20]])for(let a=0;a<2;a++)M.slab(S-.72-o,y,(a-1)*(HU+o),S+.72+o,y+h,a*(HU+o),{vis:63,tint:quarry(S,y),stain:.4,b:.04});
+      // small arches, or the first stones of one where its other side is gone
+      const C=S+hp,left=upper(S)>SP,right=upper(S+2*hp)>SP&&k<=2*i1;if(left||right)for(let j=0;j<11;j++){const at=11-1-j;if(!(left&&right)&&(left?at:j)>2)continue;const a=j/11*Math.PI,b=(j+1)/11*Math.PI;for(const e of[0,1])M.hexa([0,1,2,3,4,5,6,7].map(q=>{const t=q&1?a:b,r=q&2?r1+lr(0,.04):r0-(j===5?.05:0);return[C+Math.cos(t)*r,SP+Math.sin(t)*r,q&4?(e?HU+.05:.02):(e?.02:-HU-.05)]}),{vis:left&&right?e?36:20:63,tint:quarry(C+j,30),stain:.35,b:.04,ero:.08})}
+      // the wall between them
+      const g=(y: number)=>{const h=y-SP;return h>=r1?hp:hp-Math.sqrt(r1*r1-h*h)};if(left)for(let y=SP,j=0;y<TOP-.05;j++){const h=Math.min(y+.4,TOP),n=g(y)>1?2:1;for(let q=0;q<n;q++)for(const e of[0,1]){const u0=-1+2*q/n,u1=-1+2*(q+1)/n;if(upper(S+(u0+u1)/2*hp)<h)continue;M.hexa([0,1,2,3,4,5,6,7].map(v=>[S+(v&1?u1:u0)*(v&2?g(h):g(y)),v&2?h:y,v&4?(e?HU:.02):(e?.02:-HU)]),{vis:upper(S+2*hp)>SP&&upper(S-2*hp)>SP?e?32:16:63,tint:quarry(S+q,y),stain:.4,b:.04,out:.03,ero:.08})}y=h}}
+    const high=(s: number)=>upper(s-.3)>98&&upper(s+.3)>98;for(const b of[-1,1]){line(TOP,TOP+.18,b<0?-HU-.14:0,b<0?0:HU+.14,1.3,high,{stain:.35,b:.035});line(TOP+.18,TOP+.42,b<0?-HU-.34:0,b<0?0:HU+.34,1.4,high,{stain:.4,b:.045});
+      // the channel: lime-streaked walls, and here and there a slab of its cover
+      for(let k=0;k<3;k++)line(TOP+.42+k*.44,TOP+.86+k*.44,b<0?-HU:HU-.44,b<0?.44-HU:HU,.95,s=>high(s)&&(k<1||noise(s*.35,k*2.2+b)>.12+k*.12),{vis:63,stain:.7,out:.03,ero:.12,b:.05})}
+    line(TOP+1.74,TOP+2.0,-HU-.12,HU+.12,.9,s=>high(s-1)&&high(s+1)&&noise(s*.35,3.3)>.52,{stain:.4,b:.05,out:.04});
+    // where the storey is gone its stones still lie about on the deck
+    for(let k=0;k<(LIGHT?6:26);k++){const s=lr(A,B),w=lr(.3,.8);if(whole(s)&&upper(s)<DECK+1)M.box(w*1.3,w*.7,w,{p:[s,DECK+w*.3,lr(-.9,.9)],r:[lr(-.2,.2),lr(0,3),lr(-.2,.2)],rough:.06,b:.06,stain:.3})}}
+  dice=LIGHT?-324247515:-1855788130;
   // what fell, half swallowed by the sand
   for(let i=0;i<64;i++){const S=[5,6,7,8,11,12,13][i%7]*SPAN+lr(-3.4,3.4),z=(lr()<.5?-1:1)*lr(1.7,4.6),h=lr(.26,.56),w=lr(.4,1.1),d=lr(.4,.8),up=h*lr(-.1,.35),r=Math.hypot(w,d)/2,v=V(S,0,z).applyMatrix4(M.m);
     if(onLanes(v.x,v.z,r)||gateway(v.x,v.z,r)||!free(v.x,v.z,r*.9))continue;
@@ -430,13 +467,22 @@ function palm(R: number[],mid=1){ // mid: how much coarser, for trees that nobod
   const L=new Leaves(),col=(c: number)=>new T.Color(c),at=(y: number)=>Math.sin(y/.9*.25)*.55,top=7.05,tx=at(top);
   // trunk: overlapping rows of cut leaf bases, each row turned half a step
   const bark=[0x8a6a49,0x6d5138,0x9b7c58].map(col),rows=LIGHT?9:50/mid|0,seg=LIGHT?6:mid>1?8:12;
-  for(let j=0;j<rows;j++){const y0=-.3+(top+.3)*j/rows,y1=-.3+(top+.3)*(j+1.12)/rows,r=(y: number)=>.165+.13*Math.exp(-Math.max(0,y+.1)*2.6)+.10*sstep(6.1,7,y),b=L.P.length/3;
+  // The trunk of a date palm is a dark fibrous core set all round with the stubs of old fronds, each cut off at a slant.
+  const R0=(y: number)=>.135+.12*Math.exp(-Math.max(0,y+.1)*2.2)+.075*sstep(5.9,6.9,y);
+  if(!LIGHT){const N=14,n=9,b=L.P.length/3,core=[0x3d2c1f,0x2e2119,0x4b3828].map(col);for(let j=0;j<=N;j++)for(let i=0;i<=n;i++){const y=-.3+(top+.35)*j/N,a=i/n*6.283,q=R0(y);L.v([at(y)+Math.cos(a)*q,y,Math.sin(a)*q],[Math.cos(a),0,Math.sin(a)],core[(i+j)%3],.8);if(i<n&&j<N){const k=b+j*(n+1)+i;L.I.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2)}}
+   const stubs=mid>1?170:380,tone=[0x8f7a60,0x7a644c,0xa08a6c,0x6a5641].map(col),cutc=[0xc0a67c,0xa88d66].map(col);
+   for(let i=0;i<stubs;i++){const y=-.12+(top+.1)*(i+lr(-.4,.4))/stubs,a=i*2.39996+lr(-.10,.10),q=R0(y)-.012,k=mid>1?1.45:1,w=(.062+.35*(q-.12)*.25)*k*lr(.85,1.15),h=lr(.13,.22)*k*(y>6?1.35:1),out=lr(.035,.065)+(y>6?.05:0),ca=Math.cos(a),sa=Math.sin(a),lean=lr(-.02,.02),grey=lr(.72,1.12)*(.8+.2*sstep(0,3,y)),c=tone[i&3];
+    const P=(s: number,u: number,o: number)=>[at(y+u)+ca*(q+o)-sa*(s+lean*u*4),y+u,sa*(q+o)+ca*(s+lean*u*4)],nn=(s: number,u: number)=>[ca-sa*s,u,sa+ca*s];
+    const v=[L.v(P(-w,0,0),nn(-.9,-.1),c,grey*.45),L.v(P(w,0,0),nn(.9,-.1),c,grey*.45),L.v(P(-w*.62,h,out),nn(-.7,.15),c,grey*1.05),L.v(P(w*.62,h,out),nn(.7,.15),c,grey*1.05),L.v(P(0,h*.55,out*1.25),nn(0,0),c,grey*1.15),
+      L.v(P(-w*.62,h,out),nn(0,1.4),cutc[i&1],grey),L.v(P(w*.62,h,out),nn(0,1.4),cutc[i&1],grey),L.v(P(w*.4,h*1.02,-.01),nn(0,1.4),cutc[i&1],grey*.5),L.v(P(-w*.4,h*1.02,-.01),nn(0,1.4),cutc[i&1],grey*.5),L.v(P(0,h+.012,out*1.25),nn(0,1.4),cutc[i&1],grey)];
+    for(const f of[[0,1,4],[0,4,2],[1,3,4],[2,4,3],[5,9,8],[9,7,8],[9,6,7],[0,2,8],[1,7,3]])L.I.push(...f.map(e=>v[e]))}}
+  else for(let j=0;j<rows;j++){const y0=-.3+(top+.3)*j/rows,y1=-.3+(top+.3)*(j+1.12)/rows,r=(y: number)=>.165+.13*Math.exp(-Math.max(0,y+.1)*2.6)+.10*sstep(6.1,7,y),b=L.P.length/3;
     for(const[y,o,s]of[[y0,-.012,.42],[y0*.35+y1*.65,.018,.95],[y1,.038,1.2],[y1+.01,-.02,.5]])for(let i=0;i<seg;i++){const a=(i+(j&1)*.5)/seg*6.283,k=i&1?.012:-.012,q=r(y)+o+k*(o>0?1:0)+lr(-.012,.016)*(o>0?1.3:.5),n=[Math.cos(a),o>0?.25:-.5,Math.sin(a)];L.v([at(y)+Math.cos(a)*q,y+(i&1?.035:0)+(o>0?lr(-.022,.022):0),Math.sin(a)*q],n,bark[(i*7+j*5)%3],s*lr(.62,1.18))}
     for(let q=0;q<3;q++)for(let i=0;i<seg;i++){const a=b+q*seg+i,c=b+q*seg+(i+1)%seg;L.I.push(a,a+seg,c,c,a+seg,c+seg)}}
   const fresh=[0x667040,0x757c48,0x566032,0x848650].map(col),old=[0xa58a55,0x8f7147,0xb59a66].map(col),rib=[0x9aa05c,0x8a6b42].map(col);
   // fronds: spears in the heart, arches outside, then a skirt of dead ones on the trunk
-  const count=LIGHT?(28/COARSE**.5|0):mid>1?62:76;for(let f=0;f<count;f++){const q=f/count,dead=q>.77,a=f*2.39996+R[f%72]*.5,len=dead?lr(1.7,2.5):lr(2.5,3.25)*(.72+.28*sstep(0,.2,q)),cx=Math.cos(a),cz=Math.sin(a);
-    let e=dead?lr(-1.25,-.75):1.42-1.72*(q/.77)**.85+lr(-.13,.13),x=.10,y=top+.14-(dead?lr(.15,.75):q*.28),side=lr(-.25,.25);const pts: number[][]=[],N=LIGHT?4:mid>1?6:9,droop=dead?.55:lr(1.0,1.55)*(.55+.6*q);
+  const count=LIGHT?(28/COARSE**.5|0):mid>1?74:98,live=LIGHT?.77:.60;for(let f=0;f<count;f++){const q=f/count,dead=q>live,a=f*2.39996+R[f%72]*.5,len=dead?lr(1.5,2.6):lr(2.5,3.25)*(.72+.28*sstep(0,.2,q)),cx=Math.cos(a),cz=Math.sin(a);
+    let e=dead?lr(-1.45,-.70):1.42-1.72*(q/live)**.85+lr(-.13,.13),x=.10,y=top+.14-(dead?LIGHT?lr(.15,.75):.08+1.05*(q-live)/(1-live)+lr(0,.12):q*.28),side=lr(-.25,.25);const pts: number[][]=[],N=LIGHT?4:mid>1?6:9,droop=dead?.55:lr(1.0,1.55)*(.55+.6*q);
     for(let i=0;i<=N;i++){pts.push([x,y,e]);x+=Math.max(-.04,Math.cos(e))*len/N;y+=Math.sin(e)*len/N;e=Math.max(-1.52,e-droop/N*(.45+1.4*i/N))}
     const P=(u: number)=>{const i=Math.min(N-1,u*N|0),t=u*N-i,A=pts[i],B=pts[i+1],r=A[0]+(B[0]-A[0])*t,w=side*u*u*len*.4;return[tx+cx*r-cz*w,A[1]+(B[1]-A[1])*t,cz*r+cx*w,A[2]+(B[2]-A[2])*t]};
     const c=dead?old[f%3]:fresh[f%4],rc=rib[dead?1:0],b=L.P.length/3,tone=dead?lr(.55,.95):lr(.8,1.1);
@@ -465,6 +511,11 @@ const hash=(a: number,b=0)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return
 const course=(s: number,w: number,k: number)=>{const i=Math.floor(s/w),at=(n: number)=>(n+hash(n,k)*.72)*w,a=at(i);return s<a?[i-1,Math.min(s-at(i-1),a-s)]:[i,Math.min(s-a,at(i+1)-s)]};
 // where the camera can be: the ledge, the towers and the map view
 const EYES=[[0,-6],[-45,-60],[45,-60],[-45,-150],[45,-150]];
+// Courts cut into the cliffs for the tombs of desert.ts: [mesa, bearing, half width, floor, height, kind]. Each has a flat back just outside the drum.
+let cuts: Court[] | undefined;
+const courts=()=>cuts??=GREEN?[]:[[3,2.70,9.4,17.4,25,0],[3,2.36,5.2,17.0,13.5,1],[3,3.02,5,17.4,14.5,2],[2,.72,5.6,14.6,14,2],[2,1.02,4.6,14.4,12,1],[1,.70,3.5,8.1,3.7,3],[1,-.42,2.3,7.7,3.5,3]].map(([id,a,w,y,h,kind])=>{const [mx,mz,r]=MESAS[id],nx=Math.cos(a),nz=Math.sin(a);let d=0;
+  for(let t=-w;t<=w;t+=w/8){let e=r*1.4;while(e>r*.5&&terrain(mx+nx*e+nz*t,mz+nz*e-nx*t,SKYLINE)<y+1.6)e-=.4;d=Math.max(d,e)}
+  d+=.5;return{id,x:mx+nx*d,z:mz+nz*d,nx,nz,d,y,h,w,kind}});
 interface Column{c:number;q:number;s:number;D:number[];Q:number[][];lim:number;top:number;edge:number;s1:boolean}
 function cliffs(occ: (x: number, y: number, z: number) => number){
   const P: number[]=[],O: number[]=[],C: number[]=[],I: number[]=[];
@@ -473,7 +524,7 @@ function cliffs(occ: (x: number, y: number, z: number) => number){
     // thick cliff-forming beds between packs of thin ledges, thicker on far mesas where thin ones would only shimmer
     const rows: [y: number,hard: number,tone: number,bed: number,big: boolean][]=[],beds: number[]=[];for(let y=base-4*k,j=0;y<H*1.27+4;j++){const big=hash(j,id+40)>.76,t=big?(5+8*hash(j,id))*k:(.4+hash(j,id)**2*2.4)*clamp(ds*1.25,.7,2.3),hard=big?.75+.4*hash(j,id+9):hash(j,id+9)*.9,tone=hash(j,id+21),q=Math.max(1,Math.round(t/ds/1.9));
       beds.push(y);for(const u of[0,...(big?[.1]:[]),...Array.from({length:q},(_,i)=>.1+.82*(i+1)/(q+1)),.92])rows.push([y+u*t,hard-(u===0?.25:u>.9?.18:0),tone,j,big]);y+=t}
-    const R=rows.length,W: Column[]=[],raw: boolean[]=[];
+    const R=rows.length,W: Column[]=[],raw: boolean[]=[],cut=courts().filter(t=>t.id===id),bold=GREEN?0:sstep(70,190,far)*r;
     // the drum steps back twice; the skin steps back on the next bedding plane above that
     const steps=[.61,.85].map(q=>beds.findIndex((y: number)=>y>H*q+2*k+1));
     for(let i=0;i<=n;i++){const a=i*step-1.5,c=Math.cos(a),q=Math.sin(a);raw.push(EYES.some(([x,z])=>(x-mx-c*r)*c+(z-mz-q*r)*q>-r*.22))}
@@ -483,8 +534,10 @@ function cliffs(occ: (x: number, y: number, z: number) => number){
       let top=0,m=0;for(let d=1.34*r;d>.45*r;d-=Math.min(.02*r,.9)){const y=terrain(mx+c*d,mz+q*d,SKYLINE);if(y>top){top=y;ring.push([d,y])}}
       const Rt=(y: number)=>{while(m<ring.length-1&&ring[m][1]<y)m++;const[d1,y1]=ring[m],[d0,y0]=ring[Math.max(0,m-1)];return y1>y0&&y<y1?d0+(d1-d0)*clamp((y-y0)/(y1-y0)):d1};
       const foot=Rt(base);s+=Math.hypot(ds,last&&foot-last);last=foot;const fill=sstep(.42,.60,noise(s*.028/k,id*7.3)),bay=noise(s*.045/k,id*3.1)*2.6,edge=raw[(i+3)%n]&&raw[(i-3+n)%n]?1:0;
+      // From afar only what is as big as a building shows, so far walls stand in buttresses with rounded heads and deep clefts between.
+      const [fb,fg]=course(s+4*noise(s*.05,id),r*.36,id+90),flank=bold?Math.sqrt(clamp(fg/(r*.13)))*(.35+.65*hash(fb,id+4)):0;
       const[B,gap]=course(s,11*k,id),off=hash(B,id+2),spire=hash(B,id+61)>.92?(.07+.10*hash(B,3))*sstep(0,2.6*k,gap):0,dip=(noise(s*.013/k,id+.5)-.5)*4*k;
-      const rim=top+H*(.13*sstep(.42,.72,noise(s*.026/k,id+20))+.05*hash(course(s,6*k,id+3)[0],id)**2+spire)*edge-dip;
+      const rim=top+H*(.13*sstep(.42,.72,noise(s*.026/k,id+20))+.05*hash(course(s,6*k,id+3)[0],id)**2+spire)*edge-dip+(bold?H*(.16*flank*hash(fb,id+8)):0)*edge;
       let lim=beds.reduce((v,y)=>Math.abs(y-rim)<Math.abs(v-rim)?y:v,-99);if(Math.abs(lim-rim)>.8*k)lim=rim;const D: number[]=[],Q: number[][]=[];let tier=foot;
       const niche=hash(B,id+77)>.62?[base+H*(.06+.5*hash(B,5)),(1.5+3*hash(B,8))*k]:0,mouth=clamp(gap/(2.6*k));
       for(let j=0;j<R;j++){if(j&&rows[j-1][0]>lim){D.push(D[j-1]);Q.push(Q[j-1]);continue}const[y,hard,,bed,big]=rows[j],up=Math.min(y,lim)+dip,h=clamp((up-base)/(H-base)),b0=Rt(Math.max(base,Math.min(up,top-.2))),[M,mg]=course(s+hash(bed,3)*9,(big?6.5:3.1)*k*(.6+hash(bed,4)),bed),storey=h*3.3|0,[J,jg]=course(s+(noise(up*.09/k,id)-.5)*5*k,11*k,id),late=hash(J,storey+id*5),deep=hash(J,storey+31);if(!rows[j-1]||rows[j-1][3]!==bed&&steps.includes(bed))tier=j?b0:foot;const b=Math.max(b0,tier-(up-base)*.05);
@@ -494,8 +547,10 @@ function cliffs(occ: (x: number, y: number, z: number) => number){
         if(up>top)d-=(up-top)*.22;
         // an alcove: flat arch above, floor running out below
         if(niche){const v=(up-niche[0])/niche[1],u=mouth;if(v>-.6&&v<1.4)d-=2.6*sstep(0,.5,u-(v>0?v*v*.5:0))*sstep(-.6,.2,v)*(v<1.25?1:0)}
-        d=Math.max(.12,d*k);const sheer=foot-(up-base)*.10;
-        D.push(edge?d+Math.max(0,sheer-b)*fill:-.8);Q.push([b+D[j],up])}
+        d=Math.max(.12,d*k)+bold*.11*flank*(1-.45*h);const sheer=foot-(up-base)*.10;
+        let out=edge?d+Math.max(0,sheer-b)*fill:-.8;
+        for(const t of cut){const cs=c*t.nx+q*t.nz;if(cs>.5&&up>t.y-3&&up<t.y+t.h&&Math.abs(t.d*Math.sqrt(1-cs*cs)/cs)<t.w)out=t.d/cs-b}
+        D.push(out);Q.push([b+out,up])}
       W.push({c,q,s,D,Q,lim,top,edge,s1:raw[(i-1+n)%n]&&e>1})}
     const first=P.length/3,L=R+2,at=(y: number)=>{let j=0;while(j<R-1&&rows[j+1][0]<=y)j++;return j},jy=rows.map(r=>at(r[0]));
     W.forEach((w,i)=>{
@@ -556,7 +611,7 @@ export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
 // Materials by name, so that a worker can shape the world and the page can dress it.
 const wear=(m: T.Material,name: string)=>{m.userData.skin=name;return m};
 const PALM='float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));';
-const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
+const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
 export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
 // Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
 export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}
@@ -647,10 +702,10 @@ export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number
   for(const [x,z,r] of PROPS)solid({x:S.x+x,z:S.z+z,r,top:r>.3?.6:9});
   OBST.push({x:S.x,z:S.z,r:8.4});for(const[x,z,ry,l,h]of[[-4.6,1.8,.95,1.5,2.5],[2,-1.8,.35,1.5,2],[5.2,3.6,-.7,1.5,1.9]])for(const q of[-1,0,1])COL.push({convoy:true,x:S.x+x+Math.sin(ry)*q*l,z:S.z+z+Math.cos(ry)*q*l,r:.95,y0:S.y,y1:S.y+h});
   // all masonry goes into one mesh with its own material
-  const M=new Masonry(),stand=(x: number,z: number,ry=0,dy=0)=>M.m.makeRotationY(ry).setPosition(x,height(x,z)+dy,z);
+  const M=new Masonry(),far=new Masonry(),stand=(x: number,z: number,ry=0,dy=0)=>M.m.makeRotationY(ry).setPosition(x,height(x,z)+dy,z);
   // broken aqueduct across the basin
   {const tops=[];for(let i=0;i<17;i++){const x=-92+i*PITCH,z=-176-i*LEAN,y=height(x,z),top=tops[i]=brokenPier(i)?rnd(4,8):15.5;COL.push({stone:true,x,z,r:1.34,y0:y-1,y1:y+top-1});OBST.push({x,z,r:2});drifts.add(x,z,3.1,.62,1.6);if(i%3)drifts.add(x+lr(-.6,1.6),z+lr(.8,1.8)*(i&1?1:-1),lr(1.6,2.4),lr(.5,.95),1.7)}
-   aqueduct(M,tops);M.m.identity();
+   aqueduct(far,tops);city(far,drifts,courts());M.m.identity();
    for(let i=0;i<14;i++){const x=-38+rnd(16),z=-184+rnd(-7,9),w=rnd(.8,2),h=rnd(.7,1.4),l=rnd(.8,1.8),r=[rnd(-.4,.4),rnd(3),rnd(-.4,.4)],wide=Math.hypot(w,l)/2;
      if(onLanes(x,z,wide)||gateway(x,z,wide)||!free(x,z,wide))continue;
      solid({x,z,r:wide,rock:1,top:h*.7});M.box(w,h,l,{p:[x,height(x,z)+.2,z],r,b:.08,rough:.1});drifts.add(x,z,1.7,.24)}}
@@ -684,18 +739,20 @@ export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number
    for(const e of[-1,1]){for(let j=0;j<7;j++)k.box(3.0+.24*Math.sin(j*5+e),.40,.055,{p:[1.30+.1*Math.sin(j*3),.25+j*.5,e*(1.97-.022*j)],r:[e*.05,0,.014*Math.sin(j*7+e)],c:[T0,0x7d5a3a,0x5d4029][(j+ +(e>0))%3],m:0,ro:.9,w:.16,b:.012});
     for(let i=0;i<3;i++){const X=.25+i*1.15;k.bar([X,2.75,e*1.62],[X,3.52,e*1.05],.075,{c:T0,m:0,w:.16},8);k.box(.44,.07,.30,{p:[X,3.485,e*1.70],r:[0,0,.05],c:0xa88460,m:0,w:.16,b:.01});coil(k,[X,3.14,e*1.70],[X,3.36,e*1.70],.245,.020,5);k.box(.52,.14,.52,{p:[X,.02,e*1.83],c:T1,m:0,w:.16,b:.02})}}
    for(let i=0;i<3;i++){const X=.25+i*1.15;for(const e of[-1,1])k.box(.34,3.7,.34,{p:[X,1.75,e*1.75],r:[e*.05,0,0],c:T0,m:0,ro:.9,w:.16,b:.04});k.box(.38,.38,4.4,{p:[X,3.7,0],c:T1,m:0,ro:.9,w:.16,b:.04})}for(let i=0;i<9;i++)k.box(3.1,.09,.46,{p:[1.35,3.95+(i%2)*.02,-1.95+i*.49],c:[T0,0x7d5a3a][i%2],m:0,ro:.9,w:.16,b:.015});
-   M.m.makeTranslation(x,y,z);for(const e of[-1,1])for(let i=0;i<7;i++)M.box(rnd(.7,1.1),rnd(.5,.8),rnd(.6,1),{p:[-.1+rnd(-.2,.3),.3+(i%4)*.75,e*(2.45+(i>3?.7:0))],r:[rnd(-.1,.1),rnd(-.3,.3),rnd(-.1,.1)],b:.08,rough:.06});
+   M.m.makeTranslation(x,y,z);for(const e of[-1,1])for(let i=0,up=0;i<7;i++){const w=rnd(.7,1.1),h=rnd(.5,.8),d=rnd(.6,1);if(i===4)up=0;up+=h;M.box(w,h,d,{p:[-.1+rnd(-.2,.3),up-h/2,e*(2.55+(i>3?.8:0))],r:[rnd(-.1,.1)*.4,rnd(-.3,.3),rnd(-.1,.1)*.4],b:.08,rough:.06})}
    for(const e of[-.45,.45])k.box(9,.07,.12,{p:[4.2,.10,e],c:T1,m:0,w:.16});for(let i=0;i<10;i++)k.box(.16,.07,1.5,{p:[.2+i*.9,.05,0],c:T0,m:0,w:.16});
    // ore sled heaped with salt
    k.box(1.7,.12,1.1,{p:[5.6,.34,0],c:T0,m:0,w:.16});for(const e of[-1,1]){k.box(1.7,.5,.07,{p:[5.6,.6,e*.55],c:0x7d5a3a,m:0,w:.16});for(const q of[-.55,.55])k.cyl(.19,.19,.1,{p:[5.6+q,.2,e*.5],r:[1.5708,0,0],c:T1,m:0,w:.16},14)}for(let i=0;i<14;i++)block(k,rnd(.2,.36),rnd(.18,.3),rnd(.2,.34),{p:[5.6+rnd(-.6,.6),.72+rnd(.25),rnd(-.35,.35)],r:[rnd(3),rnd(3),0],c:SW});
-   for(const[hx,hz,R,H]of[[3.2,5.4,2.5,2.1],[7.4,6.6,1.9,1.5],[4.4,-5.2,2.2,1.8],[8.8,-4.4,1.4,1.1]]){const g=new T.ConeGeometry(R,H,40,14),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),n=.82+.34*noise(a*2.1+hx,c*2.1+b)+.10*noise(a*9,c*9+b*5);p.setXYZ(i,a*n*(1.05),b*(.86+.2*noise(a,c)),c*n)}g.computeVertexNormals();k.add(g,{p:[hx,H*.42,hz],c:SW,m:0,ro:.55,w:.1})}
-   for(let i=0;i<16;i++)block(k,.62,.36,.42,{p:[9.6+(i%4)*.02,.2+(i>>2)*.37,-1.9+(i%4)*.46+((i>>2)%2)*.05],r:[0,rnd(-.05,.05),0],c:[SW,0xdccbb9,0xf0dcd2][i%3]});
+   const O=[x,y,z],low=(a: number,b: number)=>height(x+a,z+b)-y;[[3.2,5.4,2.5,2.1],[7.4,6.6,1.9,1.5],[4.4,-5.2,2.2,1.8],[8.8,-4.4,1.4,1.1]].forEach(([a,b,R,H],i)=>heap(k,a,b,R*1.05,H*.86,i+2,low));
+   mouth(k);courts().filter(c=>c.kind===3).forEach((c,i)=>gallery(k,c,O,11+i));
+   for(let i=0;i<16;i++)saltBlock(k,.62,.365,.445,[9.6+(i%4)*.02,low(9.6,-1.2)+.2+(i>>2)*.37,-1.9+(i%4)*.46+((i>>2)%2)*.05],[0,rnd(-.05,.05),0],i+20);
+   for(const e of[-1.75,-.55])k.box(.8,.12,.14,{p:[9.6,low(9.6,-1.2)-.03,e],c:T1,m:0,w:.16});
    for(let i=0;i<6;i++){const a=rnd(-.5,.5);const p=[7.3+(i%3)*.78+rnd(.06),2.35+(i/3|0)*.8+rnd(.06)];solid({x:x+p[0],z:z+p[1],r:.34,top:.6});k.cyl(.33,.25,.5,{p:[p[0],.26,p[1]],c:0x9a8460,m:0,ro:1,w:.12},16);const o=k.g.at(-1);o!.computeBoundingBox();const m=o!.boundingBox!.getCenter(V());for(const[q,R]of[[.235,.335],[.08,.312],[-.10,.285]])coil(k,[m.x,m.y+q-.008,m.z],[m.x,m.y+q+.008,m.z],R-.01,.018,1,{},22,5);k.ball(.3,{p:[p[0],.47,p[1]],s:[1,.5,1],r:[0,a,0],c:SW,m:0,ro:.5,w:.1},12)}
    // tripod hoist with a hanging block
    const top=[4.2,5.6,-2.7];for(const a of[.4,2.5,4.6])k.bar([4.2+Math.cos(a)*1.5,0,-2.7+Math.sin(a)*1.5],top,.075,{c:T0,m:0,w:.16});k.tor(.3,.05,{p:[4.2,5.1,-2.7],c:T1,m:0},18);k.bar([4.2,5.1,-2.7],[4.2,2.3,-2.7],.02,{c:0xc7a878,m:0,w:0});block(k,.8,.55,.6,{p:[4.2,2.05,-2.7],r:[0,.4,0],c:SW});cord(k,[[4.2,2.36,-2.7],[4.60,2.30,-2.72],[4.64,1.76,-2.72],[4.2,1.755,-2.7],[3.78,1.76,-2.68],[3.80,2.30,-2.68],[4.21,2.37,-2.7]],.018,{},30,5);coil(k,[4.2,5.42,-2.7],[4.2,5.56,-2.7],.13,.022,5);
    for(const e of[-1,1]){k.bar([1.9,1.9,e*2.1],[2.3,2.5,e*2.2],.035,{c:T1,m:0});k.lathe([[0,-.10],[.055,-.08],[.085,0],[.060,.12],[.026,.24],[0,.36]],{p:[2.32,2.60,e*2.2],c:0xff8a2a,e:2.6,w:0},9);k.lathe([[.03,-.14],[.10,-.10],[.115,.0]],{p:[2.32,2.60,e*2.2],c:0x2c2a29,m:.8,w:.2},9);for(let i=0;i<6;i++){const a=i*1.047;k.bar([2.32+Math.cos(a)*.06,2.48,e*2.2+Math.sin(a)*.06],[2.32+Math.cos(a)*.115,2.68,e*2.2+Math.sin(a)*.115],.009,{c:0x2c2a29,m:.8,w:.2},4)}}
    // The mound by the entrance: sand over spoil, a rough breastwork of salt blocks on its brow and a few that slid off.
-  {const {x:X,z:Z,top}=MOUND,Y=height(X,Z),S4=[0xf0ebe3,0xdccbb9,0xe9ded2,0xf0dcd2];drifts.mound();
+  {const {x:X,z:Z,top}=MOUND,Y=height(X,Z),O=[x,y,z];drifts.mound();platform(k,O,X,Z,mound,mound);
    // Bearing from north in degrees, distance, width, height, depth, and whether it lies on the block below it.
    [[-55,1.86,.60,.40,.44],[-35,1.92,.66,.44,.40],[-14,1.84,.58,.38,.46],[6,1.93,.64,.43,.42],[27,1.85,.62,.40,.45],[47,1.93,.60,.42,.40],
     [-45,1.90,.58,.36,.40,.36],[-23,1.86,.62,.34,.38,.37],[15,1.90,.60,.38,.40,.37],[36,1.87,.54,.34,.42,.36],
@@ -703,7 +760,7 @@ export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number
     [-68,2.75,.60,.38,.40],[20,2.72,.56,.36,.42],[58,2.98,.62,.40,.38],[-26,3.05,.44,.32,.36],[138,2.60,.58,.36,.42]].forEach(([deg,r,w,h,d,on],n)=>{
      const a=deg*Math.PI/180,u=Math.sin(a)*r,v=-Math.cos(a)*r,brow=r<2.1,q=(i: number)=>hash(n+1,i)-.5,tip=on?.09:brow?.16:.7;
      const low=on?Y+top+on:mound(X+u,Z+v)-.06,tall=on||!brow?h:Y+top+h-low,mid=low+tall/2;
-     block(k,w,tall,d,{p:[X-x+u,mid-y,Z-z+v],r:[tip*q(3),-a+q(4)*(brow?.6:3),tip*q(5)],c:S4[n%4]});
+     saltBlock(k,w*1.04,tall*1.03,d*1.06,[X-x+u,mid-y,Z-z+v],[tip*q(3),-a+q(4)*(brow?.6:3),tip*q(5)],n+60);
      if(brow)COL.push({stone:true,x:X+u,z:Z+v,r:.28,y0:low-.2,y1:low+tall-.08})});
    COL.push({stone:true,x:X,z:Z,r:2.1,y0:Y-1,y1:Y+top*.5},{stone:true,x:X,z:Z,r:1.5,y0:Y-1,y1:Y+top-.15});
    solid({x:X,z:Z,r:3.2,top,mound:1});OBST.push({x:X,z:Z,r:3.2})}
@@ -712,15 +769,15 @@ export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number
    for(const[a,c,r]of[[3.2,5.4,2.4],[7.4,6.6,1.8],[4.4,-5.2,2.1],[8.8,-4.4,1.35]])solid({x:x+a,z:z+c,r});
    for(const a of[.4,2.5,4.6])solid({x:x+4.2+Math.cos(a)*1.5,z:z-2.7+Math.sin(a)*1.5,r:.12});for(const[a,c,r]of[[3.2,5.4,1.5],[4.4,-5.2,1.4],[5.6,0,.8]])COL.push({x:x+a,z:z+c,r,y0:y-1,y1:y+1.3})}
   // date palms
-  {const R=Array.from({length:72},()=>rnd()),leaf=skin('palm'),near=palm(R),keep=dice,far=LIGHT?near:palm(R,1.9);dice=keep;
+  {const R=Array.from({length:72},()=>rnd()),leaf=skin('palm'),near=aside(71,()=>palm(R)),far=LIGHT?near:aside(72,()=>palm(R,1.9));dice=LIGHT?102505726:-1387235199;
    // Each tree on its own, so that those out of view are skipped.
    PALMS.forEach(([x,z],i)=>{solid({x,z,r:.36});const d=new T.Object3D(),s=rnd(.8,1.15);d.position.set(x,height(x,z)-.15,z);d.rotation.set(0,rnd(6),0);d.scale.setScalar(s);d.updateMatrix();const q=new T.InstancedMesh(Math.hypot(x,z)<82?near:far,leaf,1);q.setMatrixAt(0,d.matrix);q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();q.boundingSphere!.radius+=1;scene.add(q);OBST.push({x,z,r:.5});COL.push({x,z,r:.2,y0:height(x,z),y1:height(x,z)+6*s});drifts.add(x,z,1.3*s,.2)})}
   // the lookout: dry-stone wall, awning, brazier, jars and spare quivers
   {M.m.identity();for(let i=0;i<34;i++){const x=-11+i*.68,z=-14.2+Math.abs(x)*.12+rnd(-.12,.12),y=height(x,z);for(let l=0;l<2;l++)M.box(rnd(.62,.8),.33,rnd(.42,.56),{p:[x+(l%2)*.3,y+.13+l*.31,z+rnd(-.05,.05)],r:[rnd(-.05,.05),rnd(-.2,.2),rnd(-.05,.05)],b:.05,rough:.045,chip:.35})}
    // The old tent drew 38 numbers here. They still go by, because the fight uses the same dice.
    for(let i=0;i<38;i++)rnd();out.brazier=camp(skin,scene,height,6,-3,-.35)}
-  {const m=new T.Mesh(LIGHT?simplify(M.geometry(),(x,y,z: number)=>(z<-150?.4:z<-30?.12:.08)*COARSE):M.geometry(),skin('stone') as T.MeshStandardMaterial);m.castShadow=m.receiveShadow=true;if(LIGHT)split(scene,m,m.material);else tiles(scene,m,40);
-   const heaps=drifts.geometry();if(!near)part!.heaps!(heaps);else{const bare=near.geometry;if(LIGHT)heaps.setAttribute('aCl',new T.BufferAttribute(new Float32Array(heaps.attributes.position.count*3),3));if(LIGHT)bare.setAttribute('aCl',new T.BufferAttribute(new Float32Array(bare.attributes.position.count*3),3));near.geometry=mergeGeometries([bare,heaps]);bare.dispose()}}
+  for(const N of[M,far]){const m=new T.Mesh(LIGHT?simplify(N.geometry(),(x,y,z: number)=>(z<-150?.4:z<-30?.12:.08)*COARSE):N.geometry(),skin(N===far?'ruin':'stone') as T.MeshStandardMaterial);m.castShadow=m.receiveShadow=true;if(LIGHT)split(scene,m,m.material,N===far?160:60);else tiles(scene,m,N===far?160:40)}
+  {const heaps=drifts.geometry();if(!near)part!.heaps!(heaps);else{const bare=near.geometry;if(LIGHT)heaps.setAttribute('aCl',new T.BufferAttribute(new Float32Array(heaps.attributes.position.count*3),3));if(LIGHT)bare.setAttribute('aCl',new T.BufferAttribute(new Float32Array(bare.attributes.position.count*3),3));near.geometry=mergeGeometries([bare,heaps]);bare.dispose()}}
   if(vast&&near){out.ground=[vast,near];near.userData.dry=true;if(!LIGHT){tiles(scene,vast,70);tiles(scene,near,24,true)}out.water=pools(scene,height)}else{mark(scene,'ground');mark(scene,'water')}
   // talus: broken rock on the slopes under the cliffs, most of it where the player looks
   const FANS=[3,2,3,2,3,5,4,1];
