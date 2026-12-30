@@ -273,7 +273,9 @@ function mark(h: Husk) {
     h.aimAt === 'p'
       ? cb.copy(e).setY(e.y - 0.2)
       : h.aimAt === 'c'
-        ? GATES
+        ? ARENA && h.prey
+          ? cb.copy(h.prey.pts[2]).add(h.prey.pts[3]).multiplyScalar(0.5)
+          : GATES
           ? aimPoint(h, cb)
           : cb.set(STATION.x, STATION.y + 1.6, STATION.z)
         : cb.set(h.aimAt!.x, h.aimAt!.y + (h.type !== 'lob' ? h.aimAt!.deck + 0.6 : h.aimAt!.low ? 1.5 : 3), h.aimAt!.z);
@@ -297,7 +299,7 @@ function shoot(h: Husk, dt: number, mad: boolean) {
   const up = h.fire < 1.5,
     bow = h.type !== 'shield' || h.bow,
     mine = h.aimAt === 'p';
-  if (mine) h.roam -= dt;
+  if (mine || ARENA) h.roam -= dt;
   h.cr = lerp(h.cr, !bow ? 0.1 : up || (mine && h.tall) ? 0 : 1, 1 - Math.exp(-dt * 3));
   h.aim = lerp(h.aim, up && bow ? 1 : 0, 1 - Math.exp(-dt * 5));
   h.draw = clamp(1.15 - h.fire);
@@ -306,7 +308,7 @@ function shoot(h: Husk, dt: number, mad: boolean) {
     d = lob(o, T0, v, O);
   h.aimP = clamp(d.y * 1.5, -0.6, 0.9);
   if (h.fire <= 0 && bow) release(h, h.muz || o, T0, d);
-  if (h.st === 'cover' && !mad && (h.wait -= dt) < 0 && (!bow || h.fire > (h.type === 'sling' ? 0.9 : 1.6))) plan(h);
+  if (h.st === 'cover' && !mad && !ARENA && (h.wait -= dt) < 0 && (!bow || h.fire > (h.type === 'sling' ? 0.9 : 1.6))) plan(h);
 }
 // Let the shot go from the muzzle towards T0, then get ready for the next one.
 function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
@@ -322,12 +324,12 @@ function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
   d.y += rnd(-er, er);
   d.z += rnd(-er, er);
   d.normalize();
-  loose(muzzle, d, v, {who: 'e', fire: h.type == 'lob', at: h.aimAt, stone: h.type == 'sling', dmg: ARENA ? Math.ceil(shot.damage * 0.45) : shot.damage, ...(h.hill && {spear: true})});
+  loose(muzzle, d, v, {who: 'e', fire: h.type == 'lob', at: h.aimAt, stone: h.type == 'sling', dmg: ARENA ? Math.ceil(shot.damage * 0.3) : shot.damage, ...(h.hill && {spear: true})});
   if (GATES) h.prey = null;
   snd(h.type == 'glint' ? 'xbow' : h.type == 'sling' ? 'swish' : 'twang', h.p, {g: 0.75, rank: 'far'});
   h.aimAt = null;
   h.fire = rnd(...shot.reload) * (ARENA ? 1.7 : 1);
-  if (mine) {
+  if (mine || ARENA) {
     h.tall = rnd() < TALL;
     if (h.roam <= 0) ARENA ? freshAngle(h) : relocate(h);
   }

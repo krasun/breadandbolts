@@ -13,7 +13,7 @@ export const inside = (x: number, z: number, margin = 0) =>
 export const GALLERY = {z: RZ - 2, y: 6.4, half: 4};
 export const START = 16;
 export const SWITCH = 8;
-export const HEAL = 25;
+export const HEAL = 35;
 // Tall fluted columns break lines of sight. The broken ones only cover a seated player.
 export const COLUMNS = [
   [-10, -10, 3.6], [10, -10, 3.6], [-10, 11, 3.1], [10, 11, 3.1],
@@ -23,6 +23,15 @@ export function walkable(x: number, z: number, high: boolean) {
   return high ? Math.abs(x) < GALLERY.half && z > GALLERY.z - 0.5 && z < GALLERY.z + 2 :
     inside(x, z, 1.4) && COLUMNS.every(o => Math.hypot(x - o.x, z - o.z) > o.r + 0.4);
 }
+// Where the team stands around you: five with swords on the outside, then four arbalesters. The posts leave
+// your first view north open and keep clear of the bull and the chariot.
+export const SWORDS = 5;
+export const STANDS: XZ[] = [
+  [-7, 7], [7, 7], [-14, 18], [14, 18], [0, 29],
+  [-8, 13.5], [8, 13.5], [-6, 22], [6, 22]
+];
+// They go no farther than this after a raider, well short of the wheel tracks and the awnings.
+export const held = (x: number, z: number) => (x / 21) ** 2 + (z / 31) ** 2 < 1;
 // Four rigged awnings over the diagonal entrances. A fifth ring lifts the bull pen.
 export const TRAPS = [6, 18, 30, 42].map(bay => {
   const [x, z] = oval(bay, -6);

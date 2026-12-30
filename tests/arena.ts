@@ -21,8 +21,13 @@ try {
     assert.deepEqual(await p.evaluate(()=>{
       G.begin();G.S.manual=1;G.step(1/30);G.draw();
       return [G.light,G.S.phase,G.S.wave,G.S.intro,G.pads.length,G.towers.length,G.allies.length,G.S.bal.length,G.S.p.toArray()];
-    }),[phone,'war',0,0,0,0,0,0,[0,0,START]]);
+    }),[phone,'war',0,0,0,0,9,0,[0,0,START]]);
     assert.equal(await p.textContent('#switchLabel'),'Gallery');
+    // You and nine more along the top, and no arrows pointing at raiders.
+    assert.equal(await p.locator('#mates .mate:not([hidden])').count(),10);
+    assert.equal(await p.locator('#danger').count(),0);
+    // Clear the sand and let the team hold its fire, to check one thing alone.
+    const calm=()=>p.evaluate(()=>{G.S.q=[];for(const h of G.husks.L)h.gone=1;for(const h of G.allies)h.fire=99});
     await change();
     await step(2);
     assert.deepEqual(await p.evaluate(()=>G.S.p.toArray()),[0,GALLERY.y,GALLERY.z]);
@@ -36,7 +41,8 @@ try {
     // Put the first raider under a loaded awning, and take aim from just inside it.
     const trap=TRAPS[0];
     assert.equal(await p.evaluate(({x,z,yaw})=>{
-      const h=G.husks.L[0];
+      for(const h of G.allies)h.fire=99;
+      const h=G.husks.L.find(h=>h.st!=='dead')!;
       h.p.set(x,0,z);h.st='cover';h.fire=6;h.v=0;
       const o=G.V(0,1.6,0),q=G.V(x+5*Math.sin(yaw),3.72,z+5*Math.cos(yaw));
       const hit=G.trace(o,q.clone().sub(o).normalize(),60,'p');
@@ -45,6 +51,7 @@ try {
     },trap),0);
     await step(56);
     assert.equal(await p.evaluate(()=>G.S.kills),1);
+    await calm();
     // The bull crosses the middle of the sand and can hit the player, too.
     const before=await p.evaluate(([u,v])=>{
       const o=G.V(-24,1.6,0),q=G.V(u,2.61,v);
@@ -64,7 +71,7 @@ try {
     if(!phone){
       await p.evaluate(()=>{G.damage(40,G.V(0,0,1));G.god(true)});
       await step(49*30);
-      assert.deepEqual(await p.evaluate(()=>[G.S.hp,G.S.wave]),[85,1]);
+      assert.deepEqual(await p.evaluate(()=>[G.S.hp,G.S.wave]),[95,1]);
       await step(199*30);
       const x=await p.evaluate(()=>G.boss!.p.x);
       await step(60);
@@ -73,6 +80,7 @@ try {
       assert.deepEqual(await p.evaluate(()=>[G.S.mode,G.S.clock,G.S.kills,G.S.wave]),['end',300,0,4]);
       assert.match((await p.textContent('#blurb'))!,/gates open/);
       assert.match((await p.textContent('#stats'))!,/5:00/);
+      assert.match((await p.textContent('#stats'))!,/\d+ of 10Team alive/);
     }
     await p.close();
   }

@@ -202,33 +202,38 @@ function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {
     if (h.fire < 0.9) h.fire = 0.9;
     turn(h, w.pt ? Math.atan2(w.pt.x - h.p.x, w.pt.z - h.p.z) : Math.PI, dt, 1.6);
   } else {
-    const arm = w.low ? ARCHER : CREW,
-      v = arm.speed,
-      o = cc.copy(h.p).setY(h.p.y + 1.5),
-      D = (q.p.distanceTo(o) / v) * 1.05,
-      t = cb.copy(q.pts[2]).add(q.pts[3]).multiplyScalar(0.5);
-    t.y -= 0.12;
-    // Aboard a boat he goes where it goes.
-    const go = q.boat || q;
-    t.x += Math.sin(go.yaw) * go.v * D;
-    t.z += Math.cos(go.yaw) * go.v * D;
-    if (turn(h, Math.atan2(t.x - h.p.x, t.z - h.p.z), dt, 2.6) > 0.4 && h.fire < 0.3) h.fire = 0.3;
-    h.aim = lerp(h.aim, h.fire < 1.3 ? 1 : 0.2, 1 - Math.exp(-dt * 6));
-    h.draw = clamp(1.1 - h.fire);
-    const d = lob(o, t, v, O);
-    h.aimP = clamp(d.y * 1.5, -0.9, 0.6);
-    if (h.fire <= 0) {
-      const er = arm.error;
-      d.x += rnd(-er, er);
-      d.y += rnd(-er, er);
-      d.z += rnd(-er, er);
-      d.normalize();
-      loose(h.muz || o, d, v, w.low ? {who: 'g', pow: ARCHER.power} : {who: 'g', x: 1});
-      snd(w.low ? 'twang' : 'xbow', h.p, {g: 0.5, rank: 'far'});
-      order('loose', h.p, 0.15);
-      h.fire = arm.reload + rnd(w.low ? 0.6 : 1);
-    }
+    if (shootAt(h, q, w.low, dt)) h.fire = (w.low ? ARCHER : CREW).reload + rnd(w.low ? 0.6 : 1);
   }
+}
+// Aim at q and shoot once h.fire runs out. True when the shot leaves: the caller then sets the next one.
+export function shootAt(h: Husk, q: Husk, low: boolean | undefined, dt: number) {
+  const arm = low ? ARCHER : CREW,
+    v = arm.speed,
+    o = cc.copy(h.p).setY(h.p.y + 1.5),
+    D = (q.p.distanceTo(o) / v) * 1.05,
+    t = cb.copy(q.pts[2]).add(q.pts[3]).multiplyScalar(0.5);
+  t.y -= 0.12;
+  // Aboard a boat he goes where it goes.
+  const go = q.boat || q;
+  t.x += Math.sin(go.yaw) * go.v * D;
+  t.z += Math.cos(go.yaw) * go.v * D;
+  if (turn(h, Math.atan2(t.x - h.p.x, t.z - h.p.z), dt, 2.6) > 0.4 && h.fire < 0.3) h.fire = 0.3;
+  h.aim = lerp(h.aim, h.fire < 1.3 ? 1 : 0.2, 1 - Math.exp(-dt * 6));
+  h.draw = clamp(1.1 - h.fire);
+  const d = lob(o, t, v, O);
+  h.aimP = clamp(d.y * 1.5, -0.9, 0.6);
+  if (h.fire <= 0) {
+    const er = arm.error;
+    d.x += rnd(-er, er);
+    d.y += rnd(-er, er);
+    d.z += rnd(-er, er);
+    d.normalize();
+    loose(h.muz || o, d, v, low ? {who: 'g', pow: ARCHER.power} : {who: 'g', x: 1});
+    snd(low ? 'twang' : 'xbow', h.p, {g: 0.5, rank: 'far'});
+    order('loose', h.p, 0.15);
+    return true;
+  }
+  return false;
 }
 export function towerStep(dt: number) {
   wreckStep(dt);

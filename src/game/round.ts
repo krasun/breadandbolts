@@ -4,8 +4,8 @@ import {V, rnd} from '../core.ts';
 import {resetFeel} from '../feel.ts';
 import {keep, recall} from '../light.ts';
 import {resetRigging} from './rigging.ts';
-import {HEAL} from '../arena.ts';
-import {takePost, enterArena} from './arena.ts';
+import {HEAL, STANDS} from '../arena.ts';
+import {takePost, enterArena, regroup} from './arena.ts';
 import {ARENA, GATES, SAY, SHIP} from '../place.ts';
 import {arrival, hiding, lead, origin, wallLane} from '../tactics.ts';
 import {WAVES, adapts, bearer, crowd, groups, shift} from '../waves.ts';
@@ -21,7 +21,7 @@ import {clearDebris} from './debris.ts';
 import {clearFootprints} from './footprints.ts';
 import {BUILT, build, clearTowers, pads, ringM, towers} from './garrison.ts';
 import {cut} from './graphics.ts';
-import {clearGuards, muster} from './guards.ts';
+import {allies, clearGuards, muster} from './guards.ts';
 import {stackLogs} from './logs.ts';
 import {startLoop} from './loop.ts';
 import {say, sayNext, unsay} from './notices.ts';
@@ -230,7 +230,10 @@ function sendDue() {
 export function wave(i: number) {
   const [, title, , note] = WAVES[i];
   if (i > 0) {
-    if (ARENA) S.hp = Math.min(100, S.hp + HEAL);
+    if (ARENA) {
+      S.hp = Math.min(100, S.hp + HEAL);
+      regroup();
+    }
     else {
       muster(true);
       stackLogs();
@@ -279,7 +282,7 @@ export function flow(dt: number, elapsed: number) {
       if (at <= S.clock) g.shift = by; // Settled once its first raider is due.
     }
     if (ARENA) {
-      if (at > S.clock || (q.type !== 'chief' && alive() >= 7 + S.wave)) return true;
+      if (at > S.clock || (q.type !== 'chief' && alive() >= 12 + 2 * S.wave)) return true;
       enterArena(q.type,q.side);
       return false;
     }
@@ -344,7 +347,7 @@ export function end(win: boolean, txt: string) {
       ['Kills', S.kills],
       ['Accuracy', (S.shots ? Math.min(100, Math.round((S.hits / S.shots) * 100)) : 0) + '%'],
       ['Headshots', S.heads],
-      ['Longest', Math.round(S.best) + ' m'],
+      ARENA ? ['Team alive', allies.filter(h => h.st !== 'dead').length + +win + ' of ' + (STANDS.length + 1)] : ['Longest', Math.round(S.best) + ' m'],
       ARENA ? ['Survived', Math.floor(S.clock / 60) + ':' + String(Math.floor(S.clock % 60)).padStart(2, '0')] :
       GATES ? ['Villagers alive', census().alive + ' of ' + census().all] : SHIP ? ['People saved', souls().alive + ' of ' + souls().all] : ['Towers', S.built]
     ]) {

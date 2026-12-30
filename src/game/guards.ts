@@ -2,6 +2,7 @@
 import {seek} from '../bodies.ts';
 import {V, lerp, rnd} from '../core.ts';
 import {STATION, height} from '../world.ts';
+import {fallIn, holdSand} from './arena.ts';
 import {deckhands, standGuard} from './boats.ts';
 import {feed} from './notices.ts';
 import {husks, pace, turn} from './people.ts';
@@ -10,7 +11,7 @@ import {KNIFE, POSTS} from './rules.ts';
 import {snd} from './sound.ts';
 import {W, cb, fx} from './stage.ts';
 import {hc} from './state.ts';
-import {GATES, SHIP, doorstep} from '../place.ts';
+import {ARENA, GATES, SHIP, doorstep} from '../place.ts';
 import {HOME, ROUND} from '../towers.ts';
 import {hurtVillager} from './villagers.ts';
 import type {Husk, Vec, XZ} from '../types.ts';
@@ -50,6 +51,10 @@ function fallenGuards(dt: number) {
 export let allies: Husk[] = [];
 // The first guards stand at their posts. Replacements run out of the salt mine.
 export function muster(fresh = false) {
+  if (ARENA) {
+    allies = fallIn();
+    return;
+  }
   allies = allies.filter((h: Husk) => h.st != 'dead');
   POSTS.forEach((q, i) => {
     if (allies.some((h: Husk) => h.post == i)) return;
@@ -152,7 +157,7 @@ export function duel(h: Husk, f: Husk, dt: number) {
           f.hp -= h.type == 'chief' ? 1.6 : h.knife ? (f.job !== undefined ? KNIFE.villager : KNIFE.guard) : f.job !== undefined ? 1 : 0.5;
           if (f.hp <= 0 || f.type == 'chief') {
             const im = V((dx / d) * 2.6, 0.2, (dz / d) * 2.6);
-            if (f.ally) {
+            if (f.guard) {
               fallGuard(f, im);
             } else if (f.job !== undefined) hurtVillager(f, 0, im);
             else {
@@ -172,6 +177,7 @@ export function duel(h: Husk, f: Husk, dt: number) {
 export function guards(dt: number) {
   fallenGuards(dt);
   if (SHIP) return deckhands(dt);
+  if (ARENA) return holdSand(dt);
   for (const h of allies) {
     if (h.st === 'dead') continue;
     h.t += dt;

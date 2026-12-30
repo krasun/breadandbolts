@@ -6,7 +6,7 @@ import {ARENA, GATES, ISLANDS, SHIP} from '../place.ts';
 import {WAVES} from '../waves.ts';
 
 // ---------- the round ----------
-// Keep the convoy, village or ship alive until ROUND. In Arena only the player must survive.
+// Keep the convoy, village or ship alive until ROUND. In Arena you must be alive yourself.
 export const ROUND = 300;
 // Practice lasts until the first wave. Four scouts are already running in meanwhile.
 export const TRAINING = WAVES[0][0];

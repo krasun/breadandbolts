@@ -31,7 +31,7 @@ From a ledge above the wagons, you can see scouts coming through the arches. Beh
 
 Play online at [breadandbolts.dmytrokrasun.com](https://breadandbolts.dmytrokrasun.com/), or offline: `npm run build` makes `bread-and-bolts.html`, a single file that opens in a desktop or mobile browser with WebGL 2. It also runs, with lighter graphics, where the graphics card is turned off.
 
-For a solo survival fight in the unfinished amphitheatre at Pula, [play Arena](https://breadandbolts.dmytrokrasun.com/arena) or [read its rules](#arena).
+To hold out with your team in the unfinished amphitheatre at Pula, [play Arena](https://breadandbolts.dmytrokrasun.com/arena) or [read its rules](#arena).
 
 ## How to play
 
@@ -126,7 +126,7 @@ Twelve seconds into the round, or at once in a round without practice, a prompt 
 
 ### Menu and settings
 
-The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: the Caravan in the eastern desert, the Village in the mountains, the Ship in the strait and the Arena on the Adriatic. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box, in the menu's own fonts and sizes, asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens. A dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
+The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: the Caravan in the eastern desert, the Village in the mountains, the Ship in the strait and the Arena on the Adriatic. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box, in the menu's own fonts and sizes, asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens. A dashed road with four arrows leads overland through every place to Home in Rome, with only a narrow strait to cross. It passes through the middle of each dot, and its dashes leave the same small space on either side. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
 
 The menu also shows sensitivity, volume, music and graphics, with the Music checkbox beside the volume. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits, and on a phone also sensitivity, full screen and vibration. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
 
@@ -526,15 +526,17 @@ You start on the ledge above a fishing village that reaches around to the harbou
 
 [Play Arena](https://breadandbolts.dmytrokrasun.com/arena), choose **Arena** on the menu map or open the single file with `#arena`.
 
-The masons have left Pula's amphitheatre half built. A gate slams behind you. Your friends are outside trying to raise it, and Tacfarinas has men waiting in the passages. You have **one life, 100 bolts and five minutes**. You win if you are alive when the gate rises. Falling ends the round, and the results show how long you lasted.
+The masons have left Pula's amphitheatre half built. A gate slams behind you and your nine comrades. The masons outside need five minutes to raise it, and Tacfarinas has men waiting in the passages. **Hold out together until it opens.** You have 100 bolts, and nobody gets a second life. You win if you are alive when the gate rises, and falling yourself ends the round. The results show how long you lasted and how many of the ten are still standing.
 
 [![The unfinished arena from the sand](src/shots/arena.webp)](https://breadandbolts.dmytrokrasun.com/arena)
 
 The low sun throws long shadows from the fluted columns. Boot prints lead out of the passages and hoofprints run between the two wheel ruts. Red linen hangs from lashed spars. Beyond the low western wall you can see sails on the Adriatic, and on the other side timber frames still hold up the unfinished arches.
 
-The fight starts on the sand at once. Use the columns to break a bowman's line of sight. Press **Tab** or tap **Gallery** to move to the wooden platform over the south passage. Press **Tab** again or tap **Sand** to return. Each move starts an eight-second wait before you can switch again. The runners below the gallery draw bows when they cannot reach you with a blade. Amber arrows point to raiders outside your view. They turn red when a blade gets close or an archer is about to loose.
+The fight starts on the sand at once. Use the columns to break a bowman's line of sight. Press **Tab** or tap **Gallery** to move to the wooden platform over the south passage. Press **Tab** again or tap **Sand** to return. Each move starts an eight-second wait before you can switch again. Nothing on the screen points to raiders outside your view, so listen, watch the minimap and trust your team to cover your back.
 
-There is no training period, tower building or garrison. The next wave restores 25 health, up to 100. Some groups come a few seconds early or late according to your health and recent accuracy. Raiders still standing carry over between waves.
+Your team is the same as on the caravan road, with the same faces along the top left. Five with swords and shields stand in a ring around the place where you start and meet anyone who comes close to their posts. Four arbalesters inside the ring shoot at the nearest raider they can see. Nobody leaves the middle of the sand, so the chariot's track and the awnings are clear of friends. Raiders with blades go for whoever is closest, and bowmen aim at your team more often than at you. While you are on the gallery, blades cannot reach you but still threaten the team. If nobody is left on the sand, the runners draw bows instead. Your own bolts hurt your comrades, so shoot past them.
+
+There is no training period or tower building, and nobody replaces the fallen. Each new wave restores 35 of your health, up to 100, and half of a comrade's. Some groups come a few seconds early or late according to your health and recent accuracy. Raiders still standing carry over between waves.
 
 | Elapsed | Wave | What to watch for |
 | --- | --- | --- |
@@ -544,7 +546,7 @@ There is no training period, tower building or garrison. The next wave restores 
 | 2:51 | No quarter | Shield bearers close in while slingers and marksmen fire from several sides. |
 | 4:06 | Tacfarinas | The chief rides through the north arch and circles the sand in a chariot. Dodge the horses and wheels. You can win with the chief still alive. |
 
-The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the limestone courses, seating, cranes and scaffolds. [The sand](src/sand.ts) stores the marks left by boots and hooves in one texture made at load time. [The coast](src/pula-coast.ts) draws the water, cliffs and trading ships. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls the two positions, warnings and raiders.
+The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the limestone courses, seating, cranes and scaffolds. [The sand](src/sand.ts) stores the marks left by boots and hooves in one texture made at load time. [The coast](src/pula-coast.ts) draws the water, cliffs and trading ships. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls your two positions, the team and the raiders.
 
 ## Built with AI
 

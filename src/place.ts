@@ -101,19 +101,19 @@ const ship: typeof desert={
   charge:'Ship',guard:'Ship guard',mound:'Post',laying:'Letting in the sea'
 };
 const arena: typeof desert={
-  protect:'Survive the arena',goal:'One life. Five waves. Stay alive until the gates open.',survive:'Survive',safe:'You survived',lost:'You fell in the arena',
-  won:'The gates open. Your friends are waiting on the road to Rome.',
+  protect:'Survive the arena',goal:'One life each. Hold out together until the gates open.',survive:'Survive together',safe:'You survived',lost:'You fell in the arena',
+  won:'The gates open, and your team walks out onto the road to Rome.',
   own:'',onager:()=>'',burned:'',ram:'',hit:'',stone:'',signal:'',ramNote:'',
-  charge:'Arena',guard:'',mound:'Gallery',laying:'Raising the stands'
+  charge:'Arena',guard:'Guard',mound:'Gallery',laying:'Raising the stands'
 };
 export const SAY=ARENA?arena:SHIP?ship:GATES?village:desert;
 // The build puts these on the loading screen, under the names index.html has for the places.
 export const MISSION=Object.fromEntries(Object.entries({'':desert,'mountain-gates':village,ship,arena}).map(([k,o])=>[k,[o.protect,o.goal]]));
 export const STORY=ARENA?[
-  'The masons left Pula’s arena half built. A gate slams behind you. You’re alone on the sand.',
-  'Your friends are trying to lift the gate. Tacfarinas has men in the stands and more in the passages below.',
-  'You have one life, one arbalest and 100 bolts. Take cover behind the columns or shoot from the gallery.',
-  'Survive five minutes.'
+  'The masons left Pula’s arena half built. A gate slams behind you and your nine comrades.',
+  'It will take the masons five minutes to raise it. Tacfarinas has men in the stands and more in the passages below.',
+  'You have one arbalest and 100 bolts, and nobody gets a second life. Take cover behind the columns or shoot from the gallery.',
+  'Hold out together until the gate opens.'
 ]:SHIP?[
   'After years of battle on the borders of the Roman world, you are on the long road home from the far east, back to your family.',
   'Beyond the mountains you reach the sea. A merchant ship was to take your group across the strait, but raiders found her first. Her mast is broken, and the current carries her towards the village.',

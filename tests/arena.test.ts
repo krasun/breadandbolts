@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Vector3} from 'three';
-import {BAYS, COLUMNS, GALLERY, RIM, RX, RZ, START, charge, chariot, columnDistance, courses, inside, oval, walkable, wallDistance, wallFloor, wallTop} from '../src/arena.ts';
+import {BAYS, COLUMNS, GALLERY, STANDS, TRAPS, RIM, RX, RZ, START, charge, chariot, columnDistance, courses, held, inside, oval, walkable, wallDistance, wallFloor, wallTop} from '../src/arena.ts';
 
 (globalThis as {PLACE?:string}).PLACE='arena';
 const {address,SPOT}=await import('../src/place.ts');
 const {WAVES}=await import('../src/waves.ts');
 const {BOLTS,PADS,ROUND,startOf}=await import('../src/game/rules.ts');
 
-test('Arena is a one-player survival round starting on the sand',()=>{
+test('Arena is a five-minute survival round starting on the sand',()=>{
   assert.equal(SPOT,'at-arena');
   assert.equal(address({pathname:'/ship',search:'',hash:'#full'},'arena'),'/arena#full');
   assert.equal(address({pathname:'/game.html',search:'',hash:'#light&arena'},'ship'),'/game.html#light&ship');
@@ -31,6 +31,17 @@ test('Arena is a one-player survival round starting on the sand',()=>{
   assert.ok(!walkable(0,GALLERY.z-1,true));
   assert.ok(!walkable(0,RZ,false));
   for(const {x,z} of COLUMNS)assert.ok(!walkable(x,z,false));
+});
+test('the team stands clear of the columns, the bull, the chariot, the awnings and your first view',()=>{
+  assert.equal(STANDS.length,9);
+  for(const [x,z] of STANDS){
+    assert.ok(walkable(x,z,false)&&held(x,z));
+    for(let u=-RX;u<=RX;u+=0.1)assert.ok(Math.hypot(u-x,charge(u).z-z)>2);
+    assert.ok(z>START||Math.abs(x)/(START-z)>0.7);
+  }
+  // Nobody follows a raider onto the wheel tracks or under the linen.
+  for(let t=3;t<54;t+=0.1){const {x,z}=chariot(t);assert.ok(!held(x*0.92,z*0.92))}
+  for(const {x,z} of TRAPS)assert.ok(!held(x,z));
 });
 test('all eight archways have depth, the pen has bars and shots can clear unfinished stonework',()=>{
   const o=new Vector3(0,1,0);
