@@ -21,7 +21,7 @@ import {cut} from './graphics.ts';
 import {clearGuards, muster} from './guards.ts';
 import {stackLogs} from './logs.ts';
 import {startLoop} from './loop.ts';
-import {say, sayNext} from './notices.ts';
+import {say, sayNext, unsay} from './notices.ts';
 import {husks} from './people.ts';
 import {letSleep, stayAwake} from './phone.ts';
 import {ledge} from './player.ts';
@@ -52,6 +52,7 @@ export function reset() {
   clearFootprints();
   releaseKeys();
   $('feed').replaceChildren();
+  unsay();
   clearRaiders();
   clearTowers();
   clearDebris();

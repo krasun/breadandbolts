@@ -65,6 +65,28 @@ const checks: Record<string,() => Promise<void>>={
     });
     assert.deepEqual(boat,{over:1,st:'row',hook:false},'a boat that turns away drags a frozen rope')
   },
+  // A banner still waits for its turn when the round ends. Only a round that opens with practice has none of its own to replace it.
+  async banner(){
+    const page=await crossing();
+    const heard=await page.evaluate(()=>{
+      const again=()=>{localStorage.setItem('bread-and-bolts-played','1');G.begin()};
+      const {S,fleet}=G,said=()=>document.getElementById('msg')!.textContent!,far='far side';
+      S.mode='end';again();
+      // Tries until a boat ties up while the first banner still shows, so that the next one has to wait.
+      for(let n=0;n<6;n++){
+        for(let k=0;k<4;k++)fleet.setOut('skiff',1,1);
+        const tied=()=>fleet.vessels.some(v=>v.st==='tied');
+        for(let i=0;i<8000&&!tied();i++){S.st=100;G.step(1/60)}
+        const waits=tied()&&!said().includes(far);
+        for(let i=0;i<600&&S.mode!=='end';i++){S.st=0;G.step(1/60)}
+        again();if(!waits)continue;
+        for(let i=0;i<600;i++){G.step(1/60);if(said().includes(far))return 'the last round'}
+        return 'nothing'
+      }
+      return null
+    });
+    assert.equal(heard,'nothing','a new round opens with the banner of the last one')
+  },
 };
 try{
   // Two at a time, because each draws the whole game.
