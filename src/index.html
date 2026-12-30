@@ -197,6 +197,11 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 /* A post out of view: the arrow on the rim points to it. */.pd.off::after{content:'';position:absolute;left:50%;top:50%;margin:-4px 0 0 -7px;border:solid transparent;border-width:0 7px 8px;border-bottom-color:var(--cy);transform:rotate(var(--to)) translateY(-23px)}.pick .pd.off::after{transform:rotate(var(--to)) translateY(-31px)}
 @media(max-height:500px){.pick .pd{width:30px;height:30px;box-shadow:0 0 0 3px #5fd8c640}.pd em{font-size:12px}.pick .pd.off::after{transform:rotate(var(--to)) translateY(-22px)}}
 /*TOUCH*/
+.home :is(#team,#tc,#tr,#chart,#health,#landing,#modes,.tick:has(#music)){display:none}
+.home #controls{top:var(--top)}
+.home #stats{grid-template-columns:repeat(3,1fr)}
+.home.arrived :is(#controls,#mobile){display:none}
+.home.returning :is(#br,#dot,#ring,#shoot,#reward,#tut,#walk){visibility:hidden}
 .arena #caravan{display:none}
 .arena #modes:disabled{opacity:.65}</style></head><body><canvas id="c"></canvas>
 <div id="veil" hidden></div>
@@ -252,25 +257,25 @@ function loadFailure(){
 }
 // The world is shaped by three workers that start before the game itself has arrived (see crew.ts).
 // Whatever goes wrong with them, the game shapes the world on its own.
-var CREW,PLACE=(at=>/\barena\b/.test(at)?'arena':/\bship\b/.test(at)?'ship':/\b(mountain-gates|village)\b/.test(at)?'mountain-gates':'')(/^\/(ship|arena|village|mountain-gates)\/?$/.test(location.pathname)?location.pathname:location.hash);
-if(PLACE==='arena'){document.title='Bread and Bolts: Arena';document.body.classList.add('arena')}
+var CREW,PLACE=(at=>/\bhome\b/.test(at)?'home':/\barena\b/.test(at)?'arena':/\bship\b/.test(at)?'ship':/\b(mountain-gates|village)\b/.test(at)?'mountain-gates':'')(/^\/(home|ship|arena|village|mountain-gates)\/?$/.test(location.pathname)?location.pathname:location.hash);
+if(PLACE==='arena'||PLACE==='home'){document.title='Bread and Bolts: '+(PLACE==='home'?'The Last Duel':'Arena');document.body.classList.add(PLACE)}
 else if(PLACE)document.title='Bread and Bolts: The '+(PLACE==='ship'?'Crossing':'Mountain Gates');
 // Each place close up, as its opening starts, as you see it from your post, and what stands for its people on the roster.
-const VIEW={'':['{{OPEN}}','{{LEDGE}}','{{WAGON}}'],'mountain-gates':['{{GATES}}','{{PASS}}','{{VILLAGE}}'],arena:['{{ARENA}}'],ship:['{{STRAIT}}','{{SHORE}}','{{SHIP}}']},MISSION={{MISSION}};
+const VIEW={'':['{{OPEN}}','{{LEDGE}}','{{WAGON}}'],'mountain-gates':['{{GATES}}','{{PASS}}','{{VILLAGE}}'],arena:['{{ARENA}}'],home:['{{HOME}}'],ship:['{{STRAIT}}','{{SHORE}}','{{SHIP}}']},MISSION={{MISSION}};
 // Only newcomers see the opening (see mission.ts). Everyone else starts at their post, so they load with that picture.
 const fresh=()=>{let played=0;try{played=+localStorage.getItem('bread-and-bolts-played')||0}catch{}return played<{{TRAINED}}&&!location.hash.includes('test')&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
-const viewOf=place=>VIEW[place][place==='arena'||fresh()?0:1];
+const viewOf=place=>VIEW[place][VIEW[place].length<2||fresh()?0:1];
 // Sets the loading screen for a place. TOLD: since when a newcomer can read the mission there.
 var TOLD=0;
 function dress(place){
-  const load=document.getElementById('load'),say=load.querySelector('.say'),tale=place!=='arena'&&fresh();
+  const load=document.getElementById('load'),say=load.querySelector('.say'),tale=VIEW[place].length>1&&fresh();
   load.querySelector('img').src=viewOf(place);load.classList.toggle('tale',tale);
   [say.children[0].textContent,say.children[1].textContent]=MISSION[place];
   if(tale)TOLD=performance.now();
   return tale
 }
 if(dress(PLACE))document.body.classList.add('cine','intro');
-if(PLACE!=='arena')document.querySelector('#caravan img').src=VIEW[PLACE][2];
+if(VIEW[PLACE][2])document.querySelector('#caravan img').src=VIEW[PLACE][2];
 var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
 // How the world is to be shaped, or nothing where no worker may do it.
 function wish(){

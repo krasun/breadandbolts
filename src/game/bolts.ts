@@ -12,8 +12,9 @@ import {COL, height} from '../world.ts';
 import {meetVessels} from './boats.ts';
 import type {Vessel} from './boats.ts';
 import {assault} from './caravan.ts';
+import {obstruction} from '../farm.ts';
 import {meetArena} from './rigging.ts';
-import {ARENA, SHIP} from '../place.ts';
+import {ARENA, HOME, SHIP} from '../place.ts';
 import {towers} from './garrison.ts';
 import {meetPile} from './logs.ts';
 import {husks} from './people.ts';
@@ -69,7 +70,7 @@ export function trace(o: Vec, d: Vec, max: number, who: Side, from = S.at) {
           const t = capsule(o, d, b.p, b.p, b.r);
           if (t !== null) accept(t, 'bal', {bal: b});
         }
-  } else if (!S.over && !S.dead) {
+  } else if (!S.over && !S.dead && !(HOME && S.kills)) {
     const eye = eyeP(eyePos);
     if (S.at && S.pose === 2) accept(capsule(o, d, eye, eye, 1.4), 'cover');
     else {
@@ -77,7 +78,10 @@ export function trace(o: Vec, d: Vec, max: number, who: Side, from = S.at) {
       if (S.pose !== 2) accept(capsule(o, d, eye, body.copy(eye).setY(eye.y - 0.55), 0.36), 'player');
     }
   }
-  if (ARENA) meetArena(o, d, max, who, accept);
+  if (HOME) {
+    const q = obstruction(o, d, max);
+    if (q) accept(q.t, ['stone','step','plaster'].includes(q.block.kind) ? 'wall' : 'wood');
+  } else if (ARENA) meetArena(o, d, max, who, accept);
   else if (who !== 'g') {
     accept(wallHit(o, d, max), 'wall');
     const l = who === 'p' && meetPile(o, d);
@@ -189,12 +193,12 @@ export function flyArrows(dt: number) {
         snd('whiz', a.p, {g: clamp(a.v.length() / 60) * clamp(1.4 - dist / 9), rank: a.hits ? 'key' : 'near'});
       }
     }
-    const from = a.who === 'p' && a.p.clone();
+    const from = !HOME && a.who === 'p' && a.p.clone();
     flight.step(a, dt, strike);
     if (from) alarm(a, from);
     if (a.who === 'p' && !S.ac?.fly) (a.path ??= [a.o!.clone()]).push(a.p.clone());
     if (a.dead) continue;
-    if (a.who === 'e') a.hits = willHit(a);
+    if (!HOME && a.who === 'e') a.hits = willHit(a);
     if (a.fire) {
       fx.torch(a.p, a.v);
       if (rnd() < dt * 40)
@@ -206,7 +210,7 @@ export function flyArrows(dt: number) {
     if (a.dead) {
       if (a.who === 'p' && !a.scored && S.phase === 'war') S.form = form(S.form, false);
       miss(S, a);
-      trails.linger(a);
+      if (!HOME) trails.linger(a);
     }
     return !a.dead;
   });

@@ -26,13 +26,14 @@ import {$, S, TEST} from './game/state.ts';
 import {expose} from './game/testing.ts';
 import {markCrags} from './game/command.ts';
 import {loadScans} from './scans.ts';
-import {ARENA, GATES, GREEN, SAY, SPOT, STORY} from './place.ts';
+import {ARENA, GATES, GREEN, HOME, SAY, SPOT, STORY} from './place.ts';
+import {dressFarm} from './game/hunt.ts';
 import wayHome from './way-home.svg';
 
 // The light of the sky on everything, from a small copy of it.
 function skylight() {
   const model = new T.Scene(),
-    ground = new T.Mesh(new T.CircleGeometry(2000, 24).rotateX(-1.5708), new T.MeshBasicMaterial({color: 0xd2a57b}));
+    ground = new T.Mesh(new T.CircleGeometry(2000, 24).rotateX(-1.5708), new T.MeshBasicMaterial({color: HOME ? 0xad9471 : 0xd2a57b}));
   ground.position.y = -60;
   model.add(makeSky(true));
   model.add(ground);
@@ -117,18 +118,19 @@ async function load() {
   const litBySky = skyReady;
   bakes();
   survive(lighting);
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = HOME ? 0.57 : 0.5;
   gs.environmentIntensity = 0.62;
   await tick(0.22, SAY.laying);
   const made = await parts;
   if (!made) await running();
   openWorld(made);
-  if (!ARENA) raiseBanners(scene, height);
+  if (!ARENA && !HOME) raiseBanners(scene, height);
+  if (HOME) dressFarm();
   // Made here, the world took long enough for the shaders to be ready.
   if (!made) halfway.run();
   if (!LIGHT) fenceShadows();
   if (!made) compile(scene, cam);
-  await tick(0.45, 'Waking the raiders');
+  await tick(0.45, HOME ? 'Opening the gate' : 'Waking the raiders');
   await helped;
   halfway.run();
   // Only now: next to the stand-in lamps, the lamps of the world would ask for shaders nobody uses.
@@ -140,18 +142,22 @@ async function load() {
   compile(gs, gc);
   makeBolts();
   makeFootprints();
-  if (!ARENA) hangRange();
+  if (!ARENA && !HOME) hangRange();
   layFoundations();
   callRoster(() => faces);
   // How many people you protect are alive, on the circle of the village or the ship.
   if (GREEN) $('caravan').insertAdjacentHTML('beforeend', '<span id="alive" class="tag"></span>');
   reset();
   resize();
-  if (GREEN || ARENA) {
+  if (GREEN || ARENA || HOME) {
     // Its own story, in the same menu.
     $('story').replaceChildren(...STORY.map(text => Object.assign(document.createElement('p'), {textContent: text})));
     if (GREEN) markCrags();
     if (ARENA) $('touchHelp').textContent = 'Drag to aim. Tap Shoot to fire and Focus to zoom. Move with your left thumb. Tap Gallery or Sand to change position.';
+    if (HOME) {
+      $('touchHelp').textContent = 'Move with your left thumb. Tap Cover to hide in the wheat. Drag to aim, tap Focus to zoom and Shoot to fire.';
+      $('tut').children[1].innerHTML = '<kbd>C</kbd>Crouch';
+    }
   }
   $('story').insertAdjacentHTML('afterend', wayHome);
   $(SPOT).classList.add('here');
@@ -165,7 +171,7 @@ async function load() {
   await opening;
   if (!litBySky) lighting();
   if (LIGHT) {
-    await tick(0.9, 'Painting the sand');
+    await tick(0.9, HOME ? 'Painting the fields' : 'Painting the sand');
     paint(sky);
   }
   camera(0);

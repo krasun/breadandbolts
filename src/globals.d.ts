@@ -19,7 +19,7 @@ declare function loadFailure(): void;
 declare function stored(kind: 'worlds' | 'models', shelf: [version: string, place: string], keys?: boolean): Promise<{role: string}[] | null>;
 declare function forgetStored(): void;
 // Gets a place ready ahead of a visit: its pictures, and with shape its world. The pictures are not waited for.
-declare function prepare(place: '' | 'mountain-gates' | 'ship' | 'arena', shape: boolean): Promise<void>;
+declare function prepare(place: '' | 'mountain-gates' | 'ship' | 'arena' | 'home', shape: boolean): Promise<void>;
 // Sets the loading screen for a place: its picture and, for a newcomer, its mission. TOLD: since when the mission can be read.
 declare function dress(place: string): boolean;
 declare const TOLD: number;

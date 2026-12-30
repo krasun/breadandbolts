@@ -1,8 +1,9 @@
 // What each raider does from one moment to the next. One function for each thing he can be busy with.
 import {free, seek} from '../bodies.ts';
 import {V, clamp, lerp, rnd} from '../core.ts';
+import {hunt} from './hunt.ts';
 import {fight, freshAngle} from './arena.ts';
-import {ARENA, GATES, SAY} from '../place.ts';
+import {ARENA, GATES, HOME, SAY} from '../place.ts';
 import {depthAt} from '../water.ts';
 import {chooseTarget} from '../tactics.ts';
 import {BEARER, steadiness} from '../waves.ts';
@@ -336,6 +337,7 @@ function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
 }
 // Whatever he is busy with this moment. Returns true if he stood at the wagons, tearing.
 function act(h: Husk, dt: number, wrecking: number) {
+  if (HOME) return hunt(h, dt);
   if (ARENA) return fight(h,dt,shoot);
   if (h.boat) {
     afloat(h, dt, shoot);

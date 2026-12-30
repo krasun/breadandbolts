@@ -204,7 +204,7 @@ function barrel(k: Timber,x: number,y: number,z: number,r: number,h: number){k.l
 function basket(k: Timber,x: number,y: number,z: number,r: number,h: number,c?: number){k.lathe([[0,.01],[r*.72,0],[r*.86,h*.4],[r,h],[r*1.05,h*1.03],[r*.98,h*1.06],[r*.92,h],[r*.78,h*.5],[0,h*.45]],{p:[x,y,z],c:0x9a7f4c,m:0,ro:1,w:.09,axis:[1,0,0]},14);if(!LIGHT)for(let j=1;j<5;j++)k.tor(r*(.74+.27*j/5),.011,{p:[x,y+h*j/5,z],r:[1.5708,0,0],c:j&1?0x8a6f40:0xb0955e,m:0,ro:1,w:.09},14);
   if(c!==undefined)for(let i=0;i<(LIGHT?5:19);i++){const a=i*2.4,d=r*.21*Math.sqrt(i);k.ball(r*.21,{p:[x+Math.cos(a)*d,y+h*(1.02+.18*(1-(d/r)**2))+q(-.01,.01),z+Math.sin(a)*d],...flat(new T.Color(c).multiplyScalar(q(.75,1.2)).getHex())},7)}}
 // A round loaf, cut in eight before it went into the oven.
-function loaf(k: Timber,x: number,y: number,z: number,r=.115){const g=new T.SphereGeometry(1,LIGHT?8:24,LIGHT?4:9),p=g.attributes.position,t=q(0,6);for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),d=Math.hypot(X,Z),a=Math.atan2(Z,X),cut=Y>-.1?sstep(.80,1,Math.abs(Math.cos(a*4+t)))*sstep(.05,.4,d):0,n=1+.07*(noise(X*3+x*9,Z*3+z*9)-.5);p.setXYZ(i,X*n*(1-.10*cut),Y*(Y>0?.50:.22)*(1-.45*cut)-.05*sstep(.35,0,d)*(Y>0?1:0),Z*n*(1-.10*cut))}
+export function loaf(k: Timber,x: number,y: number,z: number,r=.115){const g=new T.SphereGeometry(1,LIGHT?8:24,LIGHT?4:9),p=g.attributes.position,t=q(0,6);for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),d=Math.hypot(X,Z),a=Math.atan2(Z,X),cut=Y>-.1?sstep(.80,1,Math.abs(Math.cos(a*4+t)))*sstep(.05,.4,d):0,n=1+.07*(noise(X*3+x*9,Z*3+z*9)-.5);p.setXYZ(i,X*n*(1-.10*cut),Y*(Y>0?.50:.22)*(1-.45*cut)-.05*sstep(.35,0,d)*(Y>0?1:0),Z*n*(1-.10*cut))}
   g.computeVertexNormals();k.add(g as never,{p:[x,y+.22*r,z],s:r,...flat(pick([0xb0793f,0x9c6433,0xbf8a4c]))});paint(k,(c,X,Y,Z)=>{into(c,0x6a3c1c,.55*sstep(y+.35*r,y,Y));into(c,0xe6d3ac,.45*sstep(.55,.75,noise(X*28,Z*28)))})}
 // Linen that slumps, tied at the neck. Lying down when a is given a tilt.
 const sacks: T.BufferGeometry[]=[];
@@ -636,4 +636,17 @@ export function farm(put: Put,M: Masonry,stand: Stand){
    k.lathe([[0,0],[.07,0],[.05,.10],[.065,.20],[.05,.30],[.035,.32],[.055,.38],[.04,.46],[0,.47]],{p:[.0,.40,-.02],...flat(0xb9b2a4)},10);k.lathe([[0,.0],[.02,.03],[.012,.08],[0,.11]],{p:[.12,.45,.15],c:0xffa045,e:4,...GLOW},6);k.lathe([[0,0],[.045,0],[.06,.03],[0,.03]],{p:[.12,.41,.15],...flat(0x9a5636)},8);for(let i=0;i<8;i++)k.bar([-.2+i*.05,.42,.16],[-.24+i*.055,.50+.02*(i%3),.26],.009,flat([0xa83c2a,0xd9b25a,0x5f7c34][i%3]),4);
    put(k,x,z,-.4);solid({x,z,r:.7,rock:1,top:1.6});COL.push({stone:true,x,z,r:.55,y0:y-.5,y1:y+1.5})}
   deal(1344787257)
+}
+
+// The Tuscan farm uses the same tegulae and curved joint covers as the coast.
+export {strings, basket, sack, barrel, vine};
+export function tiledRoof(k: Timber, x: number, y: number, z: number, width: number, depth: number) {
+  const pitch = .36, half = depth / 2, over = .72;
+  const roof = roofing(width / 2 + over, half, over, y, half * pitch, .09, false, x);
+  const local = begin();
+  frame(local, roof, half, 0x603e28);
+  for (const e of [-1, 1]) tegulae(local, roof.side(e), roof.X + .02, roof.L + .05);
+  ridgeTiles(local, roof, false);
+  finish();
+  for (const piece of local.g) k.g.push(piece.translate(x, 0, z));
 }

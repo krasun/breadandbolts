@@ -1,8 +1,9 @@
 // Where the round is fought. The menu map, site paths and single-file hashes all agree. index.html sets PLACE before anything
 // runs and hands it to the workers.
 import type {XZ} from './types.ts';
-export type Place='desert'|'mountain-gates'|'ship'|'arena';
+export type Place='desert'|'mountain-gates'|'ship'|'arena'|'home';
 export const PLACE=((globalThis as {PLACE?: string}).PLACE||'desert') as Place;
+export const HOME=PLACE==='home';
 export const ARENA=PLACE==='arena';
 export const GATES=PLACE==='mountain-gates';
 // The Crossing: a strait where you protect a drifting ship. Its plan is in strait.ts.
@@ -106,10 +107,20 @@ const arena: typeof desert={
   own:'',onager:()=>'',burned:'',ram:'',hit:'',stone:'',signal:'',ramNote:'',
   charge:'Arena',guard:'Guard',mound:'Gallery',laying:'Raising the stands'
 };
-export const SAY=ARENA?arena:SHIP?ship:GATES?village:desert;
+const home: typeof desert={
+  ...arena,protect:'The Last Duel',goal:'Tacfarinas followed you home. Find him before he finds you.',safe:'You are home',lost:'You fell at home',
+  won:'You hang the arbalest by the door. There is fresh bread and wine on the table.',
+  charge:'Home',mound:'Farmhouse',laying:'Sowing the wheat'
+};
+export const SAY=HOME?home:ARENA?arena:SHIP?ship:GATES?village:desert;
 // The build puts these on the loading screen, under the names index.html has for the places.
-export const MISSION=Object.fromEntries(Object.entries({'':desert,'mountain-gates':village,ship,arena}).map(([k,o])=>[k,[o.protect,o.goal]]));
-export const STORY=ARENA?[
+export const MISSION=Object.fromEntries(Object.entries({'':desert,'mountain-gates':village,ship,arena,home}).map(([k,o])=>[k,[o.protect,o.goal]]));
+export const STORY=HOME?[
+  'You said goodbye to the last of your comrades this morning. By late afternoon you can see the red roof of your farm in the hills of Tuscany.',
+  'A bolt buries itself in the gate. Somewhere in the fields an arbalest clicks.',
+  'Tacfarinas lost his army, his ships and his chariot. He has followed you here alone.',
+  'Crouch in the wheat. Listen for his footsteps. Break a clay pot to draw him away. When it is over, walk to your front door.'
+]:ARENA?[
   'The masons left Pula’s arena half built. A gate slams behind you and your nine comrades.',
   'It will take the masons five minutes to raise it. Tacfarinas has men in the stands and more in the passages below.',
   'You have one arbalest and 100 bolts, and nobody gets a second life. Take cover behind the columns or shoot from the gallery.',
@@ -125,14 +136,14 @@ export const STORY=ARENA?[
   'They have no soldiers of their own, and raiders are coming down the pass.',
   'You have your fellow legionaries, one arbalest and 100 bolts. Protect the people who fed you, then keep going home.'
 ];
-// The map in way-home.svg and the addresses of its four places. The desert is also the front page.
-export const SPOTS: Record<Place,string>={desert:'at-caravan','mountain-gates':'at-village',ship:'at-ship',arena:'at-arena'};
-const NAMES: Record<Place,string>={desert:'caravan','mountain-gates':'village',ship:'ship',arena:'arena'};
+// The map in way-home.svg and the addresses of its places. The desert is also the front page.
+export const SPOTS: Record<Place,string>={desert:'at-caravan','mountain-gates':'at-village',ship:'at-ship',arena:'at-arena',home:'home'};
+const NAMES: Record<Place,string>={desert:'caravan','mountain-gates':'village',ship:'ship',arena:'arena',home:'home'};
 export const SPOT=SPOTS[PLACE];
 // The site has a page for each. The single file, or a copy under any other path, tells them apart after the #, where flags
 // such as light may stand too.
 export function address(at: {pathname:string;search:string;hash:string},to: Place,flags=true): string{
-  const site=/^\/((mountain-gates|village|ship|arena|caravan)\/?)?$/.test(at.pathname),rest=flags?at.hash.replace(/^#/,'').replace(/[-,&]?\b(mountain-gates|village|ship|arena|caravan)\b/,'').replace(/^[-,&]/,''):'';
+  const site=/^\/((mountain-gates|village|ship|arena|caravan|home)\/?)?$/.test(at.pathname),rest=flags?at.hash.replace(/^#/,'').replace(/[-,&]?\b(mountain-gates|village|ship|arena|caravan|home)\b/,'').replace(/^[-,&]/,''):'';
   const hash=[rest,to!=='desert'&&!site?NAMES[to]:''].filter(Boolean).join('&');
   return (site?'/'+NAMES[to]:at.pathname)+at.search+(hash&&'#'+hash)
 }

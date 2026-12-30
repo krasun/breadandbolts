@@ -1,5 +1,6 @@
 // Tells the site's analytics about rounds: started, finished and left. Only the web build loads the analytics
 // script, so the standalone file and the checks send nothing, and a blocked script never touches the game.
+import {HOME} from '../place.ts';
 import {S} from './state.ts';
 
 // Meta values must be text. Ranges keep the list of values on the dashboard short.
@@ -9,7 +10,7 @@ export const accuracy = (hits: number, shots: number) => {
   const percent = Math.min(100, Math.round((hits / shots) * 100));
   return (percent >= 90 ? '90-100' : tens(percent)) + '%';
 };
-const wave = () => (S.wave < 0 ? 'practice' : String(S.wave + 1));
+const wave = () => HOME ? 'duel' : (S.wave < 0 ? 'practice' : String(S.wave + 1));
 
 function send(name: string, options: object) {
   const go = () => {

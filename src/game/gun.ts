@@ -1,6 +1,7 @@
 import type * as T from 'three';
 // The arbalest in your hands.
 import {lerp, sstep} from '../core.ts';
+import {HOME} from '../place.ts';
 import {BEAT, makeArbalest} from '../weapons.ts';
 import {INTRO, RELOAD} from './rules.ts';
 import {gs} from './stage.ts';
@@ -58,7 +59,7 @@ export function gunPose(dt: number) {
     g.rotation.x -= 0.6 * low;
   }
   g.userData.pose(remaining() > 0, u);
-  g.visible = !S.ac && !S.winT && !S.intro && S.view == 'archer' && S.mode != 'menu' && !S.dead;
+  g.visible = !(HOME && S.kills) && !S.ac && !S.winT && !S.intro && S.view == 'archer' && S.mode != 'menu' && !S.dead;
 }
 export function takeGun() {
   gun = makeArbalest();

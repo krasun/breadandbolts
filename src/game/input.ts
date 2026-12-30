@@ -3,7 +3,7 @@ import {initAudio} from '../audio.ts';
 import {clamp} from '../core.ts';
 import {LIGHT, choice, choose, keep, recall} from '../light.ts';
 import {takePost} from './arena.ts';
-import {ARENA, address, PLACE, SPOTS} from '../place.ts';
+import {ARENA, HOME, address, PLACE, SPOTS} from '../place.ts';
 import type {Place} from '../place.ts';
 import {helpAhead} from '../helpers.ts';
 import {touchControls} from '../touch.ts';
@@ -25,6 +25,12 @@ import {$, K, S, TEST, mobile, releaseKeys, touching} from './state.ts';
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
+function showHomeResult() {
+  if (!HOME || S.mode !== 'end' || !$('menu').hidden) return false;
+  $('menu').hidden = false;
+  return true;
+}
+if (HOME) $('c').addEventListener('click', showHomeResult);
 // Any key or click ends the opening of a round, and does nothing else.
 for (const event of ['pointerdown', 'mousedown', 'keydown'] as const)
   addEventListener(
@@ -158,6 +164,7 @@ $('go').onclick = e => {
   begin();
 };
 function toggleView() {
+  if (HOME) return;
   if (S.mode !== 'play' || S.over || S.dead) return;
   if (S.ac) returnToArcher();
   initAudio();
@@ -188,7 +195,7 @@ function trigger() {
   press();
 }
 addEventListener('mousemove', e => {
-  if (touching) return;
+  if (touching || (HOME && S.over)) return;
   sight.cursor(e.clientX, e.clientY);
   if (S.mode != 'play' || S.ac || S.dead || S.view != 'archer' || (!document.pointerLockElement && !TEST && !noLock)) return;
   const k = 0.0021 * sens * (cam.fov / 58) * (pad() ? 1.3 : 1) * (S.onT && pad() ? 0.55 : 1);
@@ -234,6 +241,10 @@ addEventListener('keydown', e => {
     if (!e.repeat) tapSpeaker();
     return;
   }
+  if (HOME && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') && showHomeResult()) {
+    e.preventDefault();
+    return;
+  }
   if (e.code === 'Escape') {
     if (e.repeat || $('menu').inert) return; // Another place is on its way, see moveTo().
     if (asked) return stay();
@@ -269,7 +280,7 @@ addEventListener('keydown', e => {
   act(e.code);
 });
 // S.tut holds one bit for each opening label still to be tried, in their order on screen.
-const LABELS = ['KeyF', 'KeyZ', 'Space'];
+const LABELS = ['KeyF', HOME ? 'KeyC' : 'KeyZ', 'Space'];
 function act(code: string) {
   const label = LABELS.indexOf(code);
   if (label >= 0) S.tut &= ~(1 << label);

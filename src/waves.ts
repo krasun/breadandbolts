@@ -1,10 +1,10 @@
 // The attack. Every group is [count, type, delay in seconds, side], with side -1 west, 1 east.
 // An optional last entry is a one-sentence subheadline for the wave's banner.
 // Numbers grow wave by wave, then again for every human beyond the first.
-import {ARENA, GATES, SAY, SHIP} from './place.ts';
+import {ARENA, GATES, HOME, SAY, SHIP} from './place.ts';
 import type {Group, WaveType} from './types.ts';
 export type Wave=[start: number,title: string,groups: Group[],note?: string];
-export const WAVES: Wave[]=ARENA?[
+export const WAVES: Wave[]=HOME?[]:ARENA?[
   // Here side is the number of the tunnel, clockwise from north. Marksmen climb up above it, and archers of the 'stands' over the walls on either side.
   [0,'Arena',[[2,'husk',2,0],[3,'knife',9,1],[2,'husk',15,7],[2,'stands',20,1],[3,'knife',25,0],[2,'husk',32,2],[3,'knife',38,5]],'Hold out together for five minutes. Watch the tops of the walls.'],
   [48,'Crossfire',[[1,'glint',0,0],[2,'stands',3,3],[3,'knife',7,3],[2,'husk',13,5],[1,'shield',18,1],[1,'glint',24,7],[2,'stands',28,0],[4,'knife',32,2],[1,'sling',39,0],[2,'husk',43,4]],'Shoot the gold rings to drop the red awnings on the raiders.'],

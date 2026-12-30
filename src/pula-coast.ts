@@ -200,7 +200,7 @@ function traders(scene:T.Scene){
   scene.add(new T.Mesh(indexed(k.done()),skin('awning')));
 }
 
-function plant(scene:T.Scene,g:T.BufferGeometry,kind:string,places:Grove,shadow=true){
+export function plant(scene:T.Scene,g:T.BufferGeometry,kind:string,places:Grove,shadow=true){
   const mesh=new T.InstancedMesh(g,skin(kind),places.length);
   places.forEach(([x,z,s,y=-.05],i)=>mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(i*2.41).scale(V(s,s,s)).setPosition(x,y,z)));
   mesh.computeBoundingSphere();
@@ -208,6 +208,7 @@ function plant(scene:T.Scene,g:T.BufferGeometry,kind:string,places:Grove,shadow=
   mesh.userData.scatter=true;
   mesh.userData.small=kind==='tussock';
   scene.add(mesh);
+  return mesh;
 }
 export function coast(scene:T.Scene){
   const water=new T.PlaneGeometry(1800,1800).rotateX(-Math.PI/2).translate(0,level,0);

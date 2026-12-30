@@ -24,6 +24,7 @@ From a ledge above the wagons, you can see scouts coming through the arches. Beh
 - [Look and sound](#look-and-sound)
 - [Development](#development)
 - [Arena](#arena)
+- [Home, a prototype](#home-a-prototype)
 - [Built with AI](#built-with-ai)
 - [License](#license)
 
@@ -60,7 +61,7 @@ After resuming, the browser may keep the mouse pointer until you click. That fir
 
 ### The opening
 
-Arena opens directly on the sand. Its opening key hints clear after nine seconds. In the other locations, a new player starts close to the wagons, the houses or the people on the ship. The loading screen is already part of it. It shows the first frame of the opening between black bars, with your mission in words and the progress in the lower bar, and the picture sharpens until the game takes over in the same spot. The camera then draws back to your place in about three seconds, the words go, and the arbalest comes up from below. The time you had to read while loading counts, so the camera waits between 1.3 and 3.4 seconds. The clock already runs. Any key or click skips the opening.
+Arena opens directly on the sand. Its opening key hints clear after nine seconds. Home opens on the road to your farm. In the other locations, a new player starts close to the wagons, the houses or the people on the ship. The loading screen is already part of it. It shows the first frame of the opening between black bars, with your mission in words and the progress in the lower bar, and the picture sharpens until the game takes over in the same spot. The camera then draws back to your place in about three seconds, the words go, and the arbalest comes up from below. The time you had to read while loading counts, so the camera waits between 1.3 and 3.4 seconds. The clock already runs. Any key or click skips the opening.
 
 Once two of your rounds have lasted past practice, the opening stays away along with it. The loading picture is then the view from your place, and the round starts there with the first wave's banner. With reduced motion the camera never moves: newcomers start at their place too, and only the words appear. See [mission.ts](src/game/mission.ts). The pictures are in `src/shots`, one close and one from the ledge for each place. Take them again with `node tests/shoot.ts PLACE DIR ledge:play:start open:play:opening` whenever the look of a place changes.
 
@@ -126,7 +127,7 @@ Twelve seconds into the round, or at once in a round without practice, a prompt 
 
 ### Menu and settings
 
-The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: the Caravan in the eastern desert, the Village in the mountains, the Ship in the strait and the Arena on the Adriatic. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box, in the menu's own fonts and sizes, asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens. A dashed road with four arrows leads through all four places, crossing only a narrow strait. A red-roofed farmhouse among cypresses and rolling fields marks the end of the road in Tuscany. The farm has no label. The map stretches central Italy slightly to leave space between the farm and Rome, marked by a faint temple and italic lettering farther down and to the left. Neither Home nor Rome can be clicked. The four playable places are circles of one size. The road passes through the middle of each circle, and its dashes stop eight map units short of each rim and the farmhouse roof. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
+The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: the Caravan in the eastern desert, the Village in the mountains, the Ship in the strait and the Arena on the Adriatic. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box, in the menu's own fonts and sizes, asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens. A dashed road with four arrows leads through all four places, crossing only a narrow strait. A red-roofed farmhouse among cypresses and rolling fields marks the end of the road in Tuscany. The farm has no label. The map stretches central Italy slightly to leave space between the farm and Rome, marked by a faint temple and italic lettering farther down and to the left. Neither Home nor Rome can be clicked. The four places you can select on the map are circles of one size. The road passes through the middle of each circle, and its dashes stop eight map units short of each rim and the farmhouse roof. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
 
 The menu also shows sensitivity, volume, music and graphics, with the Music checkbox beside the volume. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits, and on a phone also sensitivity, full screen and vibration. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
 
@@ -223,7 +224,7 @@ Shallow brine stands in two hollows of the salt pan, one east of the road betwee
 
 Golden eagles circle over the basin, one of them close above the ledge, and their shadows cross the sand. Their wings and tails are made from photographs of real golden eagle feathers. Your camp behind the ledge has a striped awning on guyed poles that gives real shade, a bed on a woven mat, wine jars, crates and a brazier.
 
-In all four places, full graphics carry the shadows of the world across your hands and arbalest. Watch the light move along the stock as you step under an awning. Light graphics keep the grain of the wood, the inlay and the glint along the metal edges.
+In all five places, full graphics carry the shadows of the world across your hands and arbalest. Watch the light move along the stock as you step under an awning. Light graphics keep the grain of the wood, the inlay and the glint along the metal edges.
 
 In Focus the arbalest and anything within a few steps go softly out of focus while every raider stays sharp. The bolt camera and the view after a fall blur what lies behind the bolt or the body. Bolts kick up sand, stone chips, splinters or sparks depending on what they hit.
 
@@ -261,7 +262,7 @@ The build writes the self-contained `bread-and-bolts.html` and a separate static
 
 ### The Mountain Gates
 
-The game has a second location. It opens at `/village`, or by adding `#village` to the address of the single file. The older `/mountain-gates` still works. You can also click the Village on the menu's map. The four places have their own addresses at `/caravan`, `/village`, `/ship` and `/arena`. Search engines are asked to skip the pages of the other places. The game still opens in the desert.
+The game has a second location. It opens at `/village`, or by adding `#village` to the address of the single file. The older `/mountain-gates` still works. You can also click the Village on the menu's map. The five places have their own addresses at `/caravan`, `/village`, `/ship`, `/arena` and `/home`. Search engines are asked to skip the pages of the other places. The game still opens in the desert.
 
 The story starts as in the desert: you are on the long road home from the far east. A small village in the mountains takes your group in and gives you food, but it has no soldiers and raiders are coming. Protect its people, then keep going home. The menu and its map are the same as in the desert, but here the Village is the red dot and the Caravan is muted.
 
@@ -299,10 +300,10 @@ The public site counts visits with [Pirsch](https://pirsch.io), without cookies.
 | Event | Sent when | Duration | Details |
 | --- | --- | --- | --- |
 | Game started | A new round begins, including the first one, which starts by itself | | `replay`: yes or no |
-| Game finished | The caravan reaches dawn or is lost | Round clock in seconds | `result`, `wave`, `kills`, `accuracy`, `towers` |
+| Game finished | The player wins or loses a round | Round clock in seconds | `result`, `wave`, `kills`, `accuracy`, `towers` |
 | Game left | The page closes during a round | Round clock in seconds | `wave` |
 
-The wave is `practice` or 1 to 5, and kills and accuracy are sent as ranges of ten. The first Game started and every Game left are marked non-interactive, so they do not hide visitors who leave at once. The browser may not deliver Game left, above all on phones. Every event counts towards the monthly page views of the Pirsch plan. The game never waits for analytics, and the standalone file and local servers send nothing.
+The wave is `practice`, a wave number or `duel` at Home. Kills and accuracy are sent as ranges of ten. The first Game started and every Game left are marked non-interactive, so they do not hide visitors who leave at once. The browser may not deliver Game left, above all on phones. Every event counts towards the monthly page views of the Pirsch plan. The game never waits for analytics, and the standalone file and local servers send nothing.
 
 ### Loading and hosting
 
@@ -367,6 +368,7 @@ The browser checks require local Chrome with WebGL 2. Run them after building.
 
 ```sh
 node tests/arena.ts                 # Desktop and touch, both posts, traps, defeat, replay and the five-minute win.
+node tests/home.ts                  # The gate shot, pursuit, a decoy, the duel, the walk home and replay.
 node tests/place.ts                 # The three defence locations with fixed dice, the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village and the ship. Name one place to check only that. Give every bug found a check here.
 node tests/map.ts                   # The map in the menu: highlights a place, asks first, and switches both ways on the site and in the single file. Also the stored worlds: used again, prepared ahead, damaged or refused.
 node tests/play.ts
@@ -551,6 +553,20 @@ There is no training period or tower building, and nobody replaces the fallen. E
 | 4:06 | Tacfarinas | The chief rides through the north arch and circles the sand in a chariot. Dodge the horses and wheels. You can win with the chief still alive. |
 
 The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, where archers climb it, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the limestone courses, seating, cranes and scaffolds. [The sand](src/sand.ts) stores the marks left by boots and hooves in one texture made at load time. [The coast](src/pula-coast.ts) draws the water, cliffs and trading ships. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls your two positions, the team and the raiders.
+
+## Home, a prototype
+
+Open `/home` or add `#home` to the address of the single file. The farmhouse on the menu map remains a landmark.
+
+You part with the last of your comrades in the morning. By late afternoon you can see the red roof of your farmhouse among the cypresses in the hills of Tuscany. A bolt strikes the gate. Tacfarinas has followed you home alone.
+
+**The Last Duel** has no clock, waves, comrades, minimap or music. The first bolt is a warning. After that, one hit kills either of you. Both arbalests take 1.8 seconds to reload. You have the usual 100 bolts. If the last one misses and Tacfarinas is still alive, you lose.
+
+Watch for a glint before he fires. He moves after each shot. Listen for the click of his lever and watch for bending wheat and birds taking flight. He can hear you running or shooting. Break a clay pot with a bolt to draw him away. He searches the last place he saw or heard you and loses the trail after 13 seconds without another clue.
+
+Crouch in the wheat to hide until he gets close. Slip between the vines or through the olive grove, shoot through the gaps in the barn walls or take the outside stairs to the upstairs windows. The hill gives you a view across the fields but leaves you exposed. Once he falls, walk to the front door of the house with green shutters. The door swings slowly inward. Sunlight falls on fresh bread, a jug of wine, grapes and olives. The game stops on that view. Press Esc, click or tap to bring up the result and play again.
+
+[Tuscany](src/tuscany.ts) brings together the [terraced hills and gravel track](src/home-land.ts), the [farmhouse and barn](src/home-buildings.ts) and the [vines, olives and wheat](src/home-flora.ts). The [late sunlight](src/farm-light.ts) reaches through the openings in both buildings. The [kitchen window](src/home-table.ts) casts fine shadows across the table. [Smoke](src/home-air.ts) rises from the chimney and, on Full graphics, chaff catches the sun. [The farm plan](src/farm.ts) sets the ground, buildings and cover for both of you. [The hunt](src/game/hunt.ts) controls what Tacfarinas sees and hears, where he searches and when he shoots.
 
 ## Built with AI
 

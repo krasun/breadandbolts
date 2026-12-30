@@ -3,8 +3,10 @@ import {play} from '../audio.ts';
 import {clamp, lerp, rnd} from '../core.ts';
 import {move, resetMotion, shake, spread} from '../feel.ts';
 import {BEAT} from '../weapons.ts';
+import {floorAt, passable} from '../farm.ts';
+import {heard} from './hunt.ts';
 import {GALLERY, walkable} from '../arena.ts';
-import {ARENA, PERCHES} from '../place.ts';
+import {ARENA, HOME, PERCHES} from '../place.ts';
 import {MOUND, STATION, height, mound} from '../world.ts';
 import {loose} from './bolts.ts';
 import {view} from './command.ts';
@@ -50,7 +52,7 @@ function aim() {
   return DIR.set(0, 0, -1).applyQuaternion(cam.quaternion);
 }
 export function press() {
-  if (S.mode !== 'play' || S.over || S.dead || S.ac || S.view !== 'archer') return;
+  if (S.mode !== 'play' || HOME && S.kills || S.over || S.dead || S.ac || S.view !== 'archer') return;
   if (!remaining()) {
     play('click', {g: 0.35});
     return;
@@ -68,6 +70,7 @@ export function press() {
   d.normalize();
   const p = O.clone().addScaledVector(d, 0.5);
   S.shots++;
+  if (HOME) heard(S.p, 'bow');
   S.last = loose(p, d, SPEED, {who: 'p', x: true, o: p.clone(), unaided: !S.want && S.foc < 0.05});
   const recoil = (SPEED / 80) * 1.25;
   S.kv += 0.86 * recoil;
@@ -101,7 +104,7 @@ export const mine = (o = cb, i = -1) =>
   i >= 0 ? o.set(PERCHES[i].x, height(PERCHES[i].x, PERCHES[i].z), PERCHES[i].z) : o.set(MOUND.x, mound(MOUND.x, MOUND.z - 0.9), MOUND.z - 0.9);
 // The floor under your feet, wherever you stand.
 const ground = () =>
-  ARENA ? (S.mound ? GALLERY.y : 0) : S.at ? S.at.y + S.at.deck + 0.05 : S.mound ? mound(S.p.x, S.p.z) : height(S.p.x, S.p.z);
+  HOME ? floorAt(S.p.x,S.p.z) : ARENA ? (S.mound ? GALLERY.y : 0) : S.at ? S.at.y + S.at.deck + 0.05 : S.mound ? mound(S.p.x, S.p.z) : height(S.p.x, S.p.z);
 export const ledge = (o = cb) => o.set(0, height(0, -12.8), -12.8);
 export function jump() {
   S.air = 1;
@@ -127,7 +130,7 @@ export function player(dt: number) {
     z = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0);
   const sp = (S.foc > 0.4 ? 1 : S.pose == 2 ? 0.7 : S.pose ? 2 : K.ShiftLeft || K.ShiftRight ? 6 : 4.1) / (Math.hypot(x, z) || 1),
     w = S.at;
-  const ok = ARENA ? (x: number, z: number) => walkable(x,z,S.mound) : w
+  const ok = HOME ? (x: number,z: number) => passable(x,z,floorAt(S.p.x,S.p.z)) : ARENA ? (x: number, z: number) => walkable(x,z,S.mound) : w
     ? (a: number, b: number) => Math.abs(a - w.x) < 1 && Math.abs(b - w.z) < 1
     : S.mound
     ? (a: number, b: number) => Math.hypot(a - MOUND.x, b - MOUND.z) < MOUND.half

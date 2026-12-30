@@ -12,7 +12,7 @@ import {dOf2, fx, scene} from './stage.ts';
 import {S} from './state.ts';
 import {deckUnder} from './boats.ts';
 import {spray} from './foam.ts';
-import {ARENA, SHIP} from '../place.ts';
+import {ARENA, HOME, SHIP} from '../place.ts';
 import type {Husk, Vec} from '../types.ts';
 
 export let husks: Husks;
@@ -34,7 +34,7 @@ export function raisePeople() {
   husks = new Husks(scene);
   husks.moving = bulk;
   husks.settle = (h: Husk, dt: number) => {
-    if (ARENA && h.p.y > 0) return;
+    if (HOME || ARENA && h.p.y > 0) return;
     if (keepClear(h, [husks.L, husks.G], bulk(), dt) && !h.way?.length) h.p.y = height(h.p.x, h.p.z);
   };
   for (const [x, z] of PADS) {
@@ -72,6 +72,11 @@ export function raisePeople() {
   };
   husks.onStep = (p: Vec, h: Husk, i: number) => {
     if (h.tower || h.boat || h.duty === 'quay') return;
+    if (HOME) {
+      const distance = dOf2(p);
+      if (distance < 32) snd('step', p, {g: Math.min(1, h.v/3)*(1-distance/32), wet: .06});
+      if (p.y > height(p.x, p.z) + .2) return;
+    }
     footprint(p, h.yaw, i, h.scale, h.v);
     fx.footfall(p, h.yaw, h.v, h.scale, i);
   };

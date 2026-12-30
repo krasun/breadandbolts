@@ -3,11 +3,12 @@
 // material, shadows included, and everything else is lit at its vertices.
 import * as T from 'three';
 import {GUST,U,PH,SKY,pass} from './core.ts';
+import {grainUV,grainColour,shelter} from './farm-light.ts';
 import {GRADE,TOSUN} from './mood.ts';
-import {ARENA,GATES,SHIP} from './place.ts';
+import {ARENA,GATES,HOME,SHIP} from './place.ts';
 import type {Geometry, Vec, XYZ} from './types.ts';
 // Sunlight, and the light from below and above. A low golden sun at the Mountain Gates, a white one over the sea.
-const [SUNLIT,LOW,HIGH]=SHIP||ARENA?['vec3(1.74,1.44,1.06)','vec3(.22,.21,.19)','vec3(.28,.40,.56)']:GATES?['vec3(1.62,1.08,.62)','vec3(.20,.18,.15)','vec3(.28,.35,.46)']:['vec3(1.78,1.27,.77)','vec3(.26,.18,.12)','vec3(.30,.36,.48)'];
+const [SUNLIT,LOW,HIGH]=HOME?['vec3(1.90,1.21,.64)','vec3(.193,.165,.139)','vec3(.252,.37,.53)']:SHIP||ARENA?['vec3(1.74,1.44,1.06)','vec3(.22,.21,.19)','vec3(.28,.40,.56)']:GATES?['vec3(1.62,1.08,.62)','vec3(.20,.18,.15)','vec3(.28,.35,.46)']:['vec3(1.78,1.27,.77)','vec3(.26,.18,.12)','vec3(.30,.36,.48)'];
 
 const KEY='bread-and-bolts-graphics',SLOW='bread-and-bolts-slow';
 export const recall=(k: string)=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -37,7 +38,7 @@ export const choose=(v: string)=>{keep(KEY,v==='auto'?'':v);keep(SLOW,'')};
 export const tooSlow=()=>keep(SLOW,'1');
 
 // AgX, as in the last pass of the full path.
-export const FILM=`vec3 film(vec3 c){c=c*.94+vec3(.035,.036,.036);c=mat3(.842479,.0423282,.0423757,.0784336,.878469,.0784336,.0792237,.0791661,.879143)*c*${GRADE.exposure.toFixed(2)};
+export const FILM=`vec3 film(vec3 c){c=c*.94+${HOME?'vec3(.014,.017,.022)':'vec3(.035,.036,.036)'};c=mat3(.842479,.0423282,.0423757,.0784336,.878469,.0784336,.0792237,.0791661,.879143)*c*${GRADE.exposure.toFixed(2)};
  c=clamp((log2(max(c,1e-6))+12.47393)/16.5,0.,1.);vec3 q=c*c,w=q*q;c=15.5*w*q-40.14*w*c+31.96*w-6.868*q*c+.4298*q+.1191*c-.00232;
  c=pow(max(c,0.),vec3(${GRADE.curve}));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,${GRADE.colour});
  return clamp(mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980434,-.0990297,-.0989612,1.151074)*c,0.,1.);}
@@ -69,7 +70,7 @@ export function lit({color=0xffffff,side=T.FrontSide,tint='',bend='',head='',mat
 #include <morphtarget_pars_vertex>
 #include <color_pars_vertex>
 varying vec3 c;uniform vec3 diffuse;uniform float time,burn;${mats?'attribute vec4 aMat;':''}${head}
-${LAMP}${SKY}${FILM}
+${LAMP}${SKY}${FILM}${HOME&&!frame?shelter:''}
 void main(){
  #include <batching_vertex>
  #include <beginnormal_vertex>
@@ -81,22 +82,32 @@ void main(){
  vec3 col=vColor.rgb*diffuse,n=normalize(mat3(M)*objectNormal);float glow=0.;
  ${bend}${tint}
  vec3 w=(M*vec4(transformed,1.)).xyz;${HAZE}
- c=mix(film(col*lamp(n)+vColor.rgb*glow),film(a.rgb),a.a);
+ ${HOME&&!frame?`vec3 sunlit=col*lamp(n)*daylight(w);
+ sunlit+=col*windowLight(w,n);
+ c=mix(film(sunlit+vColor.rgb*glow),film(a.rgb),a.a);`:
+ 'c=mix(film(col*lamp(n)+vColor.rgb*glow),film(a.rgb),a.a);'}
  gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`});
   // Towers char through the same handle as in the full material.
   m.onBeforeRender=()=>{if(m.userData.burn){m.uniforms.burn.value=m.userData.burn.value;m.uniformsNeedUpdate=true}};
   return m
 }
-export const hull=(o: {color?:T.ColorRepresentation;side?:T.Side}={})=>lit({...o,bend:`if(aMat.z<-.5&&aMat.z>-1.){vec3 gust;${GUST}transformed+=gust;n=normalize(n+mat3(M)*vec3(2.77,-1.3,1.39)*gs*dot(objectNormal,vec3(-.447,0.,.894)));}else if(aMat.z<0.&&aMat.z>-.5){float t=time*1.7+position.x*2.6+position.z*1.3-position.y*2.2;transformed.xz-=aMat.z*.4*vec2(.9,.7)*sin(t);}`,
-  tint:`glow=max(aMat.z,0.);
+export const hull=(o: {color?:T.ColorRepresentation;side?:T.Side}={})=>{
+ const material=lit({...o,head:HOME?'varying vec3 board;':'',bend:`if(aMat.z<-.5&&aMat.z>-1.){vec3 gust;${GUST}transformed+=gust;n=normalize(n+mat3(M)*vec3(2.77,-1.3,1.39)*gs*dot(objectNormal,vec3(-.447,0.,.894)));}else if(aMat.z<0.&&aMat.z>-.5){float t=time*1.7+position.x*2.6+position.z*1.3-position.y*2.2;transformed.xz-=aMat.z*.4*vec2(.9,.7)*sin(t);}`,
+  tint:`${HOME?grainUV:''}glow=max(aMat.z,0.);
  // Sawn timber bleaches in the sun, and what faces up holds dust.
  if(aMat.z<-.5&&aMat.w>.145){float tone=clamp(dot(col,vec3(.21,.72,.07))/.11,0.,1.3);col=mix(col,vec3(.40,.29,.19)*(.42+.5*tone),.72);}
  col=mix(col,vec3(.62,.38,.27),.22*smoothstep(.5,.95,n.y)*min(1.,aMat.w*2.));
  col=mix(col,vec3(.03,.026,.024),burn*.85);`});
+ if(HOME){
+   material.uniforms.tN=U.tN;
+   material.fragmentShader=grainColour;
+ }
+ return material;
+};
 
 // The ground, once painted. Steep faces and loose rock keep a photograph of stone.
-const PATCH: Record<'near'|'far',XYZ>={near:ARENA?[0,0,128]:[0,-88,230],far:[0,-150,1500]},painted: Record<'near'|'far',T.IUniform>={near:{value:null},far:{value:null}};
+const PATCH: Record<'near'|'far',XYZ>={near:ARENA||HOME?[0,0,128]:[0,-88,230],far:[0,-150,1500]},painted: Record<'near'|'far',T.IUniform>={near:{value:null},far:{value:null}};
 export function ground(rock=false){
   // Around an island the wall turns quickly. Blend the two projections, not their unrelated coordinates.
   const coast=SHIP&&!rock;
@@ -117,6 +128,7 @@ void main(){
 void main(){vec3 c=vec3(0.);
  #ifdef NEAR
  vec2 u=vec2(p.x-(${PATCH.near[0]}.),${PATCH.near[1]}.-p.z)/${PATCH.near[2]}.+.5;c=texture2D(near,u).rgb;
+ ${HOME?'c*=clamp(.79+1.68*dot(texture2D(pR,mat2(.71,.83,-.83,.71)*p.xz).rgb,vec3(.333)),.79,1.26);':''}
  #endif
  #ifdef FAR
  vec3 b=texture2D(far,vec2(p.x-(${PATCH.far[0]}.),${PATCH.far[1]}.-p.z)/${PATCH.far[2]}.+.5).rgb;

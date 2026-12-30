@@ -2,8 +2,9 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loosen,roundedBox} from './fast.ts';
 import {LIGHT,SHARP,hull} from './light.ts';
+import {shelter,summerSun,valleyAir} from './farm-light.ts';
 import {CLOUDS,GRADE,TOSUN,VAULT} from './mood.ts';
-import {ARENA,GATES,GREEN,SHIP} from './place.ts';
+import {ARENA,GATES,GREEN,HOME,SHIP} from './place.ts';
 import type {Geometry, PartOptions, Uniforms, XYZ} from './types.ts';
 export const V=(x=0,y=0,z=0):T.Vector3=>new T.Vector3(x,y,z);
 export const clamp=(x:number,a=0,b=1):number=>x<a?a:x>b?b:x, lerp=(a:number,b:number,t:number):number=>a+(b-a)*t;
@@ -26,14 +27,15 @@ export const U: Record<'time'|'tN'|'tM'|'tG'|'tR'|'sun'|'fogD'|'depth',T.IUnifor
 export const SKY=`${VAULT||`vec3 skyBase(vec3 d,vec3 sun){float y=max(d.y,0.),k=dot(d,sun),s=max(k,0.),h=.5+.5*k,w=h*h*(.8+.2*h),q=s*s*s*s*s*s;
  vec3 c=mix(mix(vec3(.56,.61,.68),vec3(1.26,.92,.60),w),mix(vec3(.34,.50,.73),vec3(.70,.70,.68),w),smoothstep(0.,.24,y));c=mix(c,vec3(.10,.23,.47),smoothstep(.12,.8,y));
  c+=vec3(1.,.76,.46)*(q*.18+q*q*q*q*q*q*s*s*s*s*.34);return c;}`}
-// Two airs: thin blue air that grows with distance alone, and warm dust that settles.
+${HOME?valleyAir:`// Two airs: thin blue air that grows with distance alone, and warm dust that settles.
 // Rims stay clear and cool while the foot of every ridge sinks into the dust before the next.
 vec4 air(vec3 fv,float dist,float density,vec3 sun){float dy=fv.y*dist/24.;dy=abs(dy)<.01?.01:clamp(dy,-6.,30.);
  float low=min(exp(-clamp(cameraPosition.y/24.,-1.,4.))*(1.-exp(-dy))/dy,1.6);
  float thin=dist*density*${SHIP?'.34':GATES?'.36':'.54'},dust=dist*density*${ARENA?'.57':SHIP?'.10':GATES?'.40':'1.30'}*low*smoothstep(70.,420.,dist),sum=thin+dust;
  float k=.5+.5*dot(fv,sun);vec3 cool=${ARENA?'mix(vec3(.23,.39,.62),vec3(.86,.72,.52),k*k*k)':SHIP?'mix(vec3(.19,.36,.64),vec3(.58,.68,.78),k*k*k)':GATES?'mix(vec3(.15,.27,.48),vec3(.62,.56,.50),k*k*k)':'mix(vec3(.40,.53,.74),vec3(1.02,.82,.62),k*k*k)'};
  vec3 warm=skyBase(normalize(vec3(fv.x,max(fv.y,.015),fv.z)),sun)*${SHIP?'mix(vec3(.90,.98,1.06),vec3(.84,.92,.98),k)':GATES?'mix(vec3(.78,.94,1.12),vec3(.70,.82,.98),k)':'mix(vec3(1.16,.92,.68),vec3(1.10,.98,.82),k)'};
- return vec4(mix(cool,warm,dust/max(sum,1e-5))*.95,1.-exp(-sum*sqrt(sqrt(sum))));}`;
+ return vec4(mix(cool,warm,dust/max(sum,1e-5))*.95,1.-exp(-sum*sqrt(sqrt(sum))));}`}
+`;
 // Shadows of the drifting clouds. They cross the far basin and stop short of the fight.
 // They are far wider than a triangle, so the vertices carry them: x on the ground, y for the
 // air on the way there, which draws faint shafts across the distance.
@@ -53,6 +55,7 @@ else vCloud=vec2(1.);
 T.ShaderChunk.fog_pars_fragment=`#ifdef USE_FOG
 varying float vFogDepth;varying vec2 vCloud;uniform vec3 fogColor;uniform float fogDensity;
 ${SKY}
+${HOME?shelter:''}
 #endif`;
 T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 vec3 fr=(vec4(-vViewPosition,0.)*viewMatrix).xyz;float fd=length(fr);
@@ -61,6 +64,14 @@ haze.rgb*=vCloud.y;
 // Distance takes the colour out of stone before it takes the shape.
 {float pale=${SHIP?'.20':GATES?'.24':'.42'}*smoothstep(70.,480.,fd);gl_FragColor.rgb=mix(gl_FragColor.rgb,dot(gl_FragColor.rgb,vec3(.3,.6,.1))*vec3(.90,1.,1.16),pale);}
 gl_FragColor.rgb=mix(gl_FragColor.rgb,haze.rgb,haze.a);
+#endif`;
+if(HOME)T.ShaderChunk.lights_fragment_end+=`
+#if defined(USE_FOG) && defined(STANDARD)
+  vec3 farmPoint=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+  float bounce=daylight(farmPoint);
+  reflectedLight.indirectDiffuse*=bounce;
+  reflectedLight.indirectSpecular*=bounce;
+  reflectedLight.directDiffuse+=diffuseColor.rgb*windowLight(farmPoint,(vec4(normal,0.)*viewMatrix).xyz);
 #endif`;
 {const k='lights_fragment_begin',a='getDirectionalLightInfo( directionalLight, directLight );',c=T.ShaderChunk[k];
 T.ShaderChunk[k]=c.replace(a,a+`
@@ -342,7 +353,8 @@ export function makeSky(fill=false){return new T.Mesh(new T.SphereGeometry(2400,
   // Tiled noise frays the photograph finer than its pixels and lets the edges churn.
   vec2 fu=su*vec2(31.,9.)+time*.0009;su+=(vec2(textureLod(tN,fu,2.).r,textureLod(tN,fu.yx+.4,2.).r)-.5)*${CLOUDS&&!LIGHT?'vec2(.0007,.0024)':'vec2(.0014,.0050)'}*(1.-fill);
   ${CLOUDS&&!LIGHT?'vec4 Q=textureLod(sky,su,0.);vec3 q=Q.rgb;Q.a=clamp(Q.a+((textureLod(tN,su*vec2(23.,7.),0.).r*.6+textureLod(tN,su.yx*vec2(19.,61.),0.).r*.4)-.52)*2.6*Q.a*(1.-Q.a),0.,1.);':'vec3 q=textureLod(sky,su,0.).rgb;'}q*=q;q=q/max(1.-q,vec3(.02));q=min(q,vec3(9.))${CLOUDS&&!LIGHT?'':'*vec3(1.40,1.33,1.27)'};
-  float hz=smoothstep(.0,.16,n.y);${CLOUDS&&!LIGHT?'c=mix(c,q,Q.a*smoothstep(0.,.03,n.y));':'c=mix(c,q,hz*.94);'}${ARENA&&!LIGHT?'c=mix(skyBase(n,sun),c,.84);':''}if(fill>.5)c=min(c,vec3(1.5))*${GATES?'vec3(.72,.95,1.32)':SHIP?'vec3(.86,1.02,1.26)':'vec3(.84,1.,1.28)'};
+  float hz=smoothstep(.0,.16,n.y);${CLOUDS&&!LIGHT?'c=mix(c,q,Q.a*smoothstep(0.,.03,n.y));':'c=mix(c,q,hz*.94);'}${ARENA&&!LIGHT?'c=mix(skyBase(n,sun),c,.84);':''}if(fill>.5)c=min(c,vec3(1.5))*${HOME?'vec3(.77,1.,1.33)':GATES?'vec3(.72,.95,1.32)':SHIP?'vec3(.86,1.02,1.26)':'vec3(.84,1.,1.28)'};
+  ${HOME?summerSun:''}
   gl_FragColor=vec4(c,1.);}`}))}
 
 const tone=new T.Color();
@@ -402,7 +414,7 @@ export class Post{
     // Gaps in the clouds break the light into beams that all lean the way of the sun.
     vec2 b=p.xz-sun.xz/sun.y*p.y;b=vec2(dot(b,vec2(.8,-.6)),dot(b,vec2(.6,.8)))-time*vec2(.22,.05);float gap=texture2D(tN,b*vec2(.0042,.0016)).r*.70+texture2D(tN,b*vec2(.013,.006)+.3).r*.30;s*=.06+2.6*smoothstep(.465,.575,gap);
     lit+=w*s;all+=w;}
-   float g=dot(r,sun),ph=.06+.40*pow(.5+.5*g,2.5)+.55*pow(max(g,0.),12.);gl_FragColor=vec4(lit*ph,all-lit,0.,1.)${SHIP?'*.22':ARENA?'*.53':''};}`.replace('void main','#include <packing>\n   bool all3(vec3 q){return q.x>0.&&q.y>0.&&q.z>0.&&q.x<1.&&q.y<1.&&q.z<1.;}\n   void main'),{sm:S(null),rim:S(null),tN:U.tN,smat:S(new T.Matrix4()),eye:S(new T.Matrix4()),k:S(new T.Vector2()),sun:U.sun,time:U.time,near:S(1),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())},{defines:{STEPS:matchMedia('(pointer: coarse)').matches&&!SHARP?9:14}});
+   float g=dot(r,sun),ph=.06+.40*pow(.5+.5*g,2.5)+.55*pow(max(g,0.),12.);gl_FragColor=vec4(lit*ph,all-lit,0.,1.)${SHIP?'*.22':HOME?'*.64':ARENA?'*.53':''};}`.replace('void main','#include <packing>\n   bool all3(vec3 q){return q.x>0.&&q.y>0.&&q.z>0.&&q.x<1.&&q.y<1.&&q.z<1.;}\n   void main'),{sm:S(null),rim:S(null),tN:U.tN,smat:S(new T.Matrix4()),eye:S(new T.Matrix4()),k:S(new T.Vector2()),sun:U.sun,time:U.time,near:S(1),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())},{defines:{STEPS:matchMedia('(pointer: coarse)').matches&&!SHARP?9:14}});
   this.calm=fsm(`varying vec2 v;uniform sampler2D t;uniform vec2 hp;${LZ}void main(){float c=lz(v),w=0.;vec2 s=vec2(0.);for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(abs(x)+abs(y)>2)continue;vec2 u=v+vec2(x,y)*hp*1.3;float k=exp(-abs(lz(u)-c)/(c*.06+.05));s+=texture2D(t,u).xy*k;w+=k;}gl_FragColor=vec4(s/w,0.,1.);}`,{t:S(null),hp:S(new T.Vector2()),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())});
   // A wide aperture. The first pass keeps the size of the blur in alpha, below zero in front of the focus.
   // lens: focus in metres, blur behind it, blur before it, blur of the weapon.
@@ -451,7 +463,7 @@ export class Post{
      }}
     if(softOn>.5){vec4 so=texture2D(soft,u);c=mix(c,so.rgb,so.a);}float oc=isGun?1.:texture2D(ao,u).r;float lm=dot(c,vec3(.3,.6,.1));c*=mix(vec3(1.),mix(vec3(${GRADE.occlusion}),vec3(1.),oc),1.-.65*smoothstep(.5,1.5,lm));if(raysOn>.5&&!isGun){vec2 ry=texture2D(rays,u).xy;c=c*(1.-.75*(1.-exp(-max(ry.y,0.)*2.2)))+vec3(${GRADE.rays})*ry.x${GRADE.mist};}
     vec3 bl=texture2D(b,u).rgb;c+=bl*${GRADE.bloom};
-    if(sunV>0.){vec2 d=(sunP-v)/8.;vec3 g=vec3(0);vec2 p=v;for(int i=0;i<8;i++){g+=min(texture2D(b,p).rgb,vec3(3.));p+=d;}c+=g/8.*vec3(1.,.72,.45)*.14*sunV;}
+    if(sunV>0.){vec2 d=(sunP-v)/8.;vec3 g=vec3(0);vec2 p=v;for(int i=0;i<8;i++){g+=min(texture2D(b,p).rgb,vec3(3.));p+=d;}c+=g/8.*vec3(1.,.72,.45)*${HOME?'.045':'.14'}*sunV;}
     c*=1.-${GRADE.edge}*smoothstep(.35,1.05,length((v-.5)*vec2(1.25,1.1))*1.25);
     // Warm key, cool sky fill.
     float tone=dot(c,vec3(.3,.6,.1));c*=mix(vec3(${GRADE.shade}),mix(vec3(1.),vec3(${GRADE.light}),smoothstep(.5,1.4,tone)),smoothstep(.02,.42,tone));

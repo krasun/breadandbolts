@@ -1,6 +1,7 @@
 // The music, the volume and what the browser allows before the first input.
 import {initAudio, onLive, setVol} from '../audio.ts';
 import {keep, recall} from '../light.ts';
+import {HOME} from '../place.ts';
 import {ROUND} from './rules.ts';
 import {$, S, mobile} from './state.ts';
 
@@ -72,7 +73,7 @@ function unlock(e: Event) {
 for (const event of ['pointerdown', 'keydown', 'touchend']) addEventListener(event, unlock, true);
 let fetching = false;
 export function playTrack(event?: Event) {
-  if (S.mode !== 'play' || S.over || !track.paused || track.error || S.clock >= ROUND) return;
+  if (HOME || S.mode !== 'play' || S.over || !track.paused || track.error || S.clock >= ROUND) return;
   if (!track.hasAttribute('src')) {
     if (!event || !track.dataset.src) return; // A build without the music has no address for it.
     track.load(); // Safari then lets the track start outside this gesture.

@@ -1,9 +1,10 @@
 // Drawing a frame, and keeping frames fast enough.
 import * as T from 'three';
 import {SUN, V, clamp, lerp, sstep} from '../core.ts';
+import {TABLE_Z} from '../farm.ts';
 import {LIGHT, SHARP, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
 import {STATION, height} from '../world.ts';
-import {ARENA, SHIP} from '../place.ts';
+import {ARENA, HOME, SHIP} from '../place.ts';
 import {gun} from './gun.ts';
 import {shadeHands} from '../weapons.ts';
 import {say} from './notices.ts';
@@ -14,9 +15,9 @@ import {$, S, mobile, reduced} from './state.ts';
 
 // Archer view keeps one box from the ledge to the aqueduct, so aiming never moves shadows.
 export function shadows() {
-  let r = ARENA ? 66 : 112,
+  let r = HOME ? 74 : ARENA ? 66 : 112,
     x = 0,
-    z = ARENA ? 0 : -98,
+    z = ARENA || HOME ? 0 : -98,
     y = 4;
   if (S.view == 'cmd') {
     r = clamp(S.cz * 1.05, 40, 95);
@@ -302,6 +303,7 @@ function drawLight() {
 // In Focus only the weapon and the ground at your feet go soft, so every raider stays sharp.
 function lens() {
   const c = S.ac;
+  if (HOME && S.over && S.kills && S.hp > 0) return [Math.hypot(cam.position.z - TABLE_Z, 0.54), 0.42, 0.2, 0];
   if (c) return [cam.position.distanceTo(c.fly ? c.p : c.look), c.fly ? 0.3 : 0.5, 0.6, 0];
   if (S.dead === 1) return [cam.position.distanceTo(S.fall!.h.pts[2]), 0.6, 0.6, 0];
   const f = S.view === 'archer' ? sstep(0.15, 1, S.foc) : 0;
@@ -332,6 +334,12 @@ export function draw() {
     shadeHands(cam, sun);
     gsun.position.copy(SUN).applyQuaternion(q).multiplyScalar(5);
     gs.environmentRotation.setFromQuaternion(q);
+    if (HOME) {
+      // The arbalest uses a separate camera. Lower the reflected sky under a roof as well.
+      const {x,z}=cam.position;
+      const cover=Math.max(Math.min(7-Math.abs(x+23),7-Math.abs(z+13)),Math.min(7-Math.abs(x-9),5-Math.abs(z+26)));
+      gs.environmentIntensity=lerp(.76,.36,sstep(-.2,2,cover));
+    }
     R.autoClear = false;
     R.clearDepth();
     R.render(gs, gc);

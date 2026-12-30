@@ -1,3 +1,4 @@
+import {HOME} from './place.ts';
 import {clamp} from './core.ts';
 import voices from './voices.m4a';
 import type {SoundOptions} from './types.ts';
@@ -27,7 +28,16 @@ export function initAudio(){
   rev=A.createConvolver();rev.buffer=ir;const rg=A.createGain();rg.gain.value=.55;rev.connect(rg).connect(out);
   bed=A.createGain();bed.connect(out);bedWet=A.createGain();bedWet.connect(rev);
   const loop=(f: number,q: number,g: number,type: BiquadFilterType='bandpass')=>{const s=A.createBufferSource();s.buffer=nb;s.loop=true;const b=A.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const v=A.createGain();v.gain.value=g;s.connect(b).connect(v).connect(out);s.start();return{b,v}};
-  wind=[loop(320,.8,.014),loop(900,3,.0035)];rum=loop(95,1,0,'lowpass');const l=A.createOscillator(),lg=A.createGain();l.frequency.value=.09;lg.gain.value=140;wind[0].b.frequency.automationRate='k-rate';l.connect(lg).connect(wind[0].b.frequency);l.start();loadVoices(A)}
+  wind=[loop(320,.8,.014),loop(900,3,.0035)];rum=loop(95,1,0,'lowpass');
+  // Two bands of cicadas along the track, swelling and fading out of step.
+  if(HOME)for(const f of [4020,5430]){
+    const insect=loop(f,14,.009), pulse=A.createOscillator(),depth=A.createGain();
+    depth.gain.value=.006; pulse.frequency.value=f===4020?16:21;
+    pulse.connect(depth).connect(insect.v.gain);pulse.start();
+    const swell=A.createOscillator(), level=A.createGain();level.gain.value=.003;
+    swell.frequency.value=f===4020?.16:.21;swell.connect(level).connect(insect.v.gain);swell.start();
+  }
+  const l=A.createOscillator(),lg=A.createGain();l.frequency.value=.09;lg.gain.value=140;wind[0].b.frequency.automationRate='k-rate';l.connect(lg).connect(wind[0].b.frequency);l.start();loadVoices(A)}
 // A voice unplugs itself once its last source ends. Connected nodes keep costing
 // audio-thread time even when silent.
 let voice: { left: number; far: boolean; nodes: (GainNode | StereoPannerNode)[]; },playing=0;
@@ -96,6 +106,10 @@ const S: Record<string,(t: number,o: AudioNode,k: number)=>void>={
    nz(t,o,.037,.7,4400*k,870);
    nz(t+.005,o,.082,.48,1200*k,300,'bandpass',3);
    fragments(t,o,8,3900*k,.27);fragments(t+.064,o,4,1450*k,.15)
+ },
+ flutter(t: number,o: AudioNode){
+   for(let i=0;i<12;i++)nz(t+i*.075+Math.random()*.04,o,.1,.15,1750,350,'bandpass',1.7,.012);
+   for(let i=0;i<3;i++)tn(t+.14+i*.18,o,.12,.055,2300+i*160,3280)
  },
  pan(t: number,o: AudioNode){
    const k=variation();

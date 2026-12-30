@@ -5,7 +5,8 @@ import {impact} from '../feel.ts';
 import {Range} from '../range.ts';
 import {RIG, amphora, mark as fired} from '../wagons.ts';
 import {STATION} from '../world.ts';
-import {SHIP} from '../place.ts';
+import {JARS} from '../farm.ts';
+import {HOME, SHIP} from '../place.ts';
 import {swell} from '../strait.ts';
 import {MODELS} from '../vessels.ts';
 import {U} from '../core.ts';
@@ -165,6 +166,10 @@ export function targets() {
       p: V(),
       up: [0.68, 0.62, 0.64][k]
     });
+  if (HOME) {
+    for (const [x,z] of JARS) add(x,2.56,z,1.13,0,.04,1.4);
+    return balStep();
+  }
   if (SHIP) {
     for (const [x, z] of BARRELS) S.bal.push({k: 0, o: V(x, 0, z), len: 1, amp: 1, w: 1, ph: S.bal.length * 1.9, r: 0.62, p: V(), up: 0});
     return balStep();

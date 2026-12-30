@@ -4,7 +4,7 @@ import {WINDOW, fade, settle} from '../feel.ts';
 import {LIGHT, SOFTWARE} from '../light.ts';
 import {map} from '../map.ts';
 import {postLabel} from './arena.ts';
-import {ARENA, SAY, SHIP} from '../place.ts';
+import {ARENA, HOME, SAY, SHIP} from '../place.ts';
 import {STATION} from '../world.ts';
 import {souls} from './boats.ts';
 import {sight} from './bolts.ts';
@@ -53,7 +53,7 @@ export function hud(dt: number) {
   });
   // The map is painted by the processor too, so there it moves in small steps.
   if (
-    (!touching || innerHeight > 390) &&
+    !HOME && (!touching || innerHeight > 390) &&
     (!(LIGHT && SOFTWARE) || Math.abs(U.time.value - charted) > 0.2) &&
     ((charted = U.time.value), true)
   )
@@ -97,8 +97,8 @@ export function hud(dt: number) {
     v => ($('tml').textContent = [SAY.survive, 'Next wave', 'Raiders arrive in'][v])
   );
   const ready = remaining() > 0;
-  sight.update(S, husks, dt, ready && !S.rel && !S.dead ? SPEED : 0);
+  if (!HOME) sight.update(S, husks, dt, ready && !S.rel && !S.dead ? SPEED : 0);
   if (ARENA) postLabel();
-  else panel();
+  else if (!HOME) panel();
 }
 let charted = -1;

@@ -3,14 +3,15 @@ import {hush, initAudio} from '../audio.ts';
 import {V, rnd} from '../core.ts';
 import {resetFeel} from '../feel.ts';
 import {keep, recall} from '../light.ts';
+import {arrive, HOMECOMING, pursue, walkHome} from './hunt.ts';
 import {resetRigging} from './rigging.ts';
 import {HEAL, STANDS} from '../arena.ts';
 import {takePost, enterArena, regroup} from './arena.ts';
-import {ARENA, GATES, SAY, SHIP} from '../place.ts';
+import {ARENA, GATES, HOME, SAY, SHIP} from '../place.ts';
 import {arrival, hiding, lead, origin, wallLane} from '../tactics.ts';
 import {WAVES, adapts, bearer, crowd, groups, shift} from '../waves.ts';
 import {STATION, height} from '../world.ts';
-import {clearBolts, sight} from './bolts.ts';
+import {arrows, clearBolts, sight} from './bolts.ts';
 import {returnToArcher} from './cameras.ts';
 import {callShip, scouts, souls} from './boats.ts';
 import {present} from './mission.ts';
@@ -33,7 +34,7 @@ import {advance, clearRaiders, onField, sly, spawn, alive} from './raiders.ts';
 import {RESCUE, rescue, resetQuay} from './rescue.ts';
 import {finished, started} from './report.ts';
 import {team} from './roster.ts';
-import {GARRISON, ENGINES, FREE, MOST, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
+import {BOLTS, GARRISON, ENGINES, FREE, MOST, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {playTrack, track} from './soundtrack.ts';
 import {clearEffects, fx} from './stage.ts';
@@ -64,7 +65,7 @@ export function reset() {
   clearBolts();
   LT.length = 0;
   clearEffects();
-  if (!ARENA) range.reset();
+  if (!ARENA && !HOME) range.reset();
   if (S.view == 'cmd') view('archer');
   Object.assign(S, {
     phase: 'bal',
@@ -122,7 +123,10 @@ export function reset() {
     intro: 0,
     rise: 0
   });
-  if (ARENA) {
+  if (HOME) {
+    arrive();
+    targets();
+  } else if (ARENA) {
     resetRigging();
     takePost(false, true);
     S.bal = [];
@@ -136,7 +140,7 @@ export function reset() {
   muster();
   callVillagers();
   stackLogs();
-  if (!ARENA) {
+  if (!ARENA && !HOME) {
     build(pads[0], true);
     build(pads[1], true);
   }
@@ -253,6 +257,14 @@ export function wave(i: number) {
 }
 export function flow(dt: number, elapsed: number) {
   if (S.over) return;
+  if (HOME) {
+    S.clock += elapsed;
+    if (S.clock > 9) S.tut = S.walk = 0;
+    if (S.hp <= 0) return end(false, 'Tacfarinas found you first. Listen for the click of his lever as he reloads.');
+    if (walkHome(dt)) return end(true, SAY.won);
+    if (S.shots >= BOLTS && !S.kills && !arrows.some(a => a.who === 'p')) end(false, 'Your last bolt is gone. Tacfarinas is still out there.');
+    return;
+  }
   S.clock = Math.min(ROUND, S.clock + elapsed);
   S.tl = ROUND - S.clock;
   if (ARENA && S.clock >= 9) S.tut = S.walk = 0;
@@ -322,7 +334,7 @@ export function end(win: boolean, txt: string) {
   if (S.over) return;
   S.over = 1;
   finished(win);
-  if (!ARENA || win) setDead(0);
+  if ((!ARENA && !HOME) || win) setDead(0);
   track.pause();
   if (S.ac) returnToArcher();
   S.want = false;
@@ -330,7 +342,8 @@ export function end(win: boolean, txt: string) {
   if (S.view == 'cmd') view('archer');
   if (SHIP && win) rescue();
   else say(win ? SAY.safe : SAY.lost, 3);
-  later(SHIP ? (win ? RESCUE : 4.5) : win ? 4 : 2.2, () => {
+  const home = HOME && win;
+  later(home ? HOMECOMING : SHIP ? (win ? RESCUE : 4.5) : win ? 4 : 2.2, () => {
     if (S.winT) document.body.classList.remove('cine', 'intro');
     S.mode = 'end';
     letSleep();
@@ -342,7 +355,9 @@ export function end(win: boolean, txt: string) {
     const s = $('stats');
     s.hidden = false;
     s.innerHTML = '';
-    for (const [a, b] of [
+    for (const [a, b] of HOME ? [
+      ['Bolts fired', S.shots], ['Hits', S.hits], ['Distance', Math.round(S.best) + ' m']
+    ] : [
       ['Best streak', S.bestChain],
       ['Kills', S.kills],
       ['Accuracy', (S.shots ? Math.min(100, Math.round((S.hits / S.shots) * 100)) : 0) + '%'],
@@ -355,7 +370,12 @@ export function end(win: boolean, txt: string) {
       d.innerHTML = `<b>${b}</b>${a}`;
       s.append(d);
     }
-    $('menu').hidden = false;
+    // Leave the open doorway on screen until a click, tap or Escape.
+    $('menu').hidden = home;
+    if (home) {
+      releaseKeys();
+      S.dirty = 1;
+    }
   });
 }
 export function begin(first?: boolean) {
@@ -363,8 +383,11 @@ export function begin(first?: boolean) {
   if (S.mode == 'menu' || S.over || S.mode == 'end') {
     const replay = S.mode !== 'menu';
     if (replay) reset();
-    S.trained = ARENA || played() >= TRAINED;
-    if (S.trained) invade();
+    S.trained = HOME || ARENA || played() >= TRAINED;
+    if (HOME) {
+      S.phase = 'war';
+      pursue();
+    } else if (S.trained) invade();
     else {
       approach();
       present();
@@ -373,9 +396,9 @@ export function begin(first?: boolean) {
     track.currentTime = 0;
     if (!played()) {
       S.tut = 7;
-      S.walk = 1;
+      S.walk = HOME ? 0 : 1;
     }
-    S.raise = !ARENA && !recall(BUILT);
+    S.raise = !HOME && !ARENA && !recall(BUILT);
   }
   const resumed = S.mode === 'pause';
   S.mode = 'play';

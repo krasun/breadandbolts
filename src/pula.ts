@@ -16,7 +16,7 @@ const limestone = [0xd9cbb1, 0xe5d9c0, 0xcfc4b2, 0xd5c6ab, 0xe0d2b8].map(c => ne
 const lime = () => limestone[Math.floor(lr(0, limestone.length))];
 const wood = {c:0x805436, m:0, ro:0.86, w:0.16};
 const scarlet = 0xa72419;
-function add(scene: T.Scene, g: T.BufferGeometry, kind: string) {
+export function add(scene: T.Scene, g: T.BufferGeometry, kind: string) {
   // The carpenters build loose triangles. Weld matching corners once, before the
   // worker hands the meshes to the renderer. The masonry already has indices.
   const mesh = new T.Mesh(indexed(g), skin(kind));

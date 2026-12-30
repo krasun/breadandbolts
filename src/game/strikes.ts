@@ -1,12 +1,13 @@
 // What happens when a shot lands.
 import {play} from '../audio.ts';
-import {GATES, SAY, SHIP} from '../place.ts';
+import {GATES, HOME, SAY, SHIP} from '../place.ts';
 import {V, clamp} from '../core.ts';
 import {award, impact, shake, slowmo} from '../feel.ts';
 import {form} from '../waves.ts';
 import {depthAt} from '../water.ts';
 import {STATION, height} from '../world.ts';
 import {blow, kindleAt, letGo} from './boats.ts';
+import {heard} from './hunt.ts';
 import {spray} from './foam.ts';
 import {trip} from './rigging.ts';
 import {release} from './logs.ts';
@@ -275,10 +276,12 @@ export function strike(a: Shot, h: Hit) {
   if (h.board) return practise(a, h, force);
   if (h.bal) {
     popBal(h.bal, a.who, n);
+    if (HOME) { heard(h.bal.p, 'jar'); return 1; }
     reward(a, 'bal', true, 0.7 * force);
     return a.x || a.pow > 0.6 ? 0 : 1;
   }
   if (h.part === 'player') {
+    if (HOME && a.dmg === 0) return 1;
     a.hurt = true;
     damage(a.dmg || 14, a.d);
   } else if (h.h) hitPerson(a, h, force, n);

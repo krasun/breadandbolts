@@ -12,8 +12,11 @@ import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
 import {arenaSand} from './sand.ts';
 import {buildArena} from './pula.ts';
+import {buildHome, fieldsMaterial} from './tuscany.ts';
+import {soil} from './farm.ts';
+import {grainMat,oliveMat} from './home-flora.ts';
 import {adriatic,limestone} from './pula-coast.ts';
-import {ARENA,GATES,GREEN,SHIP,ISLANDS,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
+import {ARENA,GATES,GREEN,HOME,SHIP,ISLANDS,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
 import {buildVillage,CRACKS,FIELD,GLOW,LAID} from './village.ts';
 import {fallMat,relief,RUINED} from './gates.ts';
 import {buildCoast,SHORE} from './coast.ts';
@@ -36,12 +39,12 @@ export function apart(seed: number,draws: number,f: ()=>void){const keep=dice;di
 export const uncounted=(f: ()=>void)=>{const d=dice;f();dice=d};
 // x,z,radius,height
 // At the Mountain Gates only the ledge, a crag beside the village and the rocks that hide newcomers. Its ridges are in pass().
-const MESAS=ARENA?[]:SHIP?[[0,6,30,15]]:GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
+const MESAS=ARENA||HOME?[]:SHIP?[[0,6,30,15]]:GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
  [78,-300,9,19],[-74,-268,8,15],[-14,-455,14,25],[130,-470,11,30],[-150,-440,12,22]];
 // lone towers on the skyline: drawn, but no part of height()
 const SKYLINE=GREEN?MESAS:[...MESAS,[-128,-400,14,54],[-101,-418,9,37],[46,-505,13,60],[-300,-250,15,64],[292,-138,13,62],[150,-560,11,66]];
 // At the Crossing it moves along with the ship, see game/ship.ts.
-export const STATION=ARENA?V():SHIP?V(...ship(0).p):V(4,0,-62);
+export const STATION=ARENA||HOME?V():SHIP?V(...ship(0).p):V(4,0,-62);
 // The mound by the entrance of the salt mine, a second post to shoot from. half: how far you may step from
 // its middle, foot: how far it reaches, top: how high it stands.
 // At the Mountain Gates it stands for the crag you chose last.
@@ -80,7 +83,7 @@ function pass(x: number,z: number){
   for(const p of PERCHES){const u=x-p.x,v=z-p.z;if(u*u+v*v<400){const r=Math.hypot(u,v),k=1-sstep(SHELF,SHELF+8.5+4*noise(x*.16+5,z*.16),r);if(k)h=r<SHELF?p.y:Math.max(h,h+(p.y-h)*k+1.3*(noise(x*.55,z*.55)-.5)*k*(1-k)*4)}}
   const bed=1-sstep(RIVER[0],RIVER[1],ds);return bed?h+(-.42+.12*noise(x*.4,z*.4)-h)*bed:h
 }
-export function terrain(x: number,z: number,mesas=MESAS){if(ARENA)return 0;const e=(x-4)*(x-4)+(z+62)*(z+62),far=e>8101?1:e<255.9?0:sstep(16,90,Math.hypot(x-4,z+62));
+export function terrain(x: number,z: number,mesas=MESAS){if(HOME)return soil(x,z);if(ARENA)return 0;const e=(x-4)*(x-4)+(z+62)*(z+62),far=e>8101?1:e<255.9?0:sstep(16,90,Math.hypot(x-4,z+62));
   let h=SHIP?coast(x,z):GATES?pass(x,z):(far?(fbm(x*.006+7,z*.006+3,3)-.5)*7*far:0)+(noise(x*.09,z*.09)-.5)*.25,w=-1;
   mesas=reaching(x,z,mesas);
   for(let i=0;i<mesas.length;i++){const m=mesas[i],r=m[2],H=m[3],dx=x-m[0],dz=z-m[1];if(dx*dx+dz*dz>r*r*4.5)continue;if(w<0)w=noise(x*.034+5,z*.034)*.5+noise(x*.11,z*.11+8)*.16+noise(x*.3,z*.3)*.05;const d=Math.sqrt(dx*dx+dz*dz)/(r*(.72+w*.8));if(d>1.6)continue;
@@ -97,7 +100,7 @@ function corner(i: number,j: number){
 }
 export const heights=()=>corners,takeHeights=(a: Float32Array<ArrayBuffer>)=>{corners=a};
 export function height(x: number,z: number){
-  if(ARENA)return 0;
+  if(HOME)return soil(x,z);if(ARENA)return 0;
   const u=(x-X0)*CELL,v=(z-Z0)*CELL;
   if(!(u>=0&&v>=0&&u<NX&&v<NZ))return terrain(x,z);
   const i=u|0,j=v|0,s=u-i,t=v-j;
@@ -118,7 +121,7 @@ MESAS.slice(1).forEach(([x,z,r])=>OBST.push({x,z,r:r*1.42}));
 export const COL: Collider[]=[];  // bullet colliders: vertical cylinders {x,z,r,y0,y1}
 
 const smooth=(g: T.BufferGeometry | T.IcosahedronGeometry)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);g.computeVertexNormals();return g};
-export function rockMat(){if(ARENA)return arenaSand();const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
+export function rockMat(){if(HOME)return fieldsMaterial();if(ARENA)return arenaSand();const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
   m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;if(GATES)s.uniforms.sun=U.sun;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);if(GREEN)Object.assign(s.uniforms,SCANS);
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aOcc;attribute vec3 aCl;varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -657,7 +660,7 @@ export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
 // Materials by name, so that a worker can shape the world and the page can dress it.
 const wear=(m: T.Material,name: string)=>{m.userData.skin=name;return m};
 const PALM='float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));';
-const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{adriatic,limestone,rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,fall:fallMat,sprig:()=>sprigMat(PALM),awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
+const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{adriatic,limestone,rock:rockMat,stone:stoneMat,ruin:ruinMat,wheat:grainMat,meadow:()=>grainMat(true),olive:()=>oliveMat(PALM),tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,fall:fallMat,sprig:()=>sprigMat(PALM),awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
 export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
 // Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
 export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}
@@ -716,6 +719,7 @@ function shade(near: T.Mesh,n: number,mat: T.Material){
 }
 
 export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number,yaw: number,ox?: boolean)=>void},part?: Part): Built{
+  if(HOME)return buildHome(scene,part);
   if(ARENA)return buildArena(scene,part);
   if(SHIP)return buildCoast(scene,contacts,part);
   if(GATES)return buildVillage(scene,contacts,part);

@@ -1,7 +1,7 @@
 // Raiders: how they arrive, choose where to go, take fright, turn on you and fall. Their every step is in brains.js.
 import {free, near} from '../bodies.ts';
 import {V, clamp, rnd} from '../core.ts';
-import {ARENA, GATES, PERCHES, SHIP} from '../place.ts';
+import {ARENA, GATES, HOME, PERCHES, SHIP} from '../place.ts';
 import {PACE, arrival, entry, flank, hideout, openGround, origin, takeCover, wallLane} from '../tactics.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, STATION, height} from '../world.ts';
@@ -371,7 +371,7 @@ export function killHusk(h: Husk, imp: Vec, part: HitPart | 'pot', by: Killer, o
   husks.kill(h, imp, part == 'head');
   if (own) S.kills++;
   h.yours = own;
-  if (h.type == 'chief') feed('Tacfarinas is down');
+  if (!HOME && h.type == 'chief') feed('Tacfarinas is down');
 }
 // Only your own bolt, or a jar you set off, wins the standard. The crews then reload faster for a while.
 export function takeStandard(h: Husk) {

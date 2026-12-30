@@ -3,7 +3,7 @@ import {ambience} from '../audio.ts';
 import {U, V, clamp, lerp, rnd} from '../core.ts';
 import {advance, pace as worldPace} from '../feel.ts';
 import {flames} from '../monuments.ts';
-import {ARENA, GREEN, SHIP} from '../place.ts';
+import {ARENA, GREEN, HOME, SHIP} from '../place.ts';
 import {height} from '../world.ts';
 import {drawArrows, flyArrows, trails} from './bolts.ts';
 import {boats, drawBoats} from './boats.ts';
@@ -16,6 +16,7 @@ import {towerStep, towers} from './garrison.ts';
 import {adapt, draw, needsResize, probing, resize} from './graphics.ts';
 import {guards} from './guards.ts';
 import {gunPose} from './gun.ts';
+import {countryside, homecoming} from './hunt.ts';
 import {hud} from './hud.ts';
 import {drawLogs, rollLogs} from './logs.ts';
 import {husks} from './people.ts';
@@ -38,7 +39,7 @@ let flameList: ReturnType<typeof flames> | undefined;
 const lit: (typeof fx.fires)[number][] = [];
 // Sand on the wind and the brazier in the camp.
 function weather(dt: number) {
-  if (ARENA) return;
+  if (ARENA || HOME) return;
   if (!GREEN && rnd() < dt * 5) {
     const x = rnd(-80, 60),
       z = -rnd(32, 171),
@@ -71,9 +72,12 @@ function mood(rdt: number) {
         ? 0.25
         : clamp(0.34 + alive() * 0.028 + pressure);
   S.danger = lerp(S.danger, danger, 1 - Math.exp(-rdt * (danger > S.danger ? 3 : 0.8)));
-  ambience(S.danger, S.rush, S.hurt, S.ac?.fly ? 0.45 : 0);
+  ambience(HOME ? 0 : S.danger, S.rush, S.hurt, S.ac?.fly ? 0.45 : 0);
 }
+const homeWon = () => HOME && S.over && S.kills && S.hp > 0;
+const atHome = () => homeWon() && S.mode === 'end';
 export function step(rdt: number, elapsed = rdt) {
+  if (atHome()) return;
   // Keep mouse look and the HUD live throughout the pause, freeze world physics only.
   const hold = Math.min(S.stop, rdt);
   S.stop -= hold;
@@ -86,15 +90,16 @@ export function step(rdt: number, elapsed = rdt) {
   S.rise = Math.max(0, S.rise - rdt);
   dying(elapsed);
   runTimers(dt);
-  if (S.dead || S.winT) {}
+  if (S.dead || S.winT || HOME && S.over) {}
   else if (S.intro) idleSelf(rdt);
   else if (S.view == 'archer' && !S.ac) player(rdt);
   else if (!S.ac) idleSelf(rdt);
   if (dt > 0 && !S.winT) {
     if (!ARENA) {
       balStep();
-      range.step(dt);
+      if (!HOME) range.step(dt);
     }
+    if (HOME) countryside(dt);
     shards(dt);
     moveEngines(dt, towers);
     boats(dt);
@@ -108,11 +113,12 @@ export function step(rdt: number, elapsed = rdt) {
     weather(dt);
   }
   flow(dt, elapsed);
-  if (S.winT) disembark(dt);
+  if (homeWon()) homecoming(dt);
+  else if (S.winT) disembark(dt);
   else if (S.intro) introCam(rdt);
   else if (S.ac) arrowCam(rdt - hold);
   else if (S.dead === 1) {
-    if (ARENA) S.deadT = Math.max(0, S.deadT - rdt);
+    if (ARENA || HOME) S.deadT = Math.max(0, S.deadT - rdt);
     fallCam();
   }
   else if (S.view == 'cmd') cmdCam(rdt);
@@ -130,7 +136,7 @@ export function step(rdt: number, elapsed = rdt) {
   drawBoats();
   drawLogs();
   drawArrows();
-  trails.draw(trailed(), S.chain, !S.ac);
+  trails.draw(HOME ? [] : trailed(), S.chain, !S.ac);
   fx.step(dt, cam);
   gunPose(rdt);
   hud(rdt);
@@ -152,7 +158,8 @@ export function startLoop() {
 }
 function frame(t: number) {
   raf = 0;
-  if (S.mode !== 'pause' || S.dirty || needsResize) wake();
+  const still = S.mode === 'pause' || atHome();
+  if (!still || S.dirty || needsResize) wake();
   const raw = t - lt;
   if (raw < (S.mode === 'end' ? 30 : 10.5)) return;
   lt = t;
@@ -161,6 +168,7 @@ function frame(t: number) {
   adapt(raw);
   if (needsResize) {
     resize();
+    if (atHome()) homecoming(0);
     S.dirty = 1;
   }
   if (S.mode === 'play') {
@@ -174,11 +182,11 @@ function frame(t: number) {
       drift = Math.abs(track.currentTime - at);
     // Around the loop point, the end and the start are next to each other.
     if (!track.paused && track.readyState >= 3 && !track.seeking && Math.min(drift, TRACK - drift) > 0.35) track.currentTime = at;
-  } else if (S.mode === 'end') {
+  } else if (S.mode === 'end' && !still) {
     U.time.value += rdt;
     fx.step(rdt, cam);
   }
-  if ((S.mode !== 'pause' && !probing()) || S.dirty) {
+  if ((!still && !probing()) || S.dirty) {
     draw();
     S.dirty = 0;
   }
