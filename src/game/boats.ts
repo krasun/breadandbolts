@@ -500,7 +500,8 @@ function row(v: Vessel, dt: number) {
     top = (v.kind === 'galley' ? BOAT.galley : v.kind === 'fire' ? BOAT.fire : BOAT.pace) * (0.25 + 0.75 * power);
   v.stroke += dt * (2.1 + 0.5 * power) * (oars || v.kind === 'galley' ? 1 : 0);
   if (S.over) {
-    // It is decided: they turn away.
+    // It is decided: they turn away, and a hook in the air drops.
+    v.hook = null;
     steer(v, v.p.x + (v.p.x - s.p.x), -300, top, dt);
     return;
   }

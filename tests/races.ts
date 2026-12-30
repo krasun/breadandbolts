@@ -52,6 +52,19 @@ const checks: Record<string,() => Promise<void>>={
     });
     assert.deepEqual(boat,{st:'adrift',hook:false},'a hook hangs in the air without anyone to throw it')
   },
+  // The round ends while a hook is in the air.
+  async over(){
+    const page=await crossing();
+    const boat=await page.evaluate(()=>{
+      const {S,fleet}=G;for(let k=0;k<4;k++)fleet.setOut('skiff',k%2?1:-1,1);
+      const throwing=()=>fleet.vessels.find(v=>v.errand==='board'&&v.st==='row'&&v.hook&&v.hook.fly<1);
+      for(let i=0;i<6000&&!throwing();i++){S.st=100;G.step(1/60)}
+      const v=throwing();if(!v)return null;
+      S.st=0;for(let i=0;i<60;i++)G.step(1/60);
+      return {over:S.over,st:v.st,hook:!!v.hook}
+    });
+    assert.deepEqual(boat,{over:1,st:'row',hook:false},'a boat that turns away drags a frozen rope')
+  },
 };
 try{
   // Two at a time, because each draws the whole game.

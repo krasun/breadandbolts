@@ -39,7 +39,10 @@ function row() {
     st = 'adrift';
     return;
   }
-  if (over) return;
+  if (over) {
+    rope = 'none';
+    return;
+  }
   if (rope === 'flying') {
     rope = 'fast';
     st = 'tied';
@@ -54,5 +57,6 @@ function climbOver() {
 }
 
 export const noRopeWithoutACrew = () => !stepped || rope === 'none' || st === 'tied' || crew > 0;
+export const noRopeFrozenInTheAir = () => !stepped || !over || rope !== 'flying';
 export const ropeOnlyFromABoardingBoat = () => rope === 'none' || st === 'row' || st === 'tied';
 export const threeThrowsAtMost = () => throws <= 3;
