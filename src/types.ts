@@ -69,7 +69,7 @@ export type RaiderType =
   | 'chief'
   | 'standard';
 export type EngineType = 'onager' | 'ballista' | 'ram';
-export type WaveType = RaiderType | EngineType | 'wall' | 'hill' | 'knife' | BoatType;
+export type WaveType = RaiderType | EngineType | 'wall' | 'hill' | 'knife' | 'stands' | BoatType;
 // What rows out at the Crossing, see game/boats.ts.
 export type BoatType = 'skiff' | 'bowmen' | 'javelins' | 'landing' | 'fireship' | 'galley';
 export type Activity = 'run' | 'cover' | 'sap' | 'crew' | 'rank' | 'sign' | 'post' | 'sea' | 'dead';
@@ -207,6 +207,8 @@ export interface Husk {
   stand?: boolean;
   tall?: boolean;
   roam: number;
+  // On a wall of the arena: the bay, how far along it he is and wants to be, and how far behind its face.
+  ledge?: {bay: number; u: number; to: number; out: number};
   wait: number;
   broken?: boolean;
   bow?: boolean;

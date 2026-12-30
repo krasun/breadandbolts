@@ -534,19 +534,23 @@ The low sun throws long shadows from the fluted columns. Boot prints lead out of
 
 The fight starts on the sand at once. Use the columns to break a bowman's line of sight. Press **Tab** or tap **Gallery** to move to the wooden platform over the south passage. Press **Tab** again or tap **Sand** to return. Each move starts an eight-second wait before you can switch again. Nothing on the screen points to raiders outside your view, so listen, watch the minimap and trust your team to cover your back.
 
-Your team is the same as on the caravan road, with the same faces along the top left. Five with swords and shields stand in a ring around the place where you start and meet anyone who comes close to their posts. Four arbalesters inside the ring shoot at the nearest raider they can see. Nobody leaves the middle of the sand, so the chariot's track and the awnings are clear of friends. Raiders with blades go for whoever is closest, and bowmen aim at your team more often than at you. While you are on the gallery, blades cannot reach you but still threaten the team. If nobody is left on the sand, the runners draw bows instead. Your own bolts hurt your comrades, so shoot past them.
+Your team is the same as on the caravan road, with the same faces along the top left. Five with swords and shields stand in a ring around the place where you start and meet anyone who comes close to their posts. Four arbalesters inside the ring shoot at the nearest raider they can see. Nobody leaves the middle of the sand, so the chariot's track and the awnings are clear of friends. Raiders with blades go for whoever is close, but they prefer an arbalester to a swordsman, and you while your back is turned. Bowmen aim at your team more often than at you, and at you a little more every wave. While you are on the gallery, blades cannot reach you but still threaten the team. If nobody is left on the sand, the runners draw bows instead. Your own bolts hurt your comrades, so shoot past them.
+
+The raiders keep moving. Archers on the sand reload on the run and stop only to aim, usually for a second or two. After a shot they look for a new place with a clear line to you, outside your view and away from each other. If you or their target steps behind a column, they go around it instead of shooting the stone. Aim at a runner with Focus and he may swerve, and a bolt that only just misses an archer can drive him to another spot.
+
+More archers come over the top. They climb the back of the walls or step down through the seats on the eastern side, then shoot from the edge and move along it between shots. Marksmen do the same above the arches. They cannot be reached with a sword, so they are for you and the arbalesters.
 
 There is no training period or tower building, and nobody replaces the fallen. Each new wave restores 35 of your health, up to 100, and half of a comrade's. Some groups come a few seconds early or late according to your health and recent accuracy. Raiders still standing carry over between waves.
 
 | Elapsed | Wave | What to watch for |
 | --- | --- | --- |
-| 0:00 | Arena | Archers and knife runners come through the arches. |
-| 0:48 | Crossfire | Marksmen take the stands. Shoot a gold ring to bring a red awning down on the men underneath. |
+| 0:00 | Arena | Archers and knife runners come through the arches. The first two archers climb onto the walls after 20 seconds. |
+| 0:48 | Crossfire | Marksmen climb up above the arches and archers onto the walls between them. Shoot a gold ring to bring a red awning down on the men underneath. |
 | 1:48 | The bull pen | The gold ring on the west gate releases a bull. Its charge can hit you too. |
-| 2:51 | No quarter | Shield bearers close in while slingers and marksmen fire from several sides. |
+| 2:51 | No quarter | Shield bearers close in while slingers, marksmen and archers on the walls shoot from several sides. |
 | 4:06 | Tacfarinas | The chief rides through the north arch and circles the sand in a chariot. Dodge the horses and wheels. You can win with the chief still alive. |
 
-The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the limestone courses, seating, cranes and scaffolds. [The sand](src/sand.ts) stores the marks left by boots and hooves in one texture made at load time. [The coast](src/pula-coast.ts) draws the water, cliffs and trading ships. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls your two positions, the team and the raiders.
+The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, where archers climb it, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the limestone courses, seating, cranes and scaffolds. [The sand](src/sand.ts) stores the marks left by boots and hooves in one texture made at load time. [The coast](src/pula-coast.ts) draws the water, cliffs and trading ships. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls your two positions, the team and the raiders.
 
 ## Built with AI
 

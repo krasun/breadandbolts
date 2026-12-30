@@ -1,6 +1,6 @@
 // Pula, abandoned in the middle of construction.
 import * as T from 'three';
-import {BAYS, COLUMNS, GALLERY, RIM, RZ, angle, courses, oval, wallTop} from './arena.ts';
+import {BAYS, COLUMNS, GALLERY, RIM, RZ, angle, courses, oval, seats, wallTop} from './arena.ts';
 import {pennant, vexillum} from './banners.ts';
 import {solid} from './bodies.ts';
 import {V, noise} from './core.ts';
@@ -122,7 +122,6 @@ function arcade(m:Masonry,bay:number,out:number,h:number,gate=false,stopped=0) {
 }
 // Only the eastern end has enough masonry to carry benches. Elsewhere there are
 // isolated spans, piers waiting for a keystone, and open views down to the water.
-const seats = (b:number) => (b>=7&&b<=10)||(b>=19&&b<=21)||(b>=25&&b<=26);
 const spans = [2,3,7,8,9,10,15,16,19,20,21,25,26,27,43,44];
 export function stands(scene: T.Scene) {
   aside(52,()=>{

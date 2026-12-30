@@ -32,9 +32,10 @@ function round(k: Skill,low: number,post: string,seed: number){
   G.begin();S.manual=1;
   const log={curve:[] as number[][],falls:0,odd:{} as Record<string,Odd>,lowest:100,peak:0,maxStep:0,slow:0,slowAt:[] as number[][],range:{} as Record<number,number[]>,own:0,built:0,lostTowers:0,rams:0,sources:{} as Record<string,number>};
   const odd=(what: string,info: unknown)=>{const o=log.odd[what]??={n:0,first:[S.clock|0,info]};o.n++};
-  let target=null,since=0,moved=0,ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
+  let target=null,since=0,moved=0,arena=location.hash.includes('arena'),ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
   // Take the post he plays from, if he is not there yet.
   const settle=()=>{
+    if(arena)return;
     // The ship drifts by, so the best post is always the one she is about to pass.
     if(G.fleet.ship&&['mix','rock','swap'].includes(post)){
       const x=STATION.x,s=G.fleet.ship;let near=x<-75?0:x<-5?1:x<72?2:3;
@@ -58,7 +59,7 @@ function round(k: Skill,low: number,post: string,seed: number){
   const jars=new Map<unknown,Husk>(),burning=()=>(G.fleet.vessels||[]).filter(v=>v.kind==='fire'&&v.st==='row').map(v=>{let h=jars.get(v);const p=V(0,.8,0).applyMatrix4(v.m);if(!h)jars.set(v,h={type:'lob',st:'sea',p,pts:Array.from({length:5},()=>p),yaw:0,v:0,boat:v,jar:1} as unknown as Husk);h.p.copy(p);h.pts[4].copy(p);h.pts[4].y+=.42;return h});
   const worth=(h: Husk)=>{
     const d=h.p.distanceTo(S.p);let w=d;
-    if(d>k.reach*(h.st==='crew'?1.2:1)||d<9)return 1e9; // A person waits until he can hit.
+    if(d>k.reach*(h.st==='crew'?1.2:1)||d<(arena?1.5:9))return 1e9; // A person waits until he can hit.
     if((h as {jar?:number}).jar)w-=150;
     if(h.boat&&h.boat!==G.fleet.ship&&h.duty==='helm')w-=30;
     if(h.duty==='raid')w-=70;
@@ -68,7 +69,7 @@ function round(k: Skill,low: number,post: string,seed: number){
     if(h.type==='lob'||h.type==='sapper')w-=35;
     if(h.type==='glint'||h.type==='sling'||h.grudge)w-=40;
     if(h.type==='standard')w-=k.head*160;
-    if(h.p.distanceTo(STATION)<13)w+=60*k.safe; // Too close to the wagons.
+    if(!arena&&h.p.distanceTo(STATION)<13)w+=60*k.safe; // Too close to the wagons.
     return w
   };
   for(let i=0;i<310*30&&!S.over;i++){
@@ -129,7 +130,7 @@ function round(k: Skill,low: number,post: string,seed: number){
       for(const h of husks.L){
         if(h.st==='dead'||h.gone)continue;alive++;
         if(!Number.isFinite(h.p.x+h.p.y+h.p.z+h.yaw+h.v))odd('not a number',h.type+'/'+h.st);
-        if(!h.boat&&Math.abs(h.p.y-G.height(h.p.x,h.p.z))>.6)odd('off the ground',h.type+'/'+h.st);
+        if(!h.boat&&!arena&&Math.abs(h.p.y-G.height(h.p.x,h.p.z))>.6)odd('off the ground',h.type+'/'+h.st);
         if(Math.hypot(h.p.x,h.p.z)>420)odd('left the map',h.type);
         // Runners only, in their own time: the bolt camera slows them, and sappers stand still to chop.
         const s=slots.get(h);
@@ -143,7 +144,7 @@ function round(k: Skill,low: number,post: string,seed: number){
   const won=S.clock>=300;
   for(let i=0;i<30*30&&S.mode!=='end';i++)G.step(DT);
   return {won,clock:Math.round(S.clock),why:document.getElementById('blurb')!.textContent,caravan:Math.round(S.st),shots:S.shots,hits:S.hits,kills:S.kills,heads:S.heads,
-    best:Math.round(S.best),wave:S.wave,...log}
+    best:Math.round(S.best),wave:S.wave,hp:Math.round(S.hp),team:G.allies.filter(h=>h.st!=='dead').length,...log}
 }
 
 type Report=Round[]&{errors:string[]};
@@ -167,7 +168,7 @@ const mean=(l: Round[],f: (g: Round)=>number)=>l.reduce((n: number,g)=>n+f(g),0)
 for(const name of names){
   const l=all[name],tally: Record<string,number>={},odd: Record<string,Odd>={};
   for(const g of l){if(!g.won)tally[g.why!]=(tally[g.why!]||0)+1;for(const [w,o] of Object.entries(g.odd)){(odd[w]??={n:0,first:o.first}).n+=o.n}}
-  console.log(`\n${name}: won ${l.filter(g=>g.won).length}/${l.length}  caravan at the end ${mean(l,g=>g.caravan).toFixed(0)} (lowest ${mean(l,g=>g.lowest).toFixed(0)})  falls ${mean(l,g=>g.falls).toFixed(1)}  kills ${mean(l,g=>g.kills).toFixed(0)}  bolts ${mean(l,g=>g.shots).toFixed(0)}  accuracy ${(100*mean(l,g=>g.hits/Math.max(1,g.shots))).toFixed(0)}%  built ${mean(l,g=>g.built).toFixed(1)}  towers lost ${mean(l,g=>g.lostTowers).toFixed(1)}  most raiders ${mean(l,g=>g.peak).toFixed(0)}  slowest step ${Math.max(...l.map(g=>g.maxStep)).toFixed(0)} ms`);
+  console.log(`\n${name}: won ${l.filter(g=>g.won).length}/${l.length}  health ${mean(l,g=>g.hp).toFixed(0)}  team ${mean(l,g=>g.team).toFixed(1)}  caravan at the end ${mean(l,g=>g.caravan).toFixed(0)} (lowest ${mean(l,g=>g.lowest).toFixed(0)})  falls ${mean(l,g=>g.falls).toFixed(1)}  kills ${mean(l,g=>g.kills).toFixed(0)}  bolts ${mean(l,g=>g.shots).toFixed(0)}  accuracy ${(100*mean(l,g=>g.hits/Math.max(1,g.shots))).toFixed(0)}%  built ${mean(l,g=>g.built).toFixed(1)}  towers lost ${mean(l,g=>g.lostTowers).toFixed(1)}  most raiders ${mean(l,g=>g.peak).toFixed(0)}  slowest step ${Math.max(...l.map(g=>g.maxStep)).toFixed(0)} ms`);
   console.log('  lost at',l.filter(g=>!g.won).map(g=>g.clock).join(' ')||'-',JSON.stringify(tally));
   if(Object.keys(odd).length)console.log('  odd',JSON.stringify(odd));
   if(l.some(g=>g.slowAt.length))console.log('  slowest at',JSON.stringify(l.map(g=>g.slowAt.slice(0,6))));

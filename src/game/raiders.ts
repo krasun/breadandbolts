@@ -5,6 +5,7 @@ import {ARENA, GATES, PERCHES, SHIP} from '../place.ts';
 import {PACE, arrival, entry, flank, hideout, openGround, origin, takeCover, wallLane} from '../tactics.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, STATION, height} from '../world.ts';
+import {shy} from './arena.ts';
 import {flight, lob} from './bolts.ts';
 import {setOut} from './boats.ts';
 import {assault, bulk} from './caravan.ts';
@@ -288,7 +289,8 @@ const armed = (h: Husk) =>
 // A bolt struck or passed him at p.
 function startle(h: Husk, p: Vec) {
   h.stag = Math.max(h.stag, 0.25);
-  if (ARENA || h.boat) return; // No retreat to the open field.
+  if (ARENA) return shy(h);
+  if (h.boat) return; // No retreat to the open field.
   if (h.st === 'crew') return;
   if (h.grudge || armed(h)) {
     h.scare = SCARE;

@@ -52,6 +52,24 @@ try {
     await step(56);
     assert.equal(await p.evaluate(()=>G.S.kills),1);
     await calm();
+    // An archer climbs over the wall, shoots from its edge and moves along it.
+    assert.deepEqual(await p.evaluate(()=>{
+      G.S.q.push({at:0,wave:0,type:'stands',side:1,from:'west',group:null});
+      let up=0,shot=false,still=0,most=0;
+      for(let i=0;i<600;i++){
+        for(const h of G.allies)h.fire=99;
+        G.S.hp=100;
+        G.step(1/30);
+        const h=G.husks.L.find(h=>h.ledge)!;
+        up=Math.max(up,h.p.y);
+        if(G.arrows.some(a=>a.who==='e'))shot=true;
+        still=h.ledge!.out<0.5&&h.v<0.1?still+1/30:0;
+        most=Math.max(most,still);
+      }
+      return [up>3,shot,most<4];
+    }),[true,true,true]);
+    await calm();
+    await step(1);
     // The bull crosses the middle of the sand and can hit the player, too.
     const before=await p.evaluate(([u,v])=>{
       const o=G.V(-24,1.6,0),q=G.V(u,2.61,v);

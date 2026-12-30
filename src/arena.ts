@@ -66,6 +66,22 @@ export const courses = [
   0,6,4,4,3,5, 0,4,2,1,2,3, 0,3,2,2,1,4, 0,4,2,2,3,5
 ];
 export const wallTop = (b:number) => courses[b] ? courses[b]*0.57 : RIM;
+// Where archers climb onto the walls between the entrances: tall enough, and clear of loose stones and cranes.
+export const LEDGES = [4, 7, 8, 9, 10, 19, 20, 21, 22, 25, 26, 46];
+// Broad tiers of seats rise behind these. The others are plain walls.
+export const seats = (b:number) => (b>=7&&b<=10)||(b>=19&&b<=21)||(b>=25&&b<=26);
+// How far behind the face of a bay an archer appears, and where he has reached its top.
+export const LIP = 0.45;
+export const brink = (b:number) => seats(b) ? 6.6 : b%6 ? 2.65 : 7;
+export const climb = (b:number) => brink(b)+0.5;
+// The height under his feet on the way in: a ladder at the back, then the tiers, then the top of the wall.
+export function ledgeFloor(b:number,out:number) {
+  const top=wallTop(b), rung=4*Math.max(0,out-brink(b));
+  if (!seats(b) || out<2) return Math.max(0.05,top-rung);
+  if (out<2.45) return top+0.5*(out-2)/0.45;
+  const t=Math.min(4.6,(out-2.45)/0.83), i=Math.floor(t), k=Math.max(0,Math.min(1,(t-i-0.6)/0.4));
+  return top+0.06+0.44*(i+1+(i<4?k:0))-rung;
+}
 export function wallFloor(x:number,z:number) {
   if (inside(x,z,0.25)) return 0;
   const b=Math.round(Math.atan2(x/RX,-z/RZ)/angle(1));

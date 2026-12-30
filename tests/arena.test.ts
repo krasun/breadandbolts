@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Vector3} from 'three';
-import {BAYS, COLUMNS, GALLERY, STANDS, TRAPS, RIM, RX, RZ, START, charge, chariot, columnDistance, courses, held, inside, oval, walkable, wallDistance, wallFloor, wallTop} from '../src/arena.ts';
+import {BAYS, COLUMNS, GALLERY, LEDGES, LIP, STANDS, brink, climb, ledgeFloor, TRAPS, RIM, RX, RZ, START, charge, chariot, columnDistance, courses, held, inside, oval, walkable, wallDistance, wallFloor, wallTop} from '../src/arena.ts';
 
 (globalThis as {PLACE?:string}).PLACE='arena';
 const {address,SPOT}=await import('../src/place.ts');
@@ -60,6 +60,16 @@ test('all eight archways have depth, the pen has bars and shots can clear unfini
   const d=new Vector3(0,0,-1);
   assert.equal(columnDistance(o.setY(1.36),d,35),null);
   assert.ok(Math.abs(columnDistance(o.setY(1),d,35)!-19.06)<1e-5);
+});
+test('archers climb onto finished stone and come down to the edge without a jump',()=>{
+  for(const b of [...LEDGES,0,6,12]){
+    assert.ok(LEDGES.includes(b)===b%6>0&&wallTop(b)>=1.7);
+    assert.ok(Math.abs(ledgeFloor(b,LIP)-wallTop(b))<1e-9);
+    // He starts out of sight below the top, but never under the ground.
+    assert.ok(ledgeFloor(b,climb(b))<ledgeFloor(b,brink(b))-1.5&&ledgeFloor(b,climb(b))>0);
+    for(let out=LIP;out<climb(b);out+=0.01)assert.ok(Math.abs(ledgeFloor(b,out+0.01)-ledgeFloor(b,out))<0.07);
+  }
+  assert.ok(WAVES.every(([,,groups])=>groups.some(([,type])=>type==='stands')),'they come in every wave');
 });
 test('the charge and the chariot avoid the drums and the team stays inside after its turn',()=>{
   const clear=(x:number,z:number)=>assert.ok(COLUMNS.every(c=>Math.hypot(c.x-x,c.z-z)>2.2));

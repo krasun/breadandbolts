@@ -5,12 +5,12 @@ import {ARENA, GATES, SAY, SHIP} from './place.ts';
 import type {Group, WaveType} from './types.ts';
 export type Wave=[start: number,title: string,groups: Group[],note?: string];
 export const WAVES: Wave[]=ARENA?[
-  // Here side is the number of the tunnel, clockwise from north. Marksmen take the front row above it.
-  [0,'Arena',[[2,'husk',2,0],[2,'knife',10,1],[2,'husk',16,7],[3,'knife',24,0],[2,'husk',33,2],[2,'knife',39,5]],'Hold out together for five minutes. Your team covers your back.'],
-  [48,'Crossfire',[[1,'glint',0,0],[3,'knife',5,3],[2,'husk',13,5],[1,'shield',18,1],[1,'glint',25,7],[2,'knife',30,2],[1,'sling',39,0],[2,'husk',43,4]],'Shoot the gold rings to drop the red awnings on the raiders.'],
-  [108,'The bull pen',[[1,'shield',0,7],[2,'husk',5,1],[1,'glint',9,3],[4,'knife',15,5],[2,'husk',25,0],[1,'sling',33,1],[4,'knife',38,7],[1,'glint',44,5],[3,'knife',50,3]],'Shoot the latch in the west gate to loose the bull. Stay out of its path.'],
-  [171,'No quarter',[[1,'glint',0,1],[1,'shield',3,3],[4,'knife',9,7],[1,'sling',15,4],[2,'husk',19,2],[4,'knife',26,1],[1,'glint',33,5],[1,'shield',37,7],[2,'husk',44,0],[3,'knife',50,3],[1,'sling',55,2],[1,'glint',60,7],[3,'knife',65,5]],'Arbalesters in the stands. Keep moving between shots.'],
-  [246,'Tacfarinas',[[1,'chief',0,0],[4,'knife',4,1],[2,'husk',9,5],[1,'glint',14,0],[1,'shield',19,3],[4,'knife',25,7],[1,'glint',32,2],[2,'husk',38,0],[3,'knife',44,5]],'He rides in from the north. Survive until the gates open.']
+  // Here side is the number of the tunnel, clockwise from north. Marksmen climb up above it, and archers of the 'stands' over the walls on either side.
+  [0,'Arena',[[2,'husk',2,0],[3,'knife',9,1],[2,'husk',15,7],[2,'stands',20,1],[3,'knife',25,0],[2,'husk',32,2],[3,'knife',38,5]],'Hold out together for five minutes. Watch the tops of the walls.'],
+  [48,'Crossfire',[[1,'glint',0,0],[2,'stands',3,3],[3,'knife',7,3],[2,'husk',13,5],[1,'shield',18,1],[1,'glint',24,7],[2,'stands',28,0],[4,'knife',32,2],[1,'sling',39,0],[2,'husk',43,4]],'Shoot the gold rings to drop the red awnings on the raiders.'],
+  [108,'The bull pen',[[1,'shield',0,7],[2,'husk',4,1],[1,'glint',8,3],[2,'stands',11,4],[4,'knife',15,5],[2,'husk',23,0],[1,'stands',28,1],[1,'sling',33,1],[4,'knife',37,7],[1,'glint',43,5],[2,'stands',47,0],[4,'knife',51,3]],'Shoot the latch in the west gate to loose the bull. Stay out of its path.'],
+  [171,'No quarter',[[1,'glint',0,1],[2,'stands',2,3],[1,'shield',5,3],[4,'knife',10,7],[1,'sling',15,4],[2,'husk',19,2],[1,'stands',23,0],[4,'knife',27,1],[1,'glint',33,5],[1,'shield',37,7],[2,'stands',41,1],[2,'husk',46,0],[4,'knife',51,3],[1,'sling',56,2],[1,'glint',60,7],[4,'knife',65,5]],'Arbalesters in the stands. Keep moving between shots.'],
+  [246,'Tacfarinas',[[1,'chief',0,0],[4,'knife',4,1],[2,'stands',7,4],[2,'husk',11,5],[1,'glint',15,0],[1,'shield',19,3],[4,'knife',24,7],[2,'stands',29,1],[1,'glint',34,2],[2,'husk',38,0],[4,'knife',43,5]],'He rides in from the north. Survive until the gates open.']
 ]:[
   [45,'Dust on the road',[[2,'husk',0,-1],[3,'husk',7,1],[2,'husk',18,-1],[2,'husk',23,1],[3,'husk',26,1]]],
   [75,'Both sides',[[2,'husk',0,-1],[1,'wall',3],[2,'husk',8,1],[2,'shield',12,-1],[2,'sling',15,1],[2,'husk',20,1],[3,'husk',24,-1],[2,'shield',34,1],[2,'husk',36,1],[2,'husk',40,-1]]],

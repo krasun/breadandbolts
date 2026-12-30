@@ -328,7 +328,7 @@ function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
   if (GATES) h.prey = null;
   snd(h.type == 'glint' ? 'xbow' : h.type == 'sling' ? 'swish' : 'twang', h.p, {g: 0.75, rank: 'far'});
   h.aimAt = null;
-  h.fire = rnd(...shot.reload) * (ARENA ? 1.7 : 1);
+  h.fire = rnd(...shot.reload) * (ARENA ? (h.type === 'sling' ? 1.7 : h.type === 'chief' ? 1.6 : 1.4) : 1);
   if (mine || ARENA) {
     h.tall = rnd() < TALL;
     if (h.roam <= 0) ARENA ? freshAngle(h) : relocate(h);
