@@ -22,6 +22,8 @@ import type {Court} from './desert.ts';
 let dice=11;export const lr=(a=0,b=1)=>{dice=Math.imul(dice^dice>>>15,dice|1);dice^=dice+Math.imul(dice^dice>>>7,dice|61);return a+(b-a)*(((dice^dice>>>14)>>>0)/4294967296)};
 // Looks that came later draw from a seed of their own, so that everything after them lands where it always has.
 export const aside=<K>(seed: number,f: ()=>K)=>{const keep=dice;dice=seed;const r=f();dice=keep;return r};
+// Where that generator stands. Houses with new looks hand it on as the old ones left it, so rocks and trees stay where they were.
+export const deal=(s?: number)=>{if(s!==undefined)dice=s;return dice};
 // x,z,radius,height
 // At the Mountain Gates only the ledge, a crag beside the village and the rocks that hide newcomers. Its ridges are in pass().
 const MESAS=SHIP?[[0,6,30,15]]:GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],

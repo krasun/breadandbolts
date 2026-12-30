@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {free, near as solids, seek} from '../bodies.ts';
 import {Kit, U as U_, V, clamp, hullMat, lerp, rnd, upload} from '../core.ts';
+import {smokeAt} from '../houses.ts';
 import {GATES, HOUSES, at, doorstep} from '../place.ts';
 import {faceId} from '../team.ts';
 import {STATION, height} from '../world.ts';
@@ -529,7 +530,7 @@ function smoke(dt: number) {
     for (const o of HOUSES)
       if (o.kind !== 'barn' && rnd() < dt * 1.7) {
         const [x, z] = at(o, -o.door * 0.9, -0.25);
-        puff(x, height(o.x, o.z) + o.h + 1.7, z, 1);
+        puff(x, height(o.x, o.z) + smokeAt(o), z, 1);
       }
   if (rnd() < dt * 2.2) puff(STATION.x - 10.8, STATION.y + 1.8, STATION.z + 7.5, 0.8);
 }

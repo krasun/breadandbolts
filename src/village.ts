@@ -11,6 +11,7 @@ import {camp} from './camp.ts';
 import {Timber,RIG,amphora,block,coil,cord,crate,wheel,paint,sheet} from './wagons.ts';
 import {pennant} from './banners.ts';
 import {indexed} from './weld.ts';
+import {farm,house,settle,square} from './houses.ts';
 import {BRIDGE,GOAT,HOUSES,PERCHES,PILES,RIVER,at,doorstep,goat,stream} from './place.ts';
 import {COL,Drifts,Leaves,Masonry,OBST,PALMS,RUINS,STATION,STONES,boulder,height,joinStill,layGround,lr,mark,onLane,shrub,skin,tiles,tussock} from './world.ts';
 import type {Built,Part} from './world.ts';
@@ -50,131 +51,13 @@ export const FIELD=`vec3 crackA=vec3(.5),crackB=vec3(.5);
 // The slopes of the photographed rock, for its light.
 export const CRACKS='wn=mix(wn,(crackA.gb-.5)*vec2(2.6,2.6)+(crackB.gb-.5)*2.2,wall)*(1.-snowy*.8);dn*=1.-snowy*.7;';
 
+export {house};
 export const GREY=[0xb9b2a4,0xa7a196,0xc6bfae,0x989287,0xb0a48f].map(c=>new T.Color(c));
 const WOOD=0x6b482d,DARK=0x4a3222,PALE=0x86603d,LIMEWASH=[0xd9cbb0,0xcfb994,0xdcd2bf,0xc9ae88];
 const wood=(c: number,o={})=>({c,m:0,ro:.9,w:.16,...o});
 const flat=(c: number,o={})=>({c,m:0,ro:.95,w:.02,...o});
 type Put=(k: Timber,x: number,z: number,ry?: number,dy?: number)=>void;
 type Stand=(x: number,z: number,ry?: number,dy?: number)=>unknown;
-
-// ---------- houses ----------
-// Fieldstone up to the knee, limewashed walls above it, a tiled roof and a door that stands open on a fire inside.
-export function house(o: House,n: number,M: Masonry,stand: Stand,put: Put){
-  const {w,d,h}=o,k=new Timber(),W=w/2,D=d/2,t=.42,wide=.62,tall=1.95,wash=LIMEWASH[n%4],barn=o.kind==='barn',eave=.42,rise=barn?1.15:.95;
-  const tint=()=>GREY[lr(0,5)|0].clone().multiplyScalar(lr(.85,1.1));
-  stand(o.x,o.z,o.ry);
-  // the footing, in courses, left open at the door
-  const run=(x0: number,z0: number,x1: number,z1: number,top: number)=>{const L=Math.hypot(x1-x0,z1-z0),a=-Math.atan2(z1-z0,x1-x0);
-    for(let y=-.45,r=0;y<top-.05;r++){const H=Math.min(lr(.30,.42),top-y);for(let s=r&1?-lr(.1,.4):0;s<L-.04;){const l=lr(.45,.95),a0=Math.max(0,s),a1=Math.min(L,s+l);s+=l;if(a1-a0<.12)continue;const m=(a0+a1)/2/L;
-      M.box(a1-a0-.012,H-.012,t+.07+lr(0,.05),{p:[x0+(x1-x0)*m,y+H/2,z0+(z1-z0)*m],r:[0,a,0],rough:.03,b:.05,tint:tint(),chip:.4})}y+=H}};
-  const foot=barn?h:.78,l=o.door-wide,r=o.door+wide;
-  run(-W,D-t/2,l,D-t/2,foot);run(r,D-t/2,W,D-t/2,foot);run(-W,-D+t/2,W,-D+t/2,foot);run(-W+t/2,-D,-W+t/2,D,foot);run(W-t/2,-D,W-t/2,D,foot);
-  if(!barn){
-    // Limewash over rubble: never quite flat, dirty at the foot and under the eaves.
-    const wall=(x: number,y: number,z: number,a: number,b: number,c: number)=>{k.box(a,b,c,{p:[x,y,z],...flat(wash),b:.05});paint(k,(q,px,py,pz)=>{const s=noise(px*1.3+n*9+pz,py*1.6+pz*1.3);q.multiplyScalar(.80+.30*s);q.lerp(new T.Color(0x8d7354),.55*sstep(1.25,.75,py+.35*s)+.25*sstep(h-.35,h,py))})};
-    const y=(foot+h)/2,H=h-foot;
-    // windows beside the door, small and high
-    const holes=[-1,1].map(e=>e<0?(l-W)/2:(r+W)/2).filter(x=>Math.abs(x)<W-.75&&Math.abs(x-o.door)>1.2);
-    const cuts=[-W,...holes.flatMap(x=>[x-.3,x+.3]),W].sort((a,b)=>a-b);
-    const front=(x0: number,x1: number)=>{if(x1-x0>.02)wall((x0+x1)/2,y,D-t/2,x1-x0,H,t-.03)};
-    for(let i=0;i<cuts.length;i+=2){const a=cuts[i],b=cuts[i+1];if(a<l&&b>r){front(a,l);front(r,b)}else front(a,b)}
-    wall(o.door,(tall+h)/2+.03,D-t/2,2*wide,h-tall-.02,t-.03);
-    for(const x of holes){wall(x,(foot+1.28)/2,D-t/2,.6,1.28-foot,t-.03);wall(x,(1.86+h)/2,D-t/2,.6,h-1.86,t-.03);k.box(.62,.62,.05,{p:[x,1.57,D-t+.02],...flat(0x0b0706)});
-      k.box(.74,.09,.16,{p:[x,1.27,D+.01],...wood(DARK)});k.box(.74,.09,.12,{p:[x,1.88,D-.01],...wood(DARK)});
-      for(const e of[-1,1])k.box(.30,.60,.035,{p:[x+e*.45,1.57,D+.07],r:[0,e*-.28,0],...wood(n%2?0x3f5a58:0x5d4a30)});k.bar([x,1.28,D-.10],[x,1.86,D-.10],.018,wood(DARK),5)}
-    wall(0,y,-D+t/2,w,H,t-.03);for(const e of[-1,1])wall(e*(W-t/2),y,0,t-.03,H,d-t);
-    for(const e of[-1,1]){const g=new T.BufferGeometry();const X=e*(W-.03),I=e*(W-t+.02);// the gables
-      g.setAttribute('position',new T.Float32BufferAttribute([X,h-.02,-D,X,h-.02,D,X,h+rise,0,I,h-.02,-D,I,h-.02,D,I,h+rise,0],3));g.setIndex(e>0?[0,2,1,3,4,5]:[0,1,2,3,5,4]);g.computeVertexNormals();k.add(g,flat(wash))}
-  }else for(const e of[-1,1])for(let i=0;i<9;i++){const z=-D+d*(i+.5)/9,H=rise*(1-Math.abs(z)/D);k.box(.06,H+.06,d/9-.015,{p:[e*(W-.12),h+H/2,z],...wood([WOOD,PALE,DARK][i%3])})}
-  // the door: threshold, frame, a leaf folded back against the wall and what glows inside
-  k.box(2*wide+.3,.12,.62,{p:[o.door,.02,D+.02],...wood(0x8c8578,{w:.16}),b:.03});for(const e of[-1,1])k.box(.13,tall+.05,.20,{p:[o.door+e*(wide+.02),tall/2,D-.02],...wood(DARK)});k.box(2*wide+.5,.17,.26,{p:[o.door,tall+.06,D-.01],...wood(WOOD)});
-  const side=o.door>0?-1:1,hinge=o.door+side*(wide+.02);
-  for(let i=0;i<5;i++)k.box(.225,tall-.08,.045,{p:[hinge+side*(.13+i*.232),tall/2+.02,D+.09+.012*(i%2)],r:[0,side*-.09,0],...wood([WOOD,PALE,WOOD,DARK,PALE][i])});for(const y of[.45,1.5])k.box(1.12,.10,.03,{p:[hinge+side*.6,y,D+.145],r:[0,side*-.09,0],...wood(DARK)});
-  k.box(w-.9,.05,d-.9,{p:[0,.03,0],...flat(0x2b1d13)});k.box(w-.86,h-.1,.05,{p:[0,h/2,-D+t+.05],...flat(0x1b110b)});for(const e of[-1,1])k.box(.05,h-.1,d-.9,{p:[e*(W-t-.05),h/2,0],...flat(0x1b110b)});
-  if(!barn){k.box(.95,.5,.5,{p:[o.door+.1,.28,-D+.85],...flat(0x4a3a2e)});k.box(.62,.22,.1,{p:[o.door+.1,.62,-D+1.02],c:0xff7a26,e:2.4,m:0,ro:1,w:0});k.box(1.5,1.5,.02,{p:[o.door+.1,1.05,-D+.52],c:0xa2481a,e:.42,m:0,ro:1,w:0})}
-  // roof: boards, then tiles laid in rows, a few slipped or paler than the rest. The barn is thatched.
-  const L=Math.hypot(D+eave,rise*(D+eave)/D),pitch=Math.atan2(rise,D),ridge=h+rise+.10,X=W+.34;
-  for(const e of[-1,1]){const mid=(D+eave)/2,yy=ridge-(D+eave)*Math.tan(pitch)/2;k.box(2*X,.07,L,{p:[0,yy-.06,e*mid],r:[e*pitch,0,0],...wood(WOOD)});
-    for(let i=0;i<=6;i++)k.box(.10,.12,L+.10,{p:[-X+.12+i*(2*X-.24)/6,yy-.14,e*mid],r:[e*pitch,0,0],...wood(DARK)});
-    if(barn){const rows=7;for(let j=0;j<rows;j++){const q=(j+.5)/rows,g=sheet((u,v)=>{const x=(u*2-1)*(X+.08),s=L*(q-.72/rows+v*1.5/rows),z=s*Math.cos(pitch),lump=.05*noise(x*4+j*3,v*5)+.04*noise(x*13,j+v*9);return[x,ridge-s*Math.sin(pitch)+.05+(1-v)*.02+.10*v+lump-(v>.95?.09*noise(x*19,j):0),e*z]},46,5,e<0);k.add(g,{c:[0x8f7c50,0x7d6a44,0x9a8858][j%3],m:0,ro:1,w:.09,axis:[0,-Math.sin(pitch),e*Math.cos(pitch)]})}continue}
-    const cols=Math.round(2*X/.31),rows=5;for(let i=0;i<=cols;i++)for(let j=0;j<rows;j++){const x=-X+i*2*X/cols,q=(j+.5)/rows,s=L*q,c=new T.Color([0x7e4632,0x8a5440,0x6d3d2d,0x966349,0x7a5140][(lr()*5)|0]).multiplyScalar(lr(.82,1.08)),slip=lr()<.05?lr(.04,.12):0;
-      const g=new T.CylinderGeometry(.105,.125,L/rows+.07,LIGHT?3:6,1,true,-1.5708,3.1416);g.rotateX(-1.5708);if(e<0)g.rotateY(3.1416);// a half round, open side down, narrow end up the roof
-      k.add(g,{p:[x+slip*.4,ridge-s*Math.sin(pitch)-.005+(rows-j)*.004,e*(s*Math.cos(pitch)+slip)],r:[e*pitch,0,0],c:c.getHex(),m:0,ro:.9,w:.02})}
-    k.box(2*X,.045,L,{p:[0,yy-.005,e*mid],r:[e*pitch,0,0],...flat(0x5d3527)})}
-  if(!barn)for(let i=0;i<Math.round(2*X/.42);i++){const g=new T.CylinderGeometry(.13,.15,.47,LIGHT?4:8,1,true,0,3.1416);g.rotateZ(1.5708);g.rotateX(0);k.add(g,{p:[-X+.21+i*.42,ridge+.02,0],r:[0,0,0],...flat([0x82503a,0x744432,0x8c5c46][i%3])})}
-  else k.cyl(.17,.17,2*X+.1,{p:[0,ridge+.10,0],r:[0,0,1.5708],c:0x8c7446,m:0,ro:1,w:.09},9);
-  // the smoke hole: a short clay pipe on the ridge
-  if(!barn){k.cyl(.17,.20,.62,{p:[-o.door*.9,ridge+.26,-.25],...flat(0x8d5236)},12);k.cyl(.13,.13,.63,{p:[-o.door*.9,ridge+.27,-.25],...flat(0x140e0b)},10)}
-  put(k,o.x,o.z,o.ry);
-  // What people and bolts meet. Bolts see the walls as upright posts and the roof as a few thicker ones.
-  const y0=height(o.x,o.z),crew=o.kind==='crew',box=(u: number,v: number,hx: number,hz: number)=>{const [x,z]=at(o,u,v);solid({x,z,hx,hz,ry:o.ry,hood:crew})};
-  box((l-W)/2,D-t/2,(l+W)/2,t/2);box((r+W)/2,D-t/2,(W-r)/2,t/2);box(0,-D+t/2,W,t/2);for(const e of[-1,1])box(e*(W-t/2),0,t/2,D);
-  const post=(u: number,v: number,R: number,top: number,low=-1)=>{const [x,z]=at(o,u,v);COL.push({stone:true,x,z,r:R,y0:y0+low,y1:y0+top})};
-  for(let u=-W+.25;u<W;u+=.42){post(u,-D+.24,.26,h+.1);if(u<l||u>r)post(u,D-.24,.26,h+.1)}
-  for(let v=-D+.6;v<D-.4;v+=.42)for(const e of[-1,1])post(e*(W-.24),v,.26,h+.2);
-  for(let u=-W+.5;u<W;u+=.7)post(u,0,.62,h+rise+.35,h-.2);
-  OBST.push({x:o.x,z:o.z,r:Math.hypot(W,D)*.86})
-}
-
-// ---------- the square ----------
-// Everything here is placed from the middle of the village, like the wagons in the desert.
-function square(k: Timber,g: (x: number,z: number)=>number){
-  const box=(x: number,z: number,hx: number,hz: number,ry=0,top=1)=>solid({x:STATION.x+x,z:STATION.z+z,hx,hz,ry,top}),disc=(x: number,z: number,r: number,top=1)=>solid({x:STATION.x+x,z:STATION.z+z,r,top});
-  const jug=(x: number,z: number,s=1)=>amphora(k,x,g(x,z)-.06,z,s,[lr(-.08,.08),lr(0,6),lr(-.08,.08)]);
-  // the well: a round kerb, a windlass on two posts and a bucket
-  {const x=-.2,z=4.6,y=g(x,z);disc(x,z,.95,1.1);for(let j=0;j<3;j++)for(let i=0;i<13;i++){const a=(i+(j&1)*.5)/13*6.283;block(k,.40,.27,.26,{p:[x+Math.cos(a)*.78,y+.12+j*.26,z+Math.sin(a)*.78],r:[0,1.5708-a,0],c:GREY[(i+j)%5].getHex()})}
-   k.cyl(.66,.66,.05,{p:[x,y+.36,z],...flat(0x0d1412)},20);for(const e of[-1,1])k.bar([x+e*.88,y-.1,z],[x+e*.80,y+1.95,z],.062,wood(WOOD),8);k.bar([x-.95,y+1.72,z],[x+.95,y+1.72,z],.05,wood(DARK),8);k.cyl(.10,.10,.7,{p:[x,y+1.72,z],r:[0,0,1.5708],...wood(PALE)},10);
-   coil(k,[x-.2,y+1.72,z],[x+.2,y+1.72,z],.115,.014,9);k.bar([x+.1,y+1.62,z],[x+.1,y+1.12,z],.013,{c:0xc7a878,m:0,w:.115},5);k.cyl(.17,.13,.28,{p:[x+.1,y+.98,z],...wood(PALE)},12);k.tor(.165,.012,{p:[x+.1,y+1.05,z],r:[1.5708,0,0],c:0x4b4744,m:.6,w:.6},14);k.bar([x+.95,y+1.72,z],[x+1.05,y+1.42,z],.022,wood(DARK),6)}
-  // the bread oven beside the bakery: a clay dome on a stone bench, its mouth lit
-  {const x=-13.9+3.2,z=7.7,y=g(x,z);disc(x,z,1.05,1.6);for(let i=0;i<14;i++){const a=i/14*6.283;block(k,.5,.62,.4,{p:[x+Math.cos(a)*.86,y+.26,z+Math.sin(a)*.86],r:[0,1.5708-a,0],c:GREY[i%5].getHex()})}
-   k.cyl(1.02,1.02,.1,{p:[x,y+.62,z],...flat(0x8f8778)},22);k.add(new T.SphereGeometry(.86,22,9,0,6.283,0,1.5708),{p:[x,y+.64,z],s:[1,.92,1],...flat(0xb07850)});paint(k,(c,px,py,pz)=>c.multiplyScalar(.72+.42*noise(px*4,pz*4+py*3)));
-   k.box(.52,.42,.16,{p:[x+.1,y+.86,z+.80],...flat(0x120a07)});k.box(.40,.16,.04,{p:[x+.1,y+.76,z+.885],c:0xff7a26,e:2.2,m:0,ro:1,w:0});k.tor(.29,.055,{p:[x+.1,y+.86,z+.82],...flat(0x9a6340)},16,3.1416);k.cyl(.11,.13,.34,{p:[x-.1,y+1.52,z-.2],...flat(0x8d5236)},10);
-   // a board of loaves cooling
-   const bx=x+2.1,bz=z+.35,by=g(bx,bz);box(bx,bz,.75,.34,0,.8);for(const e of[-1,1])for(const f of[-1,1])k.bar([bx+e*.62,by-.05,bz+f*.22],[bx+e*.55,by+.72,bz+f*.18],.03,wood(DARK),6);k.box(1.5,.05,.62,{p:[bx,by+.74,bz],...wood(PALE)});
-   for(let i=0;i<8;i++)k.ball(.125,{p:[bx-.54+(i%4)*.36,by+.80,bz-.14+(i>>2)*.29],s:[1,.55,1],...flat([0xb9803f,0xa66c32,0xc4914f][i%3])},12)}
-  // the market stall under a striped awning
-  {const x=8.4-1.6,z=6.4,y=g(x,z);box(x,z,1.35,.5,-.1,1);k.box(2.7,.07,1.0,{p:[x,y+.86,z],r:[0,-.1,0],...wood(PALE)});for(const e of[-1,1])for(const f of[-1,1])k.bar([x+e*1.28,y-.1,z+f*.52-.1*e*.6],[x+e*1.28,y+(f<0?2.35:2.0),z+f*.62-.1*e*.6],.042,wood(WOOD),7);k.box(2.6,.62,.05,{p:[x,y+.5,z+.45],r:[0,-.1,0],...wood(DARK)});
-   k.add(sheet((u,v)=>[x+(u-.5)*3.1,y+2.42-.42*v-.14*Math.sin(u*3.14)*Math.sin(v*3.14)+.02*Math.sin(u*40),z-.78+v*1.7-(u-.5)*.3],30,12,true),{c:0xffffff,m:0,ro:1,w:.121});paint(k,(c,px)=>c.set(Math.floor((px+40)/.36)&1?0xb6452f:0xdccaa4));
-   k.add(sheet((u,v)=>[x+(u-.5)*3.1,y+2.40-.42*v-.14*Math.sin(u*3.14)*Math.sin(v*3.14)+.02*Math.sin(u*40),z-.78+v*1.7-(u-.5)*.3],30,12),{c:0x9c7a58,m:0,ro:1,w:.121});
-   for(let b=0;b<4;b++){const bx=x-.95+b*.63,bz=z-.02-b*.02;k.cyl(.25,.19,.20,{p:[bx,y+.99,bz],c:0x9a7f4c,m:0,ro:1,w:.09},14);for(let i=0;i<11;i++){const a=i*2.4,r=.055*Math.sqrt(i);k.ball(.055,{p:[bx+Math.cos(a)*r,y+1.10+.02*(i%3),bz+Math.sin(a)*r],...flat([0xa8371f,0x7f9237,0xc98a2b,0x5b2f45][b])},7)}}}
-  // a cart of grain sacks standing on the road, with its shafts down
-  {const x=.2,z=-1.3,y=g(x,z);box(x,z,1.0,1.75,.25,1.5);const q=(u: number,v: number)=>[x+u*Math.cos(.25)+v*Math.sin(.25),z+v*Math.cos(.25)-u*Math.sin(.25)];
-   for(let i=0;i<6;i++){const [a,b]=q(-.75+i*.3,0);k.box(.285,.06,2.9,{p:[a,y+.82,b],r:[0,.25,0],...wood([WOOD,PALE,DARK][i%3])})}for(const e of[-1,1]){const [a,b]=q(e*.88,0);for(let j=0;j<2;j++)k.box(.05,.22,2.9,{p:[a,y+1.0+j*.25,b],r:[0,.25,0],...wood(j?PALE:WOOD)});const [c,d]=q(e*.62,-2.4),[f,h]=q(e*.7,-1.3);k.bar([f,y+.78,h],[c,y+.12,d],.05,wood(DARK),7)}
-   const before=k.g.length;for(const e of[-1,1])wheel(k,e*1.03,.62,.1,{});const m=new T.Matrix4().makeRotationY(.25).setPosition(x,y,z);for(const w of k.g.slice(before))w.applyMatrix4(m);
-   for(let i=0;i<9;i++){const [a,b]=q(-.5+(i%3)*.5,-.95+(i/3|0)*.85);k.ball(.34,{p:[a,y+1.06+(i%2)*.05,b],s:[.78,.72,1.15],r:[0,.25+lr(-.3,.3),0],c:[0xc2ab7e,0xb49b6b,0xcdb98f][i%3],m:0,ro:1,w:.12},14)}for(let i=0;i<4;i++){const [a,b]=q(-.27+(i%2)*.52,-.5+(i>>1)*.85);k.ball(.33,{p:[a,y+1.45,b],s:[.78,.68,1.1],r:[0,lr(0,1),0],c:0xbda578,m:0,ro:1,w:.12},14)}
-   for(const v of[-.9,0,.9]){const [a,b]=q(0,v);COL.push({x:STATION.x+a,z:STATION.z+b,r:.95,y0:STATION.y,y1:STATION.y+2.0})}}
-  // jars, crates and a stack of firewood along the walls
-  for(const [x,z] of [[14.5,6.7],[15,6.4],[-13.9,1.0],[3.6,-4.6],[4.1,-4.3],[4.3,-4.9]]){jug(x,z,lr(.85,1.05));disc(x,z,.2,.9)}
-  for(const [x,z,s] of [[-4.4,-4.3,1],[-3.7,-4.5,.8],[-4.1,-4.35,.7],[12.2,7.2,.9],[16.9,.3,1]]){const h=.52*s;crate(k,.72*s,h,.6*s,[x,g(x,z)+(s===.7?.78:h/2),z],lr(0,3),lr(0,5)|0);if(s!==.7)disc(x,z,.42*s,h)}
-  {const x=-6.4,z=8.9,y=g(x,z);box(x,z,1.05,.45,.1,1);for(let j=0;j<5;j++)for(let i=0;i<9-j;i++){const u=-.9+i*.21+j*.105;k.cyl(.10,.095,.8,{p:[x+u,y+.09+j*.17,z+lr(-.04,.04)],r:[1.5708,0,0],...wood([WOOD,PALE,DARK][(i+j)%3])},7)}
-   const bx=x-2.4,bz=z+1.1,b=g(bx,bz);k.cyl(.30,.34,.55,{p:[bx,b+.24,bz],...wood(PALE)},12);disc(bx,bz,.34,.6);for(let i=0;i<7;i++){const a=i*2.1,r=.6+lr(0,.5);k.box(.12,.09,.42,{p:[bx+Math.cos(a)*r,b+.05,bz+Math.sin(a)*r],r:[0,a*2,0],...wood(PALE)})}}
-  // hurdles across the road side of the village, with gaps to run through
-  for(let i=0;i<13;i++){const a=-2.86+i*.215;if(i===3||i===6||i===7||i===10)continue;const x=Math.cos(a)*8.05,z=Math.sin(a)*8.05,y=g(x,z),ry=-a-1.5708+lr(-.08,.08),c=Math.cos(ry),s=Math.sin(ry),p=(u: number,v: number,h: number)=>[x+u*c+v*s,y+h,z+v*c-u*s];
-    box(x,z,.82,.13,ry,1);for(let j=0;j<6;j++){const u=-.75+j*.3;k.bar(p(u,0,-.25),p(u+lr(-.03,.03),lr(-.04,.04),1.12+lr(-.08,.12)),.030,wood(DARK,{r2:.02}),6)}
-    for(let j=0;j<9;j++)k.tube(Array.from({length:7},(_,q)=>p(-.82+q*.273,(q+j&1?1:-1)*.045,.10+j*.105+lr(-.015,.015))),.024,wood([PALE,WOOD,0x7a5a3a][j%3]),12);
-    COL.push({x:STATION.x+x,z:STATION.z+z,r:.5,y0:STATION.y-.5,y1:STATION.y+1.05})}
-  // the lines and swing-poles that carry the kitchenware
-  for(const[a,b,h]of RIG.lines){for(const q of[a,b])k.bar([q[0],g(...q)-.4,q[1]],[q[0],h+.25,q[1]],.07,wood(WOOD,{r2:.05}),9);cord(k,[[a[0],h,a[1]],[(a[0]+b[0])/2,h-.12,(a[1]+b[1])/2],[b[0],h,b[1]]],.018,{c:0xc7a878},20,6)}
-  for(const[x,z,h,d]of RIG.arms){k.bar([x,g(x,z)-.4,z],[x,h+.3,z],.10,wood(WOOD,{r2:.07}),10);k.bar([x,h,z],[x+d*2.4,h+.15,z],.06,wood(DARK),8);k.bar([x,h-1.1,z],[x+d*1.1,h+.05,z],.045,wood(DARK),8);coil(k,[x,h-.10,z],[x,h+.10,z],.10,.017,6)}
-  for(const [x,z] of [...RIG.lines.flatMap(([a,b])=>[a,b]),...RIG.arms])disc(x,z,.2,9);
-  // washing between the bakery and the house of the crews
-  {const a=[-12.4,3.0],b=[-16.1,1.2];for(const [x,z] of[a,b]){k.bar([x,g(x,z)-.3,z],[x,g(x,z)+2.1,z],.045,wood(WOOD),7);disc(x,z,.12,2)}const y=g(a[0],a[1])+2.0,line=(u: number)=>[a[0]+(b[0]-a[0])*u,y-.16*Math.sin(u*3.14),a[1]+(b[1]-a[1])*u];cord(k,[0,.25,.5,.75,1].map(line),.010,{},20,4);
-   [0xd8cbb0,0x8c4a3a,0xcbbd9c,0x5a6c72].forEach((c,i)=>{const u0=.10+i*.215,f=(flip: boolean)=>k.add(sheet((u,v)=>{const q=line(u0+u*.17);return[q[0]+.03*Math.sin(u*9+i)*v,q[1]-v*(.62+.2*(i%2)),q[2]+.05*Math.sin(u*7+i*2)*v]},8,6,flip),{c,m:0,ro:1,w:.12});f(true);f(false)})}
-}
-// Fields and folds around the houses: fences, a kitchen garden, haystacks.
-function farm(put: Put,M: Masonry,stand: Stand){
-  const fence=(pts: number[][])=>{for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,d]=pts[i],L=Math.hypot(c-a,d-b),ry=-Math.atan2(d-b,c-a),k=new Timber(),x=(a+c)/2,z=(b+d)/2,y0=height(x,z),y=(u: number)=>height(x+u*Math.cos(ry),z-u*Math.sin(ry))-y0;
-    for(let j=0;j<=L/1.6;j++){const u=-L/2+j*1.6;k.bar([u,y(u)-.3,0],[u+lr(-.03,.03),y(u)+1.05,lr(-.03,.03)],.045,wood(DARK),6)}for(const h of[.4,.82])k.bar([-L/2,y(-L/2)+h,.05],[L/2,y(L/2)+h+lr(-.05,.05),.05],.034,wood(PALE),6);put(k,x,z,ry);solid({x,z,hx:L/2,hz:.09,ry,top:1})}};
-  // the kitchen garden in front of the storehouse
-  {const X=13.6,Z=-51.4;for(let r=0;r<5;r++){const k=new Timber();for(let i=0;i<13;i++){const u=-2.6+i*.43,h=lr(.14,.26);k.add(new T.IcosahedronGeometry(h,1),{p:[u+lr(-.05,.05),h*.55,0],s:[1.15,.9,1.15],...flat([0x4c6a2c,0x5f7c34,0x3f5a2b,0x7d8a3c][(i+r*2)%4])})}k.add(new T.CylinderGeometry(.24,.34,5.7,6,1),{p:[0,-.12,0],r:[0,0,1.5708],...flat(0x5a4029)});put(k,X,Z-1.7+r*.78,-.05)}
-   fence([[X-3.4,Z-2.3],[X-3.4,Z+2.1],[X+3.4,Z+1.8]]);fence([[X+3.4,Z+1.8],[X+3.4,Z-2.6]])}
-  // the goats' fold on the west meadow
-  fence([[-44.5,-73.5],[-38.6,-70.8],[-35.4,-74.6]]);fence([[-37.6,-80.4],[-43.6,-81],[-46.4,-77.4],[-44.5,-73.5]]);
-  const stack=(x: number,z: number,s: number)=>{const k=new Timber();k.bar([0,0,0],[0,2.9*s,0],.05,wood(DARK),6);const g=new T.SphereGeometry(1,26,14),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),n=1+.10*(noise(a*4+x,c*4+b*3)-.5)+.05*(noise(a*15,c*15+b*9)-.5);p.setXYZ(i,a*n*(b>0?1-.35*b:1),b*n*(b>0?1.35:.5),c*n*(b>0?1-.35*b:1))}g.computeVertexNormals();k.add(g,{p:[0,.55*s,0],s:[1.25*s,1.45*s,1.25*s],c:0x9c8850,m:0,ro:1,w:.09,axis:[0,1,0]});put(k,x,z,lr(0,6));solid({x,z,r:1.15*s,top:2*s});OBST.push({x,z,r:1.2*s});COL.push({x,z,r:1.05*s,y0:height(x,z)-1,y1:height(x,z)+2.1*s})};
-  stack(39.6,-58.6,1);stack(41.4,-61.8,.85);stack(-39,-64.2,.9);
-  // a little shrine where the road leaves the village
-  {const x=9.6,z=-78.6,y=height(x,z);stand(x,z,-.4);M.box(1.15,.28,.95,{p:[0,.06,0],tint:GREY[2],rough:.03});M.box(.86,1.0,.66,{p:[0,.70,0],tint:GREY[0],rough:.02});M.box(1.02,.16,.82,{p:[0,1.28,0],tint:GREY[2],rough:.02});M.drum(.2,.17,.34,{p:[0,1.36,0],rows:2,tint:GREY[3]});solid({x,z,r:.7,rock:1,top:1.6});COL.push({stone:true,x,z,r:.55,y0:y-.5,y1:y+1.5})}
-}
 
 // A Roman bridge whose middle has gone into the stream. What is left cannot be crossed.
 function bridge(M: Masonry){
@@ -257,7 +140,7 @@ export function buildVillage(scene: T.Scene,contacts: {convoy:(x: number,z: numb
   const still: [T.BufferGeometry,T.Matrix4][]=[],put: Put=(k,x,z,ry=0,dy=0)=>{still.push([LIGHT?simplify(k.done(),.07*COARSE):indexed(k.done()),new T.Matrix4().makeRotationY(ry).setPosition(x,height(x,z)+dy,z)])};
   const M=new Masonry(),stand: Stand=(x,z,ry=0,dy=0)=>M.m.makeRotationY(ry).setPosition(x,height(x,z)+dy,z);
   HOUSES.forEach((o,n)=>house(o,n,M,stand,put));
-  {const k=new Timber();square(k,(x,z)=>height(S.x+x,S.z+z)-S.y);put(k,S.x,S.z)}
+  {const k=new Timber();square(k,(x,z)=>height(S.x+x,S.z+z)-S.y,M);put(k,S.x,S.z)}
   OBST.push({x:S.x,z:S.z,r:8.4});
   farm(put,M,stand);bridge(M);
 
@@ -302,6 +185,7 @@ export function buildVillage(scene: T.Scene,contacts: {convoy:(x: number,z: numb
 
   {const heaps=drifts.geometry();if(!near)part!.heaps!(heaps);else{const bare=near.geometry;if(LIGHT)for(const g of[heaps,bare])g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));near.geometry=mergeGeometries([bare,heaps]);bare.dispose()}}
   if(vast&&near){out.ground=[vast,near];near.userData.dry=true;if(!LIGHT){tiles(scene,vast,70);tiles(scene,near,24,true)}out.water=pools(scene,height)}else{mark(scene,'ground');mark(scene,'water')}
+  settle();
   scene.add(joinStill(still));
   for(const o of HOUSES)contacts.convoy(o.x,o.z,o.ry);
   // The convoy's worker has nothing to do here, and both sides say so with the same empty list.
