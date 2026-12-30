@@ -1,5 +1,5 @@
-// Looks of the land at the Crossing: a skin of broken limestone over every steep face, stacks and arches in the sea, and
-// ranges beyond the strait. height() stays as it is under all of it, and nobody walks there. Everything here comes from
+// Looks of the land at the Crossing: a skin of broken limestone over every steep face, and stacks and arches in the sea.
+// Only low hills lie beyond the strait, as at the Dardanelles. height() stays as it is under all of it, and nobody walks there. Everything here comes from
 // noise by place, so no dice are thrown and each worker shapes the same rock.
 import * as T from 'three';
 import {clamp,fbm,hash,noise,sstep} from './core.ts';
@@ -93,16 +93,4 @@ export function stacks(height: Ground,light: boolean){
   arch(R,SPIRES[0][0]-4,SPIRES[0][1]+5,SPIRES[2][0],SPIRES[2][1],23,5,5,Math.round(70*q),Math.round(34*q));
   arch(R,SPIRES[3][0],SPIRES[3][1],SPIRES[4][0],SPIRES[4][1],19,4.4,8,Math.round(60*q),Math.round(30*q));
   return{rock:R.geometry(),tops}
-}
-// Ranges far beyond the strait, one behind another, to the haze. Folded noise gives the crests.
-export function ranges(light: boolean){
-  const n=light?150:560,m=light?16:52,P: number[]=[],I: number[]=[];
-  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=i/n*6.2832,r=470+1500*(j/(m-1))**1.35,x=Math.cos(a)*r,z=Math.sin(a)*r-130;
-    const warp=fbm(x*.0021+9,z*.0021,2)*2.2,f=1-Math.abs(fbm(x*.0021+3+warp*.35,z*.0021+warp*.35,5)-.5)*3.0,g=1-Math.abs(noise(x*.0083+5+warp,z*.0083+1)-.5)*2,w=1-Math.abs(noise(x*.019+warp,z*.019+3)-.5)*2,mass=.42+1.1*sstep(.32,.68,noise(x*.0019+13,z*.0019+2));
-    // open sky over the way in from the west and out to the east
-    const gap=1-.62*Math.exp(-(((Math.atan2(z+190,Math.abs(x)))/.16)**2));
-    const rise=sstep(500,1150,r)*(150+130*sstep(900,1900,r)),h=-26+rise*gap*mass*(.16+.80*Math.max(0,f)**1.25+.22*g*(.4+.6*Math.max(0,f))+.10*w)+22*(fbm(x*.03,z*.03,2)-.5)*sstep(560,900,r)+sstep(500,640,r)*22;
-    P.push(x,h,z)}
-  for(let j=0;j<m-1;j++)for(let i=0;i<n;i++){const p=j*n+i,q=j*n+(i+1)%n;I.push(p,q,p+n,q,q+n,p+n)}
-  const g=new T.BufferGeometry(),k=P.length/3;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aOcc',new T.BufferAttribute(new Float32Array(k),1));g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(k*3),3));g.setIndex(I);g.computeVertexNormals();return g
 }

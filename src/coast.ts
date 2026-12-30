@@ -14,7 +14,7 @@ import {HOUSES,LOOK,PERCHES,doorstep} from './place.ts';
 import {BEACHES,GATE,JETTY,SITES,STACKS,farShore,shore} from './strait.ts';
 import {acropolis,built,dinghy,monuments} from './monuments.ts';
 import {clump,house} from './village.ts';
-import {faces,ranges,stacks} from './crags.ts';
+import {faces,stacks} from './crags.ts';
 import {bush,grow} from './foliage.ts';
 import {COL,Drifts,Leaves,Masonry,OBST,boulder,height,joinStill,layGround,lr,mark,shrub,skin,terrain,tiles,tussock} from './world.ts';
 import type {Built,Part} from './world.ts';
@@ -125,12 +125,12 @@ function leafy(o: Kind,fine: boolean){
   return L.geometry()
 }
 
-// The cliffs, the stacks with what grows on them, and the mountains beyond the strait.
+// The cliffs, and the stacks with what grows on them.
 export function cliffs(scene: T.Scene,mat=skin('rock') as T.Material){
   const {rock,tops}=stacks(height,LIGHT),// what this was made for is loose stones, so the picture on it is stretched to the size of a cliff
     plain=(k: string)=>{const m=ground(true);m.fragmentShader=m.fragmentShader.replace('*.4)',k);m.vertexShader=m.vertexShader.replace('vec3(.62,.60,.56)','vec3(.98,.92,.80)');return m},
     lay=(g: T.BufferGeometry,size: number,cast=true)=>{const m=new T.Mesh(g,LIGHT?plain(cast?'*.05)':'*.0045)'):mat);m.castShadow=cast&&!LIGHT;m.receiveShadow=!LIGHT;if(size&&!LIGHT)tiles(scene,m,size);else scene.add(m)};
-  lay(rock,300);lay(ranges(LIGHT),0,false);if(LIGHT)return;
+  lay(rock,300);if(LIGHT)return;
   lay(faces(terrain,-160,212,-140,-18,.42,3.2),190);lay(faces(terrain,20,66,-246,-198,.42,3),190);lay(faces(terrain,-270,250,-420,-256,.9,5),400);
   const d=new T.Object3D(),leaf=skin('sprig');
   const q=new T.InstancedMesh(bush('mastic'),leaf,tops.length);
