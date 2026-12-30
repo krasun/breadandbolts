@@ -72,7 +72,7 @@ async function thumbs(){
 async function rate(name: string,init: ()=>void,hash='#test'){
   const p=await game(hash,init);
   await p.evaluate(()=>{G.begin();G.god(true)});await p.waitForTimeout(13000);
-  const out=await p.evaluate(()=>{const c=document.querySelector('canvas')!;return {pr:G.pr(),ema:G.ema(),thrift:G.post.thrift,px:c.width*c.height}});
+  const out=await p.evaluate(()=>{const c=document.querySelector('canvas') as HTMLCanvasElement;return {pr:G.pr(),ema:G.ema(),thrift:G.post.thrift,px:c.width*c.height}});
   console.log(name,out);await p.context().close();return out
 }
 const capped=()=>{
