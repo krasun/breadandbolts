@@ -2,7 +2,7 @@ import type * as T from 'three';
 // The arbalest in your hands.
 import {lerp, sstep} from '../core.ts';
 import {BEAT, makeArbalest} from '../weapons.ts';
-import {RELOAD} from './rules.ts';
+import {INTRO, RELOAD} from './rules.ts';
 import {gs} from './stage.ts';
 import {S, reduced, remaining} from './state.ts';
 
@@ -51,8 +51,14 @@ export function gunPose(dt: number) {
     g.rotation.z += Math.sin(S.t * 0.9) * 0.0022 * calm + shot * 0.016;
     g.position.x += shot * 0.0012;
   }
+  // After the opening he raises it from below.
+  if (S.rise > 0) {
+    const low = (S.rise / INTRO.rise) ** 2;
+    g.position.y -= 0.55 * low;
+    g.rotation.x -= 0.6 * low;
+  }
   g.userData.pose(remaining() > 0, u);
-  g.visible = !S.ac && S.view == 'archer' && S.mode != 'menu' && !S.dead;
+  g.visible = !S.ac && !S.intro && S.view == 'archer' && S.mode != 'menu' && !S.dead;
 }
 export function takeGun() {
   gun = makeArbalest();

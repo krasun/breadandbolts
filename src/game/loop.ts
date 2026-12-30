@@ -22,6 +22,7 @@ import {idleSelf, player} from './player.ts';
 import {alive} from './raiders.ts';
 import {team} from './roster.ts';
 import {flow} from './round.ts';
+import {introCam} from './mission.ts';
 import {TRAINING} from './rules.ts';
 import {eagles} from './sound.ts';
 import {TRACK, cue, track} from './soundtrack.ts';
@@ -69,9 +70,11 @@ export function step(rdt: number, elapsed = rdt) {
   U.time.value += dt;
   S.hurt = Math.max(0, S.hurt - rdt * 1.6);
   S.dark = S.dead === 1 ? Math.min(1, S.dark + rdt * 1.8) : Math.max(0, S.dark - rdt * 2.5);
+  S.rise = Math.max(0, S.rise - rdt);
   dying(elapsed);
   runTimers(dt);
   if (S.dead) {}
+  else if (S.intro) idleSelf(rdt);
   else if (S.view == 'archer' && !S.ac) player(rdt);
   else if (!S.ac) idleSelf(rdt);
   if (dt > 0) {
@@ -89,7 +92,8 @@ export function step(rdt: number, elapsed = rdt) {
     weather(dt);
   }
   flow(dt, elapsed);
-  if (S.ac) arrowCam(rdt - hold);
+  if (S.intro) introCam(rdt);
+  else if (S.ac) arrowCam(rdt - hold);
   else if (S.dead === 1) fallCam();
   else if (S.view == 'cmd') cmdCam(rdt);
   else camera(rdt);

@@ -96,6 +96,8 @@ async function visits(){
   assert.ok(packed.length===1&&packed[0].startsWith('/br/'),'a phone loads the packed game once');
   assert.ok(await p.evaluate(()=>document.querySelector('link[rel=manifest]')));
   assert.equal(await p.evaluate(()=>window.locks),1,'the screen stays on');
+  // The first tap only skips the opening.
+  if(await p.evaluate(()=>document.body.classList.contains('intro'))){const n=await p.evaluate(()=>window.buzzes.length);await p.tap('#shoot');await p.waitForFunction(()=>!document.body.classList.contains('intro'));assert.equal(await p.evaluate(()=>window.buzzes.length),n,'the tap that skips the opening shoots nothing')}
   await p.tap('#shoot');
   await p.waitForFunction(()=>document.fullscreenElement&&window.turned==='landscape');
   assert.ok(await p.evaluate(()=>window.buzzes.length>0),'a shot is felt');

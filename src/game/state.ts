@@ -46,6 +46,8 @@ export const S: GameState = {
   pose: 0,
   cr: 0,
   at: null,
+  intro: 0,
+  rise: 0,
   mound: false
 } as Partial<GameState> as GameState;
 export const K: Record<string, Flag> = {};

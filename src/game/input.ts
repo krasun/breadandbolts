@@ -13,6 +13,7 @@ import {select} from './garrison.ts';
 import {requestResize} from './graphics.ts';
 import {ld} from './loading.ts';
 import {wake} from './loop.ts';
+import {endIntro} from './mission.ts';
 import {jump, press} from './player.ts';
 import {fetchesPointer, lock, noLock} from './pointer.ts';
 import {begin, pause} from './round.ts';
@@ -23,6 +24,18 @@ import {$, K, S, TEST, mobile, releaseKeys, touching} from './state.ts';
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
+// Any key or click ends the opening of a round, and does nothing else.
+for (const event of ['pointerdown', 'mousedown', 'keydown'] as const)
+  addEventListener(
+    event,
+    e => {
+      if (S.mode !== 'play' || !S.intro || (e instanceof KeyboardEvent && (e.code === 'Escape' || e.code === 'KeyM'))) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      endIntro(true);
+    },
+    true
+  );
 let downT = 0;
 // A window that lost focus while the game loaded waits in the menu instead of starting without you.
 export let away = false;

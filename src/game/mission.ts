@@ -1,0 +1,74 @@
+// The opening of a round. The camera starts close to what you protect and says what to do, then draws back to your place, and
+// the arbalest comes up from below. Any key or click skips it, and people who asked for less motion only get the words.
+import * as T from 'three';
+import {V, lerp, sstep} from '../core.ts';
+import {GATES, SAY, SHIP} from '../place.ts';
+import {STATION, height} from '../world.ts';
+import {camera} from './cameras.ts';
+import {cut} from './graphics.ts';
+import {say} from './notices.ts';
+import {INTRO} from './rules.ts';
+import {cam} from './stage.ts';
+import {S, TEST, reduced} from './state.ts';
+
+const {hold, fly, rise} = INTRO;
+// What is still to be said once the view is yours.
+let then: (() => void) | null = null;
+export function present(after: (() => void) | null, show = !TEST && !reduced.matches) {
+  if (!show) {
+    if (!after) say(SAY.protect, 6, '', SAY.goal);
+    return;
+  }
+  then = after;
+  S.intro = hold + fly;
+  document.body.classList.add('cine', 'intro');
+  cut();
+  say(SAY.protect, hold + 0.5, '', SAY.goal);
+}
+export function endIntro(skipped = false) {
+  if (!S.intro) return;
+  S.intro = 0;
+  S.rise = rise;
+  document.body.classList.remove('cine', 'intro');
+  if (skipped) {
+    cut();
+    say(SAY.protect, 3.5, '', SAY.goal);
+  } else then?.();
+  then = null;
+}
+// How far from it the camera starts, how high, and what it looks at.
+const [FAR, HIGH, AT] = SHIP ? [15, 8, V(0, 2, 0)] : GATES ? [17, 5.2, V(-5, 1.6, 3)] : [13, 4.2, V(-1, 1.3, 0)];
+const eye = V();
+const look = V();
+const mine = V();
+const turn = new T.Quaternion();
+export function introCam(dt: number) {
+  S.intro = Math.max(0, S.intro - dt);
+  camera(dt);
+  if (!S.intro) {
+    S.intro = 1e-3;
+    return endIntro();
+  }
+  const t = hold + fly - S.intro,
+    k = sstep(0, 1, (t - hold) / fly);
+  mine.copy(cam.position);
+  turn.copy(cam.quaternion);
+  const fov = cam.fov;
+  // Slowly back while you read, always on the line to your own place.
+  look.copy(STATION).add(AT);
+  const x = mine.x - look.x,
+    z = mine.z - look.z,
+    d = Math.hypot(x, z),
+    far = FAR * (1 + 0.09 * t);
+  eye.set(look.x + (x / d) * far, look.y + HIGH * (1 + 0.05 * t), look.z + (z / d) * far);
+  cam.position.copy(eye);
+  cam.lookAt(look);
+  if (k > 0) {
+    // Up first, so that it comes in over the edge of the ledge.
+    cam.position.lerpVectors(eye, mine, k).setY(lerp(eye.y, mine.y, sstep(0, 0.75, k)) + Math.sin(Math.PI * k) * (SHIP ? 9 : 3));
+    cam.quaternion.slerp(turn, sstep(0.1, 1, k));
+    const ground = height(cam.position.x, cam.position.z) + 1.4;
+    if (cam.position.y < ground) cam.position.y = Math.min(ground, Math.max(cam.position.y, mine.y));
+  }
+  cam.fov = lerp(44, fov, k);
+}

@@ -54,6 +54,10 @@ You command the towers and shoot the arbalest yourself. Both jobs run on the sam
 
 After resuming, the browser may keep the mouse pointer until you click. That first click only takes the pointer back and costs no bolt. If the window loses focus while the game loads, the round waits in the menu. Browser shortcuts with Ctrl, Alt or Cmd never move you.
 
+### The opening
+
+A round opens close to what you protect: the wagons, the houses or the people on the ship. The camera holds there for about three seconds with the mission on screen, draws back to your place in another three, and the arbalest comes up from below. The clock already runs. Any key or click skips the opening, and with reduced motion only the words appear. The loading picture of each place is the first frame of its opening, so one turns into the other. See [mission.ts](src/game/mission.ts).
+
 ### Practice
 
 Start by practicing on the targets and watching the arches for scouts. Targets you have not hit stay up for the whole round, and only your own bolts can hit them.
@@ -144,7 +148,7 @@ Runners keep their gaze mostly forward with small glances independent of their f
 
 Nobody appears out of thin air. Raiders gather out of sight behind the rocks, 270 to 340 metres north of the ledge, and run in around them. Shield walls march in formation. Siege engines roll in with their crews pushing, along the old road or through an arch of the aqueduct. They set off early enough to reach the aqueduct at the times below, so watch the distance before a wave begins. You can shoot them on the way. An engine whose crew falls out there stays where it stopped, and later engines go around it. Wheels roll with the ground they cover, and engines follow curves through their turns. Replacement wagon guards run out of the salt mine. Only the first raiders of a round without [practice](#practice) and the four scouts of a round with it are in sight from the start. When the round opens, the scouts are already running in across the open plain beyond the aqueduct, a little over 200 metres from the ledge, and they reach its arches about seven seconds later.
 
-Times are measured from the start of a round with practice. A round without it opens with the first wave's banner instead of the opening goal, with its raiders already on their way in. The later waves then start at 0:35, 1:34, 2:47 and 4:18. The opening goal, "Protect the caravan", has no number. Until the first wave, the label above the timer reads "Raiders arrive in" and the timer counts down to it. During the attack the label above the timer reads "Survive and protect the caravan". Each wave's banner puts a Roman numeral, I through V, on the same line as its name, as in "I. Dust on the road". The numeral matches the height of the name's capitals and shares their baseline. It is the same weight, in a cooler, dimmer white. "Oil and flame" also carries a one-sentence subheadline, "A ram is coming. Shoot the men pushing it before they reach your wagons.", and stays up for nine seconds instead of five. A banner that comes while you are in tower view waits for you and shows when you are back. Every wave but the last sends follow-up groups until shortly before the next one. Earlier attackers can still be alive when it arrives.
+Times are measured from the start of a round with practice. A round without it opens with the first wave's banner after the opening, with its raiders already on their way in. The later waves then start at 0:35, 1:34, 2:47 and 4:18. The opening goal, "Protect the caravan", has no number. Until the first wave, the label above the timer reads "Raiders arrive in" and the timer counts down to it. During the attack the label above the timer reads "Survive and protect the caravan". Each wave's banner puts a Roman numeral, I through V, on the same line as its name, as in "I. Dust on the road". The numeral matches the height of the name's capitals and shares their baseline. It is the same weight, in a cooler, dimmer white. "Oil and flame" also carries a one-sentence subheadline, "A ram is coming. Shoot the men pushing it before they reach your wagons.", and stays up for nine seconds instead of five. A banner that comes while you are in tower view waits for you and shows when you are back. Every wave but the last sends follow-up groups until shortly before the next one. Earlier attackers can still be alive when it arrives.
 
 | Start | Phase | What to watch for |
 | --- | --- | --- |
@@ -413,6 +417,7 @@ Start with [rules](src/game/rules.ts). It holds the numbers behind this page in 
 | Files | Job |
 | --- | --- |
 | [round](src/game/round.ts), [loop](src/game/loop.ts) | Practice, waves, victory and defeat, and one step of the world |
+| [mission](src/game/mission.ts) | The opening of a round: what you protect, and the way back to your place |
 | [raiders](src/game/raiders.ts), [brains](src/game/brains.ts) | How raiders arrive, decide, take fright and fall, and what each does moment by moment, one function for each activity |
 | [caravan](src/game/caravan.ts), [guards](src/game/guards.ts), [garrison](src/game/garrison.ts) | The wagons and engines, hand to hand fighting, and the towers with their crews |
 | [bolts](src/game/bolts.ts), [strikes](src/game/strikes.ts), [targets](src/game/targets.ts), [debris](src/game/debris.ts), [footprints](src/game/footprints.ts) | Shots in flight, what a hit does, practice targets, and what is left behind |

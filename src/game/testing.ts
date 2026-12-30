@@ -18,6 +18,7 @@ import {allies, duel, muster} from './guards.ts';
 import {gun} from './gun.ts';
 import {piles} from './logs.ts';
 import {step} from './loop.ts';
+import {present} from './mission.ts';
 import {husks} from './people.ts';
 import {damage, enter, leave, press, setGod} from './player.ts';
 import {alive, boss, killHusk, plan, spawn} from './raiders.ts';
@@ -93,6 +94,7 @@ const handle = () => ({
   adapt,
   resize,
   begin,
+  present,
   send,
   wave,
   view,

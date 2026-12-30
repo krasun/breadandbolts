@@ -64,7 +64,7 @@ export const doorstep=(o: House,out: number)=>at(o,o.door,o.d/2+out);
 
 // ---------- words ----------
 const desert={
-  protect:'Protect the caravan',survive:'Survive and protect the caravan',safe:'The caravan is safe',lost:'Caravan lost',
+  protect:'Protect the caravan',goal:'Keep the raiders away from the wagons until dawn.',survive:'Survive and protect the caravan',safe:'The caravan is safe',lost:'Caravan lost',
   won:'Dawn breaks, and the caravan rolls on down the salt road.',
   own:'Your own bolt finished the caravan, so shoot clear of the wagons.',
   onager:(what: string)=>what+' before the wagons burned, so shoot the onager crews first.',
@@ -75,7 +75,7 @@ const desert={
   charge:'Caravan',guard:'Wagon guard',mound:'Mine entrance',laying:'Laying the salt road'
 };
 const village: typeof desert={
-  protect:'Protect the village',survive:'Survive and protect the village',safe:'The village is safe',lost:'Nobody is left',
+  protect:'Protect the village',goal:'Keep its people alive until the raiders give up.',survive:'Survive and protect the village',safe:'The village is safe',lost:'Nobody is left',
   won:'The raiders give up, and the road home is open.',
   own:'Your own bolt killed the last villager, so shoot clear of them.',
   onager:()=>'',
@@ -86,7 +86,7 @@ const village: typeof desert={
   charge:'Village',guard:'Village guard',mound:'Crag',laying:'Climbing to the pass'
 };
 const ship: typeof desert={
-  protect:'Bring them all to the village',survive:'Bring all 8 people to the village',safe:'Everyone is safe',lost:'The ship is lost',
+  protect:'Bring them all to the village',goal:'Eight people are on this ship. Protect her until she reaches the harbour.',survive:'Bring all 8 people to the village',safe:'Everyone is safe',lost:'The ship is lost',
   won:'All eight people reached the village. When the mast is mended, the ship will take you west.',
   own:'Your own bolt sank the ship with everyone on board, so shoot clear of her.',
   onager:()=>'',

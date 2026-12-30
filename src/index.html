@@ -98,7 +98,7 @@ button{font:inherit;font-weight:700;line-height:1.2;color:var(--ink);background:
 @keyframes n-cutl{from{opacity:0;transform:translate(-12px,-12px) rotate(-60deg)}}
 @keyframes n-cutr{from{opacity:0;transform:translate(12px,-12px) rotate(60deg)}}
 @keyframes n-wave{from{transform:scaleX(0)}45%{transform:scaleX(1.12) skewY(5deg)}72%{transform:scaleX(.96) skewY(-3deg)}}
-body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:5;pointer-events:none;transition:height .45s ease}body::before{top:0}body::after{bottom:0}body.cine::before,body.cine::after{height:9vh}.cine #hud>:not(#reward){opacity:0!important;transition:opacity .3s}
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:5;pointer-events:none;transition:height .45s ease}body::before{top:0}body::after{bottom:0}body.cine::before,body.cine::after{height:9vh}.cine #hud>:not(#reward){opacity:0!important;transition:opacity .3s}.intro #hud>#msg{opacity:1!important}.intro #msg{top:auto!important;bottom:13vh}
 #chain{position:absolute;left:50%;bottom:calc(3% + 58px);transform:translateX(-50%);text-align:center;color:#fffaf0;font-size:16px}
 #chain.max{color:var(--cy)}
 #fuse{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;opacity:.6;pointer-events:none;background:conic-gradient(#fffaf0 var(--a,0deg),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px))}

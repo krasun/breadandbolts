@@ -1,12 +1,13 @@
 // Drawing a frame, and keeping frames fast enough.
 import * as T from 'three';
-import {SUN, V, clamp, sstep} from '../core.ts';
+import {SUN, V, clamp, lerp, sstep} from '../core.ts';
 import {LIGHT, SHARP, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
-import {height} from '../world.ts';
+import {STATION, height} from '../world.ts';
 import {SHIP} from '../place.ts';
 import {gun} from './gun.ts';
 import {say} from './notices.ts';
 import {F, R, UP, W, ca, cam, gc, gs, gsun, post, safe, scene, sun} from './stage.ts';
+import {INTRO} from './rules.ts';
 import {assault} from './caravan.ts';
 import {$, S, mobile, reduced} from './state.ts';
 
@@ -20,6 +21,14 @@ export function shadows() {
     r = clamp(S.cz * 1.05, 40, 95);
     x = S.cx;
     z = S.cy - 6;
+  } else if (S.intro) {
+    // The ship starts outside this box, so it follows the camera from her.
+    const k = sstep(0, 1, 1 - S.intro / INTRO.fly);
+    if (SHIP) {
+      r = lerp(24, r, k);
+      x = lerp(STATION.x, x, k);
+      z = lerp(STATION.z, z, k);
+    }
   } else if (S.ac) {
     const pos = S.ac.to || S.ac.p;
     r = 16;
@@ -236,12 +245,12 @@ let shadeT = 0;
 let shadeKey = '';
 function shade() {
   shadows();
-  const key = S.view + !!S.ac + S.dead,
+  const key = S.view + !!S.ac + S.dead + !!S.intro,
     now = performance.now();
-  if (!S.ac && !S.dead && S.view === 'archer' && key === shadeKey && now - shadeT < 30) return;
+  if (!S.ac && !S.intro && !S.dead && S.view === 'archer' && key === shadeKey && now - shadeT < 30) return;
   shadeKey = key;
   shadeT = now;
-  fenced = S.view === 'archer' && !S.ac && !S.dead;
+  fenced = S.view === 'archer' && !S.ac && !S.intro && !S.dead;
   sun.shadow.needsUpdate = true;
 }
 const VPm = new T.Matrix4();

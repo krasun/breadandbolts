@@ -560,6 +560,9 @@ export interface GameState extends Feel {
   czs: number;
   // Hints
   tut: number;
+  // Seconds left of the opening, and of the arbalest coming up after it.
+  intro: number;
+  rise: number;
   raise: boolean;
   walk: number;
   winT: number;

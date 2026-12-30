@@ -9,6 +9,7 @@ What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newe
 - **Raiders in boats.** Shoot the steersman and a boat runs wild. Shoot the hook on the ship's rail and the whole boat falls behind.
 - **Fire ships.** They come from the third wave on, full of oil jars. Blow them up while they are far away, best of all beside another boat.
 - **Tacfarinas has a galley.** It comes for the ship in the last wave, with a ballista on deck.
+- **Every round shows its mission.** In all three places the camera opens close to what you protect, says what to do and draws back to you. Any key skips it.
 - **Real places and trees.** The strait has buildings that stood there in Roman times, and the pines, oaks, olives and plane trees of the region.
 - **Shorter links.** Every place is now named after what you protect: [/caravan](https://breadandbolts.dmytrokrasun.com/caravan), [/village](https://breadandbolts.dmytrokrasun.com/village) and [/ship](https://breadandbolts.dmytrokrasun.com/ship). Old links still work.
 

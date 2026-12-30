@@ -30,6 +30,8 @@ export const SPEED = 112; // A bolt as it leaves the arbalest.
 export const RELOAD = 1.8;
 export const OWN_BOLT = SHIP ? 4 : 8; // What the caravan loses when you hit a wagon.
 export const OWN_SOUL = 10; // What the ship loses when you hit one of the people on her.
+// The opening of a round in seconds: close to what you protect, back to your place, and the arbalest coming up.
+export const INTRO = {hold: 3.4, fly: SHIP ? 3.4 : 2.8, rise: 0.75};
 export const RESPAWN = 5; // Down for this long, then you choose a post.
 
 // ---------- towers ----------
