@@ -2,9 +2,10 @@
 // and everything else on both shores that people put up. coast.ts lays the ground, plants the trees and calls these.
 // Looks only. The solids and what stops a bolt stay where the fight has always had them, apart from the taller lighthouse.
 import * as T from 'three';
-import {V,noise} from './core.ts';
+import {V,noise,sstep} from './core.ts';
 import {LIGHT,COARSE,simplify} from './light.ts';
 import {solid} from './bodies.ts';
+import {pennant} from './banners.ts';
 import {Timber,amphora,coil,cord,crate,hue,paint,sheet} from './wagons.ts';
 import {indexed} from './weld.ts';
 import {FOUNTAIN,GATE,JETTY,MOLES,PORCH,SHRINE,TEMPLE,TOMB,farShore} from './strait.ts';
@@ -60,6 +61,41 @@ class Cut{
     this.use(c,.45*k);this.quad(p(0,y0,0),p(L,y0,0),p(L,y1,0),p(0,y1,0));if(LIGHT){this.use(c,k);this.quad(p(0,y0,.03),p(L,y0,.03),p(L,y1,.03),p(0,y1,.03),.7,.7);return this}
     const R=Math.max(1,Math.round((y1-y0)/h));h=(y1-y0)/R;for(let r=0;r<R;r++)for(let u=0;u<L-.05;){let e=u+w*own(.7,1.25);if(L-e<w*.4)e=L;const t=k*own(.8,1.1)*(.82+.18*(r+1)/R);this.use(c,t);const g=.025,y=y0+r*h;this.quad(p(u+g,y+g,.05),p(e-g,y+g,.05),p(e-g,y+h-g,.05),p(u+g,y+h-g,.05));u=e}
     return this}
+  // The same for great blocks that are only seen from across the water: broad dark joints, worn edges that catch the light,
+  // stains where rain runs down, and blocks that stand out or have sunk in. `cap` tells how high the wall is at u.
+  ashlar(a: XZ,b: XZ,y0: number,y1: number,w: number,h: number,c: number,{k=1,cap,floor}: {k?:number;cap?:(u: number)=>number;floor?:(u: number)=>number}={}){
+    const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-uz,nz=ux,p=(u: number,y: number,o: number)=>[a[0]+ux*u+nx*o,y,a[1]+uz*u+nz*o],R=Math.max(1,Math.round((y1-y0)/h));h=(y1-y0)/R;
+    if(!cap){this.use(c,.34*k);this.quad(p(0,y0,0),p(L,y0,0),p(L,y1,0),p(0,y1,0))}
+    const run=(u: number,y: number)=>.56+.72*noise(u*.42+a[0],y*.07+7)-.42*sstep(.50,.78,noise(u*1.3+3,y*.05));
+    for(let r=0;r<R;r++)for(let u=0;u<L-.05;){let e=u+w*own(.68,1.3)*(!u&&r&1?.6:1);if(L-e<w*.4)e=L;const y=y0+r*h,m=(u+e)/2;
+      if(cap&&y+h*.55>cap(m)||floor&&y+h<floor(m)){own();own();u=e;continue}
+      const o=own(-.05,.13),t=k*own(.74,1.12)*(.80+.20*(r+1)/R),g=.02,q=.075,A=[p(u+g,y+g,0),p(e-g,y+g,0),p(e-g,y+h-g,0),p(u+g,y+h-g,0)],B=[p(u+q,y+q,.1+o),p(e-q,y+q,.1+o),p(e-q,y+h-q,.1+o),p(u+q,y+h-q,.1+o)];
+      this.use(c,t);if(noise(m*.5+9,y*.6)>.62)this.c.lerp(hue(0x8f8a72),.45);const s=[run(u,y),run(e,y),run(e,y+h),run(u,y+h)];
+      this.quad(B[0],B[1],B[2],B[3],s[0]*.92,s[1]*.92,s[2],s[3]);this.quad(B[3],B[2],A[2],A[3],s[3]*1.15,s[2]*1.15,s[2],s[3]);this.quad(A[0],A[1],B[1],B[0],.42,.42,.6,.6);this.quad(A[1],A[2],B[2],B[1],.6,.65,.9,.9);this.quad(A[3],A[0],B[0],B[3],.65,.6,.9,.9);
+      // a caper bush or a mat of grass has rooted in the joint
+      if(o<-.028)this.tuft(p(m,y+h,.12),nx,nz,own(.5,1.15));u=e}
+    return this}
+  // Leaves that hang from a joint in a wall, or stand up between two flagstones where nx and nz are 0.
+  tuft(at: number[],nx: number,nz: number,s: number){if(LIGHT)return this;const hang=nx||nz;
+    for(let i=0;i<7;i++){const a=i*2.4+at[0],r=s*(.55+.45*(i*.37%1)),dx=Math.cos(a),dz=Math.sin(a);this.use([0x5d7034,0x74854a,0x46592c][i%3],own(.7,1.1));
+      const x=at[0]+dx*r*.55+nx*r*.45,y=at[1]+(hang?r*(.25-.12*i):r),z=at[2]+dz*r*.55+nz*r*.45,w=s*.17;this.tri([at[0]-dz*w-nx*.1,at[1],at[2]+dx*w-nz*.1],[at[0]+dz*w,at[1]+.03,at[2]-dx*w],[x,y,z],.55,.55,1.1);this.tri([at[0]+dz*w,at[1]+.03,at[2]-dx*w],[at[0]-dz*w-nx*.1,at[1],at[2]+dx*w-nz*.1],[x,y,z],.55,.55,1.1)}
+    return this}
+  // Paving of one stone: courses of uneven depth, flags of uneven length, joints that wander, corners rounded by feet, some
+  // stones cracked across and some sunk. `long`: the courses run along x.
+  paving(x0: number,x1: number,z0: number,z1: number,y: number,c: number,long=true){
+    const [a0,a1,b0,b1]=long?[x0,x1,z0,z1]:[z0,z1,x0,x1],P=(a: number,b: number,h: number)=>long?[a,h,b]:[b,h,a],big=LIGHT?3.4:1;
+    const way=(b: number,a: number)=>b<=b0+.01||b>=b1-.01?b:b+.10*(noise(a*.8,b*3)-.5)+.05*(noise(a*2.7,b)-.5);
+    const flag=(Q: number[][],h: number,t: number)=>{let mx=0,mz=0;for(const q of Q){mx+=q[0]/Q.length;mz+=q[1]/Q.length}const I=(q: number[],d: number,e: number)=>{const l=Math.hypot(q[0]-mx,q[1]-mz)||1;return P(q[0]-(q[0]-mx)/l*d,q[1]-(q[1]-mz)/l*d,h+e)},n=Q.length;
+      this.use(c,t);const T0=Q.map(q=>I(q,LIGHT?.02:.05,.01*(noise(q[0]*3,q[1]*3)-.5))),B0=Q.map(q=>I(q,.010,-.05)),k=Q.map(q=>.86+.28*noise(q[0]*1.7+5,q[1]*1.7));
+      const face=(p: number[],q: number[],r: number[],s: number[]|undefined,i: number,j: number,l: number,m: number)=>long?this.tri(p,r,q,i,l,j):this.tri(p,q,r,i,j,l);
+      for(let i=1;i<n-1;i++)face(T0[0],T0[i],T0[i+1],undefined,k[0],k[i],k[i+1],0);if(LIGHT)return;
+      for(let i=0;i<n;i++){const j=(i+1)%n;face(T0[i],B0[i],B0[j],undefined,k[i],.42,.42,0);face(T0[i],B0[j],T0[j],undefined,k[i],.42,k[j],0)}};
+    for(let b=b0;b<b1-.05;){let e=b+own(.75,1.45)*big;if(b1-e<.5)e=b1;
+      for(let a=a0,s=0;a<a1-.05;){let f=a+own(.75,2.3)*big;if(a1-f<.6)f=a1;const t=f<a1?own(-.09,.09):0,h=y-(own()<.10?own(.02,.05):own(0,.014)),k=own(.86,1.06)*(.72+.52*noise(a*.22,b*.3+3)),Q=[[a,way(b,a)],[f,way(b,f)],[f+t,way(e,f+t)],[a+s,way(e,a+s)]];
+        if(!LIGHT&&own()<.13){const u=own(.3,.7),v=u+own(-.25,.25),p=[Q[0][0]+(Q[1][0]-Q[0][0])*u,Q[0][1]+(Q[1][1]-Q[0][1])*u],q=[Q[3][0]+(Q[2][0]-Q[3][0])*v,Q[3][1]+(Q[2][1]-Q[3][1])*v];flag([Q[0],p,q,Q[3]],h,k);flag([p,Q[1],Q[2],q],h-.018,k*.96)}else flag(Q,h,k);
+        if(own()<.035){const g=P(a,b,y-.05);this.tuft(g,0,0,own(.12,.24))}s=t;a=f}
+      b=e}
+    return this}
   // Pan tiles with a cover tile over every joint. The ridge runs along x, from x0 to x1. `gone(x, t)` leaves holes, t: how far up.
   tiles(x0: number,x1: number,d: number,rise: number,y: number,{c=0xa8664a,step=.5,row=.75,sides=[-1,1],top=1,gone}: {top?:number;c?:number;step?:number;row?:number;sides?:number[];gone?:(x: number,t: number,e: number)=>boolean}={}){
     const L=Math.hypot(d/2,rise),n=LIGHT?1:Math.max(2,Math.round((x1-x0)/step)),R=LIGHT?1:Math.max(1,Math.round(L*top/row)),nz=rise/L,ny=d/2/L,w=(x1-x0)/n;
@@ -90,32 +126,37 @@ const drum=(c: Cut,x: number,y: number,z: number,ry: number,r: number,l: number)
 interface Hole{x:number;w:number;y0:number;y1:number;arch?:boolean;dark?:boolean}
 const STONES=[0xcfb488,0xc6a97a,0xdac49a,0xb99c6f,0xd3bb90].map(c=>new T.Color(c)),BLACK=new T.Color(.035,.03,.026);
 const tone=(k=1)=>STONES[own(0,5)|0].clone().multiplyScalar(k*own(1.0,1.32));
-interface WallOptions{h?:number;s?:number;t?:number;z?:number;lean?:number;holes?:Hole[];odd?:number;stain?:number;floor?:number;k?:number;b?:number;out?:number;cap?:(x: number)=>number}
+// Stone that was cut fine and laid tight, for a building that sailors should see from afar.
+const FINE=new T.Color(0xdac7a2),dressed=(k=1)=>FINE.clone().multiplyScalar(k*own(1.06,1.24));
+interface WallOptions{fine?:boolean;h?:number;s?:number;t?:number;z?:number;lean?:number;holes?:Hole[];odd?:number;stain?:number;floor?:number;k?:number;b?:number;out?:number;cap?:(x: number)=>number}
 // It stands along x in the frame f and faces +z. Openings are left between the blocks and may end in an arch of wedge stones.
 // odd: 0 or 1 lets the corner stones of two walls that meet take turns.
-function wall(M: Masonry,f: T.Matrix4,L: number,y0: number,y1: number,{h=.62,s=1.5,t=.55,z=0,lean=0,holes=[],odd=-1,stain=.3,floor,k=1,b=.045,out=.02,cap}: WallOptions={}){
+function wall(M: Masonry,f: T.Matrix4,L: number,y0: number,y1: number,{h=.62,s=1.5,t=.55,z=0,lean=0,holes=[],odd=-1,stain=.3,floor,k=1,b=.045,out=.02,cap,fine=false}: WallOptions={}){
+  const hew=fine?dressed:tone;if(fine){b=.02;out=.005}
   if(LIGHT){h*=1.9;s*=2}M.m.copy(f);const R=Math.max(1,Math.round((y1-y0)/h));h=(y1-y0)/R;
   for(let r=0;r<R;r++){const y=y0+r*h,mid=y+h/2,zf=z-lean*(y-y0),half=L/2-lean*(y-y0),trim=odd>=0&&(r+odd)&1?t:0;let spans=[[-half+trim,half-trim]];
     for(const o of holes){const q=o.w/2;let w=mid>o.y0&&mid<o.y1?q:0;if(o.arch&&mid>=o.y1&&mid<o.y1+q)w=Math.sqrt(q*q-(mid-o.y1)**2);if(w)spans=spans.flatMap(([a,e])=>o.x-w>=e||o.x+w<=a?[[a,e]]:[[a,o.x-w],[o.x+w,e]].filter(([p,q])=>q-p>.06))}
     for(const [a,e] of spans)for(let u=a,first=true;u<e-.01;first=false){let v=u+s*own(.72,1.28)*(first&&r&1?.55:1);if(e-v<s*.38)v=e;
       if(cap&&y+h*.6>cap((u+v)/2)){u=v;continue}let vis=cap?41:32;if(u===a)vis|=1;if(v===e)vis|=2;if(r===R-1)vis|=8;
-      M.slab(u,y,zf-t,v,y+h,zf,{vis,b,out,ero:.025,tint:tone(k),stain,floor});u=v}}
+      M.slab(u,y,zf-t,v,y+h,zf,{vis,b,out,ero:fine?.004:.025,chip:fine?.25:1,tint:hew(k),stain,floor});u=v}}
   for(const o of holes){const zf=z-lean*((o.y0+o.y1)/2-y0),q=o.w/2;
     if(o.dark!==false)M.slab(o.x-q-.15,o.y0-.05,zf-t-.12,o.x+q+.15,o.y1+(o.arch?q:0)+.15,zf-t-.02,{vis:32,tint:BLACK,b:.01,out:0,stain:0,floor:-99});
-    if(o.arch)vault(M,o.x,o.y1,q,zf,t,k);else M.slab(o.x-q-.3,o.y1,zf-t,o.x+q+.3,o.y1+.38,zf+.07,{tint:tone(k*1.1),stain});
+    if(fine)for(const e of[-1,1]){M.slab(o.x+(e<0?-q-.26:q),o.y0,zf-.3,o.x+(e<0?-q:q+.26),o.y1,zf+.10,{b:.02,out:.004,tint:dressed(k*1.12),stain:.15});M.slab(o.x+(e<0?-q-.34:q-.02),o.y1-.16,zf-.3,o.x+(e<0?-q+.02:q+.34),o.y1,zf+.16,{b:.02,out:.004,tint:dressed(k*1.15),stain:.15})}
+    if(o.arch)vault(M,o.x,o.y1,q,zf,t,k*(fine?1.12:1),fine);else M.slab(o.x-q-.3,o.y1,zf-t,o.x+q+.3,o.y1+.38,zf+.07,{tint:tone(k*1.1),stain});
     if(o.y0>y0+.5)M.slab(o.x-q-.22,o.y0-.2,zf-.3,o.x+q+.22,o.y0,zf+.14,{tint:tone(k*1.1),stain})}
 }
 // The wedge stones of an arch, with a taller one at the crown.
-function vault(M: Masonry,x: number,y: number,r: number,z: number,t: number,k=1){
+function vault(M: Masonry,x: number,y: number,r: number,z: number,t: number,k=1,fine=false){
   let n=Math.max(5,Math.round(3.14*r/(LIGHT?.8:.58)));n+=1-n%2;const d=Math.min(.6,.24+r*.2);
-  for(let i=0;i<n;i++){const a=i/n*3.1416,b=(i+1)/n*3.1416,key=i===n>>1;M.hexa([0,1,2,3,4,5,6,7].map(q=>{const w=q&1?a:b,e=q&2?r+d*(key?1.35:1):r;return[x+Math.cos(w)*e,y+Math.sin(w)*e,q&4?z+(key?.13:.07):z-t]}),{vis:44,tint:tone(k*1.1),b:.035,out:.015,stain:.25})}
+  for(let i=0;i<n;i++){const a=i/n*3.1416,b=(i+1)/n*3.1416,key=i===n>>1;M.hexa([0,1,2,3,4,5,6,7].map(q=>{const w=q&1?a:b,e=q&2?r+d*(key?1.35:1):r;return[x+Math.cos(w)*e,y+Math.sin(w)*e,q&4?z+(key?.13:.07)+(fine?.05:0):z-t]}),{vis:44,tint:(fine?dressed:tone)(k*1.1),b:fine?.018:.035,out:fine?.004:.015,stain:.25})}
 }
 // Projecting courses round a building with n sides, `r` from the middle to each side.
-function cornice(M: Masonry,f: T.Matrix4,n: number,r: number,y: number,list: [out:number,h:number][],teeth=0,k=1.12){
+function cornice(M: Masonry,f: T.Matrix4,n: number,r: number,y: number,list: [out:number,h:number][],teeth=0,k=1.12,fine=false){
+  const hew=fine?dressed:tone;
   for(const [out,h] of list){const w=2*(r+out)*Math.tan(Math.PI/n);
-    for(let i=0;i<n;i++){M.m.copy(over(f,0,0,0,i/n*6.2832));const side=n===4&&i&1?w/2-.7:w/2,s=Math.max(1,Math.round(2*side/(LIGHT?3:2)));for(let j=0;j<s;j++)M.slab(-side+j*2*side/s,y,r+out-.7-out,-side+(j+1)*2*side/s,y+h,r+out,{vis:44|(j?0:1)|(j<s-1?0:2),b:.03,out:.012,tint:tone(k),stain:.35})}
+    for(let i=0;i<n;i++){M.m.copy(over(f,0,0,0,i/n*6.2832));const side=n===4&&i&1?w/2-.7:w/2,s=Math.max(1,Math.round(2*side/(LIGHT?3:2)));for(let j=0;j<s;j++)M.slab(-side+j*2*side/s,y,r+out-.7-out,-side+(j+1)*2*side/s,y+h,r+out,{vis:44|(j?0:1)|(j<s-1?0:2),b:fine?.02:.03,out:fine?.004:.012,tint:hew(k),stain:fine?.2:.35})}
     y+=h}
-  if(teeth&&!LIGHT)for(let i=0;i<n;i++){M.m.copy(over(f,0,0,0,i/n*6.2832));const w=2*r*Math.tan(Math.PI/n),m=Math.round(w/teeth),top=y-list.at(-1)![1];for(let j=0;j<m;j++){const u=-w/2+(j+.5)*w/m;M.slab(u-.13,top-.3,r,u+.13,top,r+list.at(-1)![0]*.8,{vis:39,b:.02,out:.01,tint:tone(k),stain:.2})}}
+  if(teeth&&!LIGHT)for(let i=0;i<n;i++){M.m.copy(over(f,0,0,0,i/n*6.2832));const w=2*r*Math.tan(Math.PI/n),m=Math.round(w/teeth),top=y-list.at(-1)![1];for(let j=0;j<m;j++){const u=-w/2+(j+.5)*w/m;M.slab(u-.13,top-.3,r,u+.13,top,r+list.at(-1)![0]*.8,{vis:39,b:.02,out:.01,tint:hew(k),stain:.2})}}
   return y
 }
 const around=(M: Masonry,f: T.Matrix4,n: number,r: number,y0: number,y1: number,o: WallOptions&{open?:(i: number)=>Hole[]}={})=>{const w=2*r*Math.tan(Math.PI/n);for(let i=0;i<n;i++)wall(M,over(f,0,0,0,i/n*6.2832),w,y0,y1,{...o,z:r,odd:n===4?i&1:-1,holes:o.open?.(i)||[]})};
@@ -170,26 +211,27 @@ const patina=(k: Timber,amount=.75)=>paint(k,(c,x,y,z)=>{const n=noise(x*2.3+z*1
 const LIGHTHOUSE=[-107,-96,.3] as const;
 function lighthouse(M: Masonry,still: Still){
   const [x,z,ry]=LIGHTHOUSE,g=height(x,z),f=at(x,g,z,ry),k=new Timber(),c=new Cut();
-  // the foot: two broad steps on the rock
-  around(M,f,4,5.0,-3,.45,{h:.7,s:1.9,k:.95,t:.9});around(M,f,4,4.55,.45,1.15,{h:.7,s:1.8,k:1,t:.9});
-  // The first storey leans in a little. Its corners are stronger, and it has arched windows on two floors and blind arches above.
-  const lean=.035,R=4.05,win=(u: number,y: number,w: number,h: number): Hole=>({x:u,w,y0:y,y1:y+h,arch:true});
-  around(M,f,4,R,1.15,16.6,{h:.70,s:1.75,lean,k:1.12,open:i=>[...(i===0?[win(0,4.9,1.5,1.9)]:i===2?[win(0,3.6,1.0,1.4)]:[win(-1.5,4.6,.8,1.2),win(1.5,4.6,.8,1.2)]),win(-1.35,9.6,.85,1.25),win(1.35,9.6,.85,1.25),win(-1.9,13.2,1.0,1.1),win(0,13.2,1.0,1.1),win(1.9,13.2,1.0,1.1)]});
-  for(let i=0;i<4;i++)for(const e of[-1,1]){const w=over(f,0,0,0,i*1.5708);wall(M,over(w,e*(R-.62),0,0,0),1.25,1.15,16.6,{z:R+.22,lean:lean*.98,h:.93,s:2,t:.5,k:1.2,out:.05});}
-  cornice(M,f,4,R-.22,8.1,[[.22,.24],[.32,.18]]);cornice(M,f,4,R-.36,12.2,[[.18,.2]]);
-  let y=cornice(M,f,4,R-.54,16.4,[[.35,.35],[.62,.3],[.9,.34]],.8);
+  // the foot: three broad steps on the rock
+  around(M,f,4,5.0,-3,.45,{h:.7,s:1.9,k:.95,t:.9});around(M,f,4,4.62,.45,.95,{h:.5,s:2,fine:true,t:.9});around(M,f,4,4.34,.95,1.45,{h:.5,s:2,fine:true,t:.9});
+  // The first storey leans in a little. Its field is smooth, its corners are strong pale blocks, long and short in turn, and it has
+  // framed windows on two floors and an open gallery of arches under the cornice.
+  const lean=.035,R=3.98,win=(u: number,y: number,w: number,h: number): Hole=>({x:u,w,y0:y,y1:y+h,arch:true});
+  around(M,f,4,R,1.45,16.6,{h:.72,s:1.9,lean,k:1.1,fine:true,open:i=>[...(i===0?[win(0,4.9,1.5,1.9)]:i===2?[win(0,3.6,1.1,1.6)]:[win(-1.3,4.5,.9,1.5),win(1.3,4.5,.9,1.5)]),win(-1.25,9.3,.95,1.5),win(1.25,9.3,.95,1.5),...[-2.02,-.68,.68,2.02].map(u=>win(u,13.35,.86,1.35))]});
+  {const n=LIGHT?8:16,h=15.1/n;for(let i=0;i<4;i++){M.m.copy(over(f,0,0,0,i*1.5708));for(let j=0;j<n;j++)for(const e of[-1,1]){const y=1.45+j*h,z=R+.13-lean*(y-1.45),w=j&1?1.30:.80,o=z-.01,g=(j+i)&1?.45:0;M.slab(e<0?-o:o-w,y+.02,z-.5,e<0?-o+w:o,y+h-.02,z,{vis:44|(e<0?2:1)|(g?(e<0?1:2):0),b:.035,out:.008,chip:.4,tint:dressed(1.32),stain:.2})}}}
+  cornice(M,f,4,R-.20,8.0,[[.18,.16],[.36,.24]],0,1.3,true);cornice(M,f,4,R-.34,12.55,[[.16,.14],[.32,.22]],0,1.3,true);
+  let y=cornice(M,f,4,R-.54,16.4,[[.35,.35],[.74,.30],[1.22,.36]],.62,1.32,true);
   // a parapet, and a bronze triton at each corner
-  around(M,f,4,4.15,y,y+.85,{h:.42,s:1.2,t:.4,k:1.1});
-  for(let i=0;i<4;i++){const a=i*1.5708+.7854,q=5.35;k.add(figure('god'),{p:[Math.sin(a)*q,y+.95,Math.cos(a)*q],r:[0,a,0],s:1.35,...BRONZE});patina(k);c.use(0xf4e6c4);c.box(Math.sin(a)*q,y-.1,Math.cos(a)*q,1.15,1.1,1.15,{ry:a});k.tube([[Math.sin(a)*q+Math.cos(a)*.62,y+3.75,Math.cos(a)*q-Math.sin(a)*.62],[Math.sin(a)*(q+.4)+Math.cos(a)*.5,y+3.95,Math.cos(a)*(q+.4)-Math.sin(a)*.5],[Math.sin(a)*(q+.95)+Math.cos(a)*.4,y+4.35,Math.cos(a)*(q+.95)-Math.sin(a)*.4]],.05,BRONZE,8)}
-  // the second storey
-  const e8=y;around(M,f,8,2.85,y,y+9.4,{h:.67,s:1.4,lean:.02,k:1.14,open:i=>i&1?[]:[win(0,e8+2.0,.95,1.5),win(0,e8+6.0,.8,1.1)]});
-  for(let i=0;i<8;i++){const a=(i+.5)/8*6.2832;wall(M,over(f,0,0,0,a),.62,y,y+9.2,{z:3.02,lean:.018,h:1.15,s:2,t:.45,k:1.24})}
-  y=cornice(M,f,8,2.62,y+9.2,[[.3,.3],[.52,.26],[.74,.3]],.5);around(M,f,8,3.1,y,y+.7,{h:.36,s:1.1,t:.32,k:1.1});
-  // the third, and the columns round the fire
-  around(M,f,14,1.95,y,y+4.2,{h:.6,s:1.3,k:1.18,open:i=>i%7===0?[win(0,y+.9,.62,1.6)]:[]});y=cornice(M,f,14,1.86,y+4.2,[[.22,.24],[.42,.26]]);
-  M.m.copy(f);M.drum(2.1,2.1,.1,{p:[0,y-.04,0],rows:1,seg:14,tint:tone(1)});
-  for(let i=0;i<8;i++){const a=(i+.5)/8*6.2832;doric(c,Math.sin(a)*1.72,y,Math.cos(a)*1.72,2.9,.2,0xf8eed4)}
-  y=cornice(M,f,14,1.62,y+2.9,[[.32,.3],[.42,.2],[.62,.22]]);
+  around(M,f,4,4.25,y,y+.85,{h:.85,s:1.3,t:.4,k:1.12,fine:true});cornice(M,f,4,4.0,y+.85,[[.32,.14]],0,1.3,true);
+  for(let i=0;i<4;i++){const a=i*1.5708+.7854,q=5.45;k.add(figure('god'),{p:[Math.sin(a)*q,y+1.15,Math.cos(a)*q],r:[0,a,0],s:1.45,...BRONZE});patina(k);c.use(0xf4e6c4);c.box(Math.sin(a)*q,y-.1,Math.cos(a)*q,1.25,1.3,1.25,{ry:a});k.tube([[Math.sin(a)*q+Math.cos(a)*.66,y+4.15,Math.cos(a)*q-Math.sin(a)*.66],[Math.sin(a)*(q+.4)+Math.cos(a)*.5,y+4.35,Math.cos(a)*(q+.4)-Math.sin(a)*.5],[Math.sin(a)*(q+.95)+Math.cos(a)*.4,y+4.8,Math.cos(a)*(q+.95)-Math.sin(a)*.4]],.05,BRONZE,8)}
+  // the second storey: eight sides, a pale pilaster on every corner
+  const e8=y;around(M,f,8,2.72,y,y+9.4,{h:.70,s:2.2,lean:.02,k:1.14,fine:true,open:i=>i&1?[win(0,e8+5.9,.7,1.3)]:[win(0,e8+2.0,.95,1.9),win(0,e8+6.0,.8,1.3)]});
+  for(let i=0;i<8;i++){M.m.copy(over(f,0,0,0,(i+.5)/8*6.2832));for(let j=0;j<6;j++){const Y=y+j*1.53,z=2.99-.02*(Y-y);M.slab(-.24,Y+.015,z-.4,.24,Y+1.515,z+.05,{vis:35,b:.025,out:.004,chip:.4,tint:dressed(1.34),stain:.2})}}
+  y=cornice(M,f,8,2.50,y+9.2,[[.3,.3],[.56,.24],[.90,.32]],.46,1.32,true);around(M,f,8,2.95,y,y+.7,{h:.7,s:1.3,t:.32,k:1.15,fine:true});cornice(M,f,8,2.72,y+.7,[[.30,.12]],0,1.3,true);
+  // the third: round, with half columns against it, and the open ring of columns round the fire
+  around(M,f,14,1.72,y,y+4.2,{h:.7,s:1.3,k:1.16,fine:true,open:i=>i%7===0?[win(0,y+.9,.55,1.7)]:[]});for(let i=0;i<14;i+=2){const a=(i+.5)/14*6.2832+.2244;if(i%7)doric(c,Math.sin(a)*1.80,y,Math.cos(a)*1.80,4.2,.2,0xfff4da)}y=cornice(M,f,14,1.70,y+4.2,[[.22,.24],[.52,.28]],0,1.32,true);
+  M.m.copy(f);M.drum(2.1,2.1,.1,{p:[0,y-.04,0],rows:1,seg:14,tint:dressed(1)});
+  for(let i=0;i<8;i++){const a=(i+.5)/8*6.2832;doric(c,Math.sin(a)*1.72,y,Math.cos(a)*1.72,2.9,.2,0xfff4da)}
+  y=cornice(M,f,14,1.62,y+2.9,[[.32,.3],[.42,.2],[.70,.24]],0,1.32,true);
   // the bronze bowl and what burns in it
   c.use(BRONZE.c,1,{m:.8,ro:.45,w:.3});c.turn(0,y-.2,0,[[.5,0],[.32,.35],[.42,.6],[1.15,1.05],[1.55,1.55],[1.62,1.72],[1.5,1.72],[1.05,1.2],[0,1.0]],LIGHT?9:22);
   for(let i=0;i<16;i++){const a=i*2.4,r=1.15*Math.sqrt((i+.5)/16);k.ball(.34,{p:[Math.sin(a)*r,y+1.25+.3*(1-r),Math.cos(a)*r],s:[1.2,.7,1],...EMBER,e:i%3?2.6:.7,c:i%3?0xff6a20:0x3a1c10},7)}
@@ -220,7 +262,7 @@ function beacon(M: Masonry,still: Still,[x,z]: XZ,ry: number,colossus: boolean){
     for(let i=0;i<9;i++){const a=(i/8-.5)*3.6;k.add(new T.ConeGeometry(.09,1.35,5),{p:p(Math.sin(a)*.215,1.80+Math.cos(a)*.215,.0),r:[0,turn,0],...BRONZE,c:0xe0b04a,ro:.3});const q=k.g.at(-1)!,o=p(Math.sin(a)*.215,1.80+Math.cos(a)*.215,0);q.applyMatrix4(new T.Matrix4().makeTranslation(-o[0],-o[1],-o[2]).premultiply(new T.Matrix4().makeRotationAxis(V(0,0,1).applyMatrix4(m),-a)).premultiply(new T.Matrix4().makeTranslation(o[0],o[1],o[2])))}}
   else{around(M,f,10,2.35,-4.2,-.5,{h:.7,s:1.5,stain:.6,floor:0,k:.95});around(M,f,10,1.82,-.5,2.7,{h:.53,s:1.2,k:1.1});y=cornice(M,f,10,1.7,2.7,[[.2,.22],[.38,.24]],.4);M.m.copy(f);M.drum(1.9,1.9,.08,{p:[0,y-.06,0],rows:1,seg:12,tint:tone(1)});
     k.bar([0,y-.1,0],[0,y+.7,0],.09,IRONS,7);c.use(IRONS.c,1,IRONS);c.turn(0,y+.6,0,[[.12,0],[.34,.12],[.56,.5],[.5,.5],[.3,.18]],LIGHT?7:14);k.ball(.42,{p:[0,y+1.05,0],s:[1,.7,1],...EMBER},10);for(let i=0;i<5;i++)k.bar([Math.sin(i*1.3)*.4,y+1,Math.cos(i*1.3)*.4],[Math.sin(i*1.3+2)*.2,y+1.6,Math.cos(i*1.3+2)*.2],.05,wood(0x2a1a10),5);
-    k.bar([1.2,y-.2,1.2],[1.2,y+4.2,1.2],.06,wood(WOOD),8);for(const e of[false,true])k.add(sheet((u,v)=>[1.25+u*2,y+4.05-v*1-.2*u*u,1.2+.2*Math.sin(u*5.5)*u],16,8,e),{c:0x9c2f24,m:0,ro:1,w:.121})}
+    k.bar([1.2,y-.2,1.2],[1.2,y+4.2,1.2],.06,wood(WOOD),8);k.ball(.09,{p:[1.2,y+4.25,1.2],...BRONZE},8);pennant(k,[1.2,y+4.1,1.2],{l:2.7,w:.85,c:0x9c2f24})}
   // rings for the ropes
   if(!LIGHT)for(let i=0;i<4;i++){const a=i*1.5708+.4,r=colossus?2.66:1.9;k.tor(.2,.035,{p:[Math.sin(a)*r,.6,Math.cos(a)*r],r:[0,a,0],...IRONS},14)}
   both(still,k,c,f,.12);solid({x,z,hx:2,hz:2,ry});COL.push({stone:true,x,z,r:1.95,y0:g-3,y1:g+3.6})
@@ -228,6 +270,9 @@ function beacon(M: Masonry,still: Still,[x,z]: XZ,ry: number,colossus: boolean){
 // A jar with few faces, for the stacks.
 const jar=(c: Cut,x: number,y: number,z: number,s: number,tip=0)=>{c.use([0xb0603a,0xa85a38,0xbf7a4a,0x9c5534][own(0,4)|0],own(.8,1.1),{w:.02,ro:.85});const p=[[0,0],[.15,.33],[.188,.56],[.14,.73],[.06,.82],[.055,.93],[.08,.95]].map(([r,h])=>[r*s,h*s]);
   c.within(new T.Matrix4().makeRotationFromEuler(new T.Euler(tip,own(0,6.28),0,'YXZ')).setPosition(x,y,z),()=>{c.turn(0,0,0,p,LIGHT?5:8);if(!LIGHT)for(const e of[-1,1])c.box(e*.115*s,.72*s,0,.03*s,.2*s,.05*s,{rz:e*.45})})};
+// The boats at the quay, at the pier and at anchor: where they lie, half their length, and the colours of hull, band and sail.
+// boats.ts lets them rise and fall, and finds them by their places.
+export const MOORED: [x:number,z:number,ry:number,l:number,hull:number,band:number,sail:number][]=[[129.0,-98.2,3.05,6.2,0x6f4b30,0x2f5a6a,0xd9c8a5],[137.2,-99.6,.08,7,0x7a5334,0x9c3a26,0xe3d6ba],[154,-93.3,1.5708,8.2,0x5b3d29,0x9c7f48,0xc9a27a],[166,-107,-.7,6,0x6a4a34,0x4d6a45,0xd9c8a5]];
 // A merchant boat at its moorings. Its sail is furled along the yard. l: half its length.
 function trader(still: Still,x: number,z: number,ry: number,l: number,hullC: number,band: number,sailC: number){
   const k=new Timber(),c=new Cut(),b=l*.31,deck=.62+l*.03,rail=deck+.55,deep=1,sheer=l*.17,wide=(u: number)=>b*Math.sqrt(Math.max(0,1-Math.abs(u)**2.7)),up=(u: number)=>rail+sheer*Math.abs(u)**3.2*(u<0?1.25:1),flatC=(q: number)=>({c:q,m:0,ro:.85,w:.02});
@@ -265,14 +310,13 @@ function harbour(M: Masonry,still: Still){
   const {x0,x1,z0,z1,y}=QUAY,L=x1-x0,cx=(x0+x1)/2,O=new T.Matrix4(),k=new Timber(),c=new Cut();
   // the front, the two ends and the paving. The lowest courses are green with weed.
   wall(M,at(cx,0,z1,Math.PI),L,-2.6,y,{h:.78,s:2.1,t:.9,stain:.7,floor:0,k:1.05,b:.06});wall(M,at(x0,0,(z0+z1)/2,-1.5708),z0-z1,-1.4,y,{h:.78,s:1.9,t:.9,stain:.6,floor:0,k:1.05});wall(M,at(x1,0,(z0+z1)/2,1.5708),z0-z1,-1.4,y,{h:.78,s:1.9,t:.9,stain:.6,floor:0,k:1.05});
-  M.m.copy(O);c.use(0x8f8064,.6);c.box(cx,y-.4,(z0+z1)/2,L-.4,.38,z0-z1-.4);const st=LIGHT?4:1.75,pave=(a: number,b: number,p: number,q: number,h: number)=>{c.use([0xd9c8a4,0xcbb890,0xe4d6b6,0xc4b28e][own(0,4)|0],own(.82,1.05));c.box((a+b)/2,h-.25,(p+q)/2,b-a-.035,.25+own(-.03,.03),q-p-.035,{foot:.5,rx:own(-.006,.006)})};
-  for(let j=0;j*st*.8<z0-z1-.6;j++)for(let u=x0+.02-(j&1)*st*.5;u<x1-.1;u+=st)pave(Math.max(x0,u),Math.min(x1,u+st),z1+.75+j*st*.8,z1+.75+(j+1)*st*.8,y);
+  M.m.copy(O);c.use(0x5d523f,.6);c.box(cx,y-.44,(z0+z1)/2,L-.4,.38,z0-z1-.4);const PAVE=0xcfbf9d;c.paving(x0+.05,x1-.05,z1+.75,z0-.05,y,PAVE);
   for(let u=x0;u<x1-.1;u+=2.2)M.slab(u,y-.16,z1-.14,Math.min(x1,u+2.2),y+.12,z1+.75,{tint:tone(1.15),b:.05,stain:.4,floor:0});
   // stairs down to the water on both sides of the stone pier
   for(const [u,e] of[[139,1],[126.5,-1]] as const)for(let i=0;i<9;i++)M.slab(Math.min(u+e*i*.55,u+e*(i+1)*.55),-2.2,z1-1.7,Math.max(u+e*i*.55,u+e*(i+1)*.55),y-.05-i*.3,z1,{tint:tone(1.1),stain:.6,floor:0,b:.03});
   // the pier, with an honorary column at its end
   {const px=133,p1=-107,w=4.4,n=z1-p1;for(const e of[-1,1])wall(M,at(px+e*w/2,0,z1-n/2,e*1.5708),n,-4,1.75,{h:.8,s:2,t:.8,stain:.7,floor:0,k:1.05});wall(M,at(px,0,p1,Math.PI),w,-4.6,1.75,{h:.8,s:1.8,t:.8,stain:.7,floor:0,k:1.05});
-   for(let j=0;j<n/1.4;j++)for(let i=0;i<3;i++)pave(px-w/2+i*w/3,px-w/2+(i+1)*w/3,p1+j*1.4,p1+Math.min(n,(j+1)*1.4),1.85);c.use(0x8f8064,.6);c.box(px,1.2,p1+n/2,w-.4,.4,n-.4);
+   c.paving(px-w/2,px+w/2,p1,z1,1.85,PAVE,false);c.use(0x5d523f,.6);c.box(px,1.37,p1+n/2,w-.4,.4,n-.4);
    const f=at(px,1.8,p1+2.1,.4);around(M,f,4,1.15,0,1.3,{h:.65,s:1.2,k:1.15});cornice(M,f,4,1.05,1.3,[[.25,.22]]);doric(c,px,3.3,p1+2.1,5.6,.42,0xfffaec,1,1,true);k.add(figure('robed'),{p:[px,8.9,p1+2.1],r:[0,3.1,0],s:1.3,...BRONZE});patina(k,.5);k.bar([px-.6,8.9,p1+1.9],[px-.55,12.1,p1+1.9],.035,BRONZE,6)}
   // bollards with ropes, and rings on the wall
   for(let u=x0+2;u<x1;u+=6.2){c.use(0xb9a888);c.turn(u,y,z1+.5,[[.2,0],[.17,.35],[.25,.45],[.24,.62],[0,.68]],LIGHT?6:12);if(!LIGHT){k.tor(.19,.034,{p:[u+3,.95,z1-.1],r:[.15,0,0],...IRONS},14);k.box(.14,.14,.12,{p:[u+3,1.16,z1-.05],...IRONS})}}
@@ -291,14 +335,13 @@ function harbour(M: Masonry,still: Still){
   if(LIGHT)pile(149,-86.5,3,2);else{pile(148.5,-87.2,7,4);pile(137.6,-84,5,3);pile(160,-88,6,2)}for(let i=0;i<6;i++)jar(c,145.5+i*.55,y+.17,-85.3+own(-.5,.5),1,1.5);
   for(const [u,v,r,n] of[[154,-86.3,.1,1],[155.2,-86.5,.5,2],[154.5,-86.3,-.2,3],[141.6,-85.5,.2,4],[124.4,-82.6,.4,1],[163.4,-85,.2,2]])crate(k,1.1,.75,.85,[u,y+(n===3?1.13:.38),v],r,n);
   for(let i=0;i<9;i++){const l=i>6?2:i>3?1:0,o=[0,4,7][l];k.bar([144.5,y+.18+l*.31,-81.2-(i-o)*.36-l*.18],[149.5,y+.18+l*.31,-81.3-(i-o)*.36-l*.18],.17,wood([WOOD,PALE,DARK][i%3]),8)}
-  c.use(0xe9e2d2);for(let i=0;i<3;i++)drum(c,129.6+i*1.08,y,-83.6,.03*i,.52,2);for(let i=0;i<4;i++)c.box(135.3+(i&1)*.1,y+(i>>1)*.62,-82.2-(i%2)*1.5,2,.6,1.2,{ry:own(-.08,.08)});
+  c.use(0xe9e2d2);for(let i=0;i<3;i++)drum(c,129.6+i*1.08,y,-83.6,.03*i,.52,2);for(let i=0;i<4;i++)c.box(135.3+(i&1)*.1,y+(i>>1)*.6,-82.2-(i%2)*1.5,2,.6,1.2,{ry:own(-.08,.08)});
   for(let i=0;i<10;i++)k.ball(.38,{p:[157+(i%5)*.62+(i>4?.3:0),y+(i>4?.62:.24),-85.4+own(-.1,.1)],s:[1,.68,.8],r:[0,own(-.3,.3),0],c:[0xc9b07e,0xb89c6a,0xd6c294][i%3],m:0,ro:1,w:.12},10);
   // nets hung to dry between poles
   for(const u of[0,3,6])k.bar([121.6+u,y-.2,-81],[121.6+u,y+2.6,-81],.06,wood(DARK),6);k.bar([121.4,y+2.5,-81],[127.8,y+2.5,-81],.045,wood(PALE),6);
   if(!LIGHT){for(let i=0;i<=16;i++)cord(k,[[121.6+i*.375,y+2.5,-81],[121.65+i*.37,y+1.4-.2*Math.sin(i*.9),-80.8],[121.6+i*.375,y+.2,-80.6]],.011,{c:0x8f8a6a},4,3);for(let j=0;j<9;j++)cord(k,Array.from({length:7},(_,i)=>[121.6+i,y+2.3-j*.24-.10*Math.sin(i*1.6),-80.98+j*.045]),.011,{c:0x8f8a6a},9,3)}
   both(still,k,c,O.clone(),.1);
-  // boats at the quay, at the pier and at anchor
-  trader(still,129.0,-98.2,3.05,6.2,0x6f4b30,0x2f5a6a,0xd9c8a5);trader(still,137.2,-99.6,.08,7,0x7a5334,0x9c3a26,0xe3d6ba);trader(still,154,-93.3,1.5708,8.2,0x5b3d29,0x9c7f48,0xc9a27a);trader(still,166,-107,-.7,6,0x6a4a34,0x4d6a45,0xd9c8a5);
+  for(const o of MOORED)trader(still,...o);
   if(!LIGHT)for(const [a,b] of[[[129,1.9,-104],[131.2,1.9,-103]],[[137.4,1.9,-92.4],[135.2,1.9,-93]],[[146,2.2,-93.2],[143.4,2.5,-89.6]],[[162,2.2,-93.2],[163.9,2.5,-89.6]]]){const q=new Timber();cord(q,[a,[(a[0]+b[0])/2,1.5,(a[2]+b[2])/2],b],.03,{},8,4);place(still,q,new T.Matrix4())}
 }
 // The far mole carries a covered walk with columns, so that sailors enter past a row of white shafts.
@@ -331,9 +374,17 @@ const FACING=-.965,TERRACE={x0:-25,x1:25,z:14.6},STAIR=[25,48,6.2] as const;
 function temple(still: Still){
   const k=new Timber(),c=new Cut(),W=36,D=17.2,H=6.3,r=.64,S=1.29,bay=(W-1.5)/12,X=(i: number)=>-W/2+.75+i*bay,Z=(j: number)=>-D/2+.75+j*(D-1.5)/5,MARBLE=0xfffaec,WARM=0xf6e8c8,y0=TEMPLE.y+.15;
   // the terrace, its buttresses and the paving
-  {const {x0,x1,z}=TERRACE,C=0xe0cda4;for(const [a,b] of[[[x0,z],[x1,z]],[[x1,-z],[x0,-z]],[[x0,-z],[x0,z]]] as [XZ,XZ][])c.courses(a,b,-13,0,1.9,.8,C);c.courses([x1,z],[x1,-z],-13,0,1.9,.8,C,1.06);
-   for(let u=x0+2.5;u<x1;u+=5.6){c.use(C,.95);c.box(u,-13,z+.45,1.3,12.1,1.0,{foot:.7});c.box(u,-.9,z+.3,1.3,.5,.7)}for(const v of[-11.5,-8.5,8.5,11.5]){c.use(C,.98);c.box(x1+.45,-13,v,1.0,12.1,1.3,{foot:.7})}
-   c.use(0xf0e2c0);c.box(0,-.35,0,x1-x0+.9,.4,2*z+.9);c.use(0xeadab4,.95);for(const [a,b,d] of[[0,z,.5],[0,-z,.5]])c.box(a,.05,b,x1-x0+.6,.85,d);for(const e of[-1,1])c.box(x1,.05,e*(z+6.2)/2,.5,.85,z-6.2)}
+  {const {x0,x1,z}=TERRACE,C=0xd9c69e,sides=[[[x0,z],[x1,z]],[[x1,-z],[x0,-z]],[[x0,-z],[x0,z]],[[x1,z],[x1,-z]]] as [XZ,XZ][];
+   for(const [a,b] of sides)LIGHT?c.courses(a,b,-13,0,1.9,.8,C):c.ashlar(a,b,-13,0,3.0,1.3,C);
+   // Buttresses that grow broader towards the ground, block on block, under a sloping cap
+   const pier=(u: number,v: number,turned: boolean)=>{const n=LIGHT?1:9,H=11.6/n;for(let i=0;i<n;i++){const t=i/n,w=2.3-.55*t+own(-.05,.05),d=2.5-1.35*t+own(-.05,.05);c.use(C,own(.80,1.02)*(LIGHT?.9:1));turned?c.box(u+d/2-.05,-13+i*H,v,d,H-.05,w,{foot:.62}):c.box(u,-13+i*H,v+d/2-.05,w,H-.05,d,{foot:.62})}
+    c.use(0xeadab4,.95);turned?c.box(u+.5,-1.45,v,1.5,.32,1.9,{rz:-.55}):c.box(u,-1.45,v+.5,1.9,.32,1.5,{rx:.55})};
+   for(let u=x0+3;u<x1;u+=7.1)pier(u,z,false);for(const v of[-10.6,10.6])pier(x1,v,true);
+   // The coping and the low wall above it. Frost and earthquakes have thrown some of its blocks down.
+   c.use(0xf0e2c0,.9);c.box(0,-.33,0,x1-x0+.4,.36,2*z+.4);
+   for(const [a,b] of sides){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,front=a[0]===x1&&b[0]===x1,ry=-Math.atan2(uz,ux);for(let u=0;u<l-.1;){const e=Math.min(l,u+own(1.5,2.9)),m=(u+e)/2,x=a[0]+ux*m,y=a[1]+uz*m,s=own();u=e;if(front&&Math.abs(y)<6.4)continue;
+     c.use(0xeadab4,own(.80,1.06));c.box(x-uz*.12,-.36+own(-.02,.02),y+ux*.12,e-u+(e-(m*2-e))-.05,.42,1.1,{ry,foot:.7,under:true});if(s<.22&&!LIGHT){if(s<.07)c.box(x+uz*own(1,2),.0,y-ux*own(1,2),1.4,.6,.6,{ry:own(0,3),rz:.12});continue}
+     c.use(0xe2d1aa,own(.82,1.06));c.box(x,.05,y,(e-m)*2-.06,s<.4?.5:.9,.55,{ry})}}}
   // three steps
   for(let i=0;i<3;i++){c.use([0xe2d2ae,0xeedfbc,0xf8eccc][i]);const e=1.5-i*.5;if(LIGHT){c.box(0,i*.42+.05,0,W+2*e,.42,D+2*e);continue}
     const L=W+2*e,B=D+2*e;c.box(0,i*.42+.03,0,L-.1,.41,B-.1);for(const [len,q,s] of[[L,B/2,0],[L,-B/2,0],[B,L/2,1],[B,-L/2,1]] as const)for(let u=-len/2;u<len/2-.1;){const v=Math.min(len/2,u+own(1.6,2.5));c.use([0xe2d2ae,0xeedfbc,0xf8eccc][i],own(.84,1.08));const w=v-u-.03,m=(u+v)/2;s?c.box(q-Math.sign(q)*.45,i*.42+.05,m,.92,.42,w):c.box(m,i*.42+.05,q-Math.sign(q)*.45,w,.42,.92);u=v}}
@@ -370,8 +421,14 @@ function temple(still: Still){
   // an altar before the front, with two bronze tripods
   c.use(WARM);c.box(21.8,.05,0,1.8,1.2,4.6);c.use(MARBLE);c.box(21.8,1.25,0,2.1,.25,5);for(const e of[-1,1]){c.use(MARBLE);c.box(23,.05,e*7.6,1.5,1.7,1.5);k.add(figure(e>0?'god':'robed'),{p:[23,1.75,e*7.6],r:[0,1.5708,0],s:1.5,...BRONZE});patina(k)}
   // The stair to the town, between low walls that step down with it.
-  {const [a,b,w]=STAIR,n=LIGHT?14:42,run=(b-a-3)/n,drop=TEMPLE.y+.15-3.9;let y=0,u=a;for(let i=0;i<n;i++){const y2=y-drop/n;c.use(0xf4e6c4,own(.88,1.06));c.quad([u,y,w],[u,y2,w],[u,y2,-w],[u,y,-w],.95,.62,.62,.95);c.quad([u,y2,w],[u+run,y2,w],[u+run,y2,-w],[u,y2,-w],.8,1,1,.8);y=y2;u+=run;if(i===(n>>1)-1){c.quad([u,y,w],[u+3,y,w],[u+3,y,-w],[u,y,-w]);u+=3}}
-   const m=9,g=(b-a)/m;for(let i=0;i<m;i++)for(const e of[-1,1]){const p=(i*g)/(b-a),top=-drop*Math.max(0,p-.02)+.9;c.use(0xe0cda4,own(.9,1.04));c.box(a+(i+.5)*g,top-9,e*(w+.6),g,9,1.2,{foot:.6});c.use(0xf0e2c0);c.box(a+(i+.5)*g,top,e*(w+.6),g+.1,.2,1.4,{under:true});if(i%4===2){c.use(MARBLE);c.box(a+(i+.5)*g,top+.2,e*(w+.6),1,.9,1);k.add(figure(i%8===2?'robed':'god'),{p:[a+(i+.5)*g,top+1.1,e*(w+.6)],r:[0,1.5708,0],s:1.25,...flat(0xeee6d4,{})})}}}
+  {const [a,b,w]=STAIR,n=LIGHT?14:42,run=(b-a-3)/n,drop=TEMPLE.y+.15-3.9;let y=0,u=a;for(let i=0;i<n;i++){const y2=y-drop/n;
+    // Every step is laid of a few long stones, hollowed in the middle where people walk.
+    for(let v=-w;v<w-.1;){const e=LIGHT||w-v<3?w:v+own(1.7,3.4),k=own(.80,1.04)*(.90+.14*(1-Math.abs((v+e)/2/w)));c.use(0xeadab6,k);c.quad([u,y,e],[u,y2,e],[u,y2,v],[u,y,v],.95,.5,.5,.95);c.quad([u,y2,e],[u+run,y2,e],[u+run,y2,v],[u,y2,v],.72,1.06,1.06,.72);if(own()<.05)c.tuft([u+.05,y2,own(v,e)],0,0,own(.3,.55));v=e}
+    y=y2;u+=run;if(i===(n>>1)-1){c.use(0xeadab6,.96);c.quad([u,y,w],[u+3,y,w],[u+3,y,-w],[u,y,-w]);u+=3}}
+   const m=9,g=(b-a)/m,top=(q: number)=>-drop*Math.max(0,q/m-.02)+.9,C=0xd9c69e,W=w+1.2;for(let i=0;i<m;i++)for(const e of[-1,1]){const t=top(i);c.use(C,LIGHT?own(.9,1.04):.62);c.box(a+(i+.5)*g,t-9,e*(w+.6),g-.01,9,LIGHT?1.2:1.16,{foot:.6});c.use(0xf0e2c0,own(.86,1.04));c.box(a+(i+.5)*g,t,e*(w+.6),g+.1,.26,1.5,{under:true});if(i%4===2){c.use(MARBLE);c.box(a+(i+.5)*g,t+.26,e*(w+.6),1,.9,1);k.add(figure(i%8===2?'robed':'god'),{p:[a+(i+.5)*g,t+1.16,e*(w+.6)],r:[0,1.5708,0],s:1.25,...flat(0xeee6d4,{})})}
+     // the end of each length of wall looks down the stair
+     if(!LIGHT)c.ashlar([a+(i+1)*g,e*(w+.6)+.6],[a+(i+1)*g,e*(w+.6)-.6],t-2.6,t,1.3,1.3,C)}
+   if(!LIGHT){const cap=(q: number)=>top(Math.min(m-1,Math.floor(q/g))),low=(q: number)=>cap(q)-9;c.ashlar([a,W],[b,W],-drop-9,1.1,2.7,1.2,C,{cap,floor:low});c.ashlar([b,-W],[a,-W],-drop-9,1.1,2.7,1.2,C,{cap:q=>cap(b-a-q-.001),floor:q=>low(b-a-q-.001)})}}
   both(still,k,c,at(TEMPLE.x,y0,TEMPLE.z,FACING),.18)
 }
 
@@ -525,7 +582,7 @@ function strand(put: Put){
 }
 
 // Where fires burn all day: [x, y, z, size]. The game sets them alight (see weather() in loop.ts).
-export const flames=(): [number,number,number,number][]=>{const [a,b]=GATE;const [x,z]=LIGHTHOUSE,y=height(x,z)+37.1;return[[x,y,z,1.5],[x+.5,y,z-.3,.95],[x-.4,y,z+.4,.95],[a[0],height(...a)+4.2,a[1],.45],[TORCH[0]+b[0],TORCH[1]+height(...b),TORCH[2]+b[1],.6]]};
+export const flames=(): [number,number,number,number][]=>{const [a,b]=GATE;const [x,z]=LIGHTHOUSE,y=height(x,z)+37.1;return[[x,y,z,1.9],[x+.5,y,z-.3,.95],[x-.4,y,z+.4,.95],[a[0],height(...a)+4.2,a[1],.45],[TORCH[0]+b[0],TORCH[1]+height(...b),TORCH[2]+b[1],.6]]};
 const TORCH=[1.21,14.3,1.74];// in his raised hand, from the foot of the beacon
 // How often the first buildings here drew from the shared dice: all but the town, and the town. Later rocks and trees, some of
 // them solid, lie where they do because of it, so these draws are made up for.

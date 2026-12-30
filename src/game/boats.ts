@@ -9,6 +9,7 @@ import {PERCHES, ROCK, SAY, SHIP} from '../place.ts';
 import {BEACHES, COVES, SOULS, STACKS, shore, ship as wayOf, swell} from '../strait.ts';
 import {CABIN, CLUTTER, HULL, MODELS, beam, rail} from '../vessels.ts';
 import type {Hull, Kind} from '../vessels.ts';
+import {MOORED} from '../monuments.ts';
 import {faceId} from '../team.ts';
 import {STATION, height} from '../world.ts';
 import {capsule} from '../physics.ts';
@@ -20,7 +21,7 @@ import {towers} from './garrison.ts';
 import {feed, sayNext} from './notices.ts';
 import {husks, pace, turn} from './people.ts';
 import {killHusk, plan, spawnAt} from './raiders.ts';
-import {foam, makeFoam, clearFoam, spray} from './foam.ts';
+import {foam, makeFoam, makeRims, rimAt, clearFoam, spray} from './foam.ts';
 import {BALLISTA, BOAT, DECK, KNIFE} from './rules.ts';
 import {snd} from './sound.ts';
 import {fx, scene} from './stage.ts';
@@ -1071,6 +1072,22 @@ function makeModels() {
     m.frustumCulled = false;
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
+    // See Hewn in hull.ts: one run of triangles up close, a shorter one from afar and in the water's mirror, the shortest for shadows.
+    const g = m.geometry,
+      lod = g.userData.lod as number[] | undefined;
+    if (lod) {
+      const all = (g.index ?? g.attributes.position).count;
+      m.onBeforeShadow = () => g.setDrawRange(lod[1], all - lod[1]);
+      m.onBeforeRender = (_r, _s, eye) => {
+        const at = eye.matrixWorld.elements,
+          to = m.instanceMatrix.array;
+        let near = Infinity;
+        for (let i = 0; i < m.count; i++) near = Math.min(near, Math.hypot(at[12] - to[i * 16 + 12], at[13] - to[i * 16 + 13], at[14] - to[i * 16 + 14]));
+        // The scope brings a ship nearer: what counts is how large it looks.
+        const far = eye.userData.tall || near / eye.projectionMatrix.elements[5] > (k === 'ship' || k === 'galley' ? 32 : 18);
+        far ? g.setDrawRange(lod[0], all - lod[0]) : g.setDrawRange(0, lod[2]);
+      };
+    }
     return m;
   };
   models = {
@@ -1078,7 +1095,23 @@ function makeModels() {
     oar: many('oar', 160), hook: many('hook', 12), rope: many('rope', 40)
   };
   makeFoam();
+  makeRims();
+  // Boats at their moorings are part of the still world. Find them there, to let them rise and fall.
+  const m = new T.Matrix4(),
+    p = V();
+  scene.traverse(o => {
+    const batch = o as T.BatchedMesh;
+    if (!batch.isBatchedMesh) return;
+    for (let i = 0; i < batch.instanceCount; i++) {
+      p.setFromMatrixPosition(batch.getMatrixAt(i, m));
+      const at = MOORED.findIndex(([x, z]) => Math.abs(p.x - x) + Math.abs(p.z - z) < 0.001 && Math.abs(p.y) < 0.001);
+      if (at >= 0) moored.push({batch, i, at});
+    }
+  });
 }
+const moored: {batch: T.BatchedMesh; i: number; at: number}[] = [];
+// Where the waterline of each kind ends, and half its beam there.
+const LINES: Record<Kind, [l: number, b: number, reach: number]> = {ship: [11.7, 3.25, 1.15], galley: [14.6, 2.25, 0.95], skiff: [3.45, 0.86, 0.5], fire: [3.45, 0.86, 0.5]};
 const oarAt = (v: Vessel, side: number, w: number, y: number, sweep: number, dip: number) => {
   // Out over the rail: the blade swings along the hull and dips at the end of each pull.
   Q.setFromEuler(E.set(0, side > 0 ? -sweep : Math.PI + sweep, -dip, 'YXZ'));
@@ -1091,11 +1124,22 @@ const paintOf = (v: Vessel) => paints.get(v) ?? (paints.set(v, painted++ % 2), p
 export function drawBoats() {
   if (!models || !ship) return;
   for (const k in models) models[k].count = 0;
+  let rims = 0;
+  MOORED.forEach(([x, z, ry, l]) => rimAt(rims++, x, z, ry, l * 0.97, l * 0.29, 0.45, 0.7));
+  for (const {batch, i, at} of moored) {
+    const [x, z, ry] = MOORED[at],
+      t = U.time.value * 0.8 + at * 2.1;
+    batch.setMatrixAt(i, M.compose(a1.set(x, swell(x, z, U.time.value) * 0.35, z), Q.setFromEuler(E.set(0.008 * Math.sin(t * 0.7), ry, 0.022 * Math.sin(t), 'YXZ')), ONE));
+  }
   const put = (k: string, m: T.Matrix4) => {
     const q = models![k];
     if (q.count < q.instanceMatrix.count) q.setMatrixAt(q.count++, m);
   };
   for (const v of vessels) {
+    if (v.st !== 'gone' && v.st !== 'beached') {
+      const [l, b, reach] = LINES[v.kind];
+      rimAt(rims++, v.p.x, v.p.z, v.yaw, l, b, reach, 0.85);
+    }
     if (v.kind === 'fire') {
       put('skiff', v.m);
       if (v.st === 'row') put('load', v.m);

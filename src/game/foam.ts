@@ -48,6 +48,56 @@ void main(){// a net of threads that closes where the foam is fresh and thins ou
   mesh.renderOrder = 0;
   scene.add(mesh);
 }
+// The white line where a hull meets the sea: a ring round each waterline that rides the swell with it, all of them in one drawing.
+let rim: T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> | null = null;
+let who: T.InstancedBufferAttribute;
+let size: T.InstancedBufferAttribute;
+export function makeRims() {
+  const n = LIGHT ? 24 : 56,
+    most = 100,
+    p: number[] = [],
+    ix: number[] = [];
+  for (let i = 0; i <= n; i++) for (const o of [-0.25, 0.25, 1]) p.push((i / n) * 6.28318, o, 0);
+  for (let i = 0; i < n; i++) for (const j of [0, 1]) ix.push(i * 3 + j, i * 3 + j + 1, i * 3 + j + 3, i * 3 + j + 3, i * 3 + j + 1, i * 3 + j + 4);
+  const g = new T.InstancedBufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setIndex(ix);
+  who = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4);
+  size = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4);
+  g.setAttribute('who', who);
+  g.setAttribute('size', size);
+  g.instanceCount = 0;
+  rim = new T.Mesh(
+    g,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      uniforms: {time: U.time, tN: U.tN},
+      // who: where it floats, which way it points and how strong its foam is. size: half its length and beam, how far the foam reaches.
+      vertexShader: `attribute vec4 who,size;uniform float time;varying vec2 s;varying float o,k;${SWELL}
+void main(){float a=position.x,z=sin(a),x=sign(cos(a))*pow(max(0.,1.-pow(abs(z),2.6)),.5);if(abs(cos(a))<.001)x=0.;vec2 q=vec2(x*size.y,z*size.x),n=normalize(vec2(x/size.y,z*abs(z)/size.x)+1e-5);
+ o=position.y;s=q+n*o*size.z;q+=n*o*size.z*(.8+.25*sin(time*1.1+a*3.)+.15*sin(time*1.9-a*7.));
+ float c=cos(who.z),d=sin(who.z);vec2 p=who.xy+vec2(c*q.x+d*q.y,c*q.y-d*q.x);k=who.w;s+=vec2(0.,time*.10)+who.w*7.;
+ gl_Position=projectionMatrix*viewMatrix*vec4(p.x,swell(p,time).x+.05,p.y,1.);}`,
+      fragmentShader: `varying vec2 s;varying float o,k;uniform sampler2D tN;
+void main(){float f=texture2D(tN,s*.31).r*.55+texture2D(tN,s*.93+.3).r*.45,e=max(o,0.);float b=texture2D(tN,s*.07+.6).r;float a=smoothstep(.36+.40*e,.62+.38*e,f+.34*(b-.5))*(1.-e*e)*k;
+ if(a<.01)discard;gl_FragColor=vec4(vec3(.86,.93,.95)*(.70+.40*f),a*.72);
+ #include <colorspace_fragment>
+}`
+    })
+  );
+  rim.frustumCulled = false;
+  scene.add(rim);
+}
+// Lay the ring round a hull afloat. The first call of a frame starts over.
+export function rimAt(i: number, x: number, z: number, yaw: number, l: number, b: number, reach: number, k: number) {
+  if (!rim || i >= 100) return;
+  who.setXYZW(i, x, z, yaw, k);
+  size.setXYZW(i, l, b, reach, 0);
+  rim.geometry.instanceCount = i + 1;
+  who.needsUpdate = size.needsUpdate = true;
+}
 // A patch of foam: how wide, for how long, how thick, and how far it spreads.
 export function foam(x: number, z: number, wide: number, life: number, thick = 1, spread = 1) {
   if (!mesh) return;
