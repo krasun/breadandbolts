@@ -31,7 +31,8 @@ export const RELOAD = 1.8;
 export const OWN_BOLT = SHIP ? 4 : 8; // What the caravan loses when you hit a wagon.
 export const OWN_SOUL = 10; // What the ship loses when you hit one of the people on her.
 // The opening of a round in seconds: close to what you protect, back to your place, and the arbalest coming up.
-export const INTRO = {hold: 3.4, fly: SHIP ? 3.4 : 2.8, rise: 0.75};
+// Time spent reading the mission on the loading screen counts towards the first, down to a short look.
+export const INTRO = {hold: 3.4, look: 1.3, fly: SHIP ? 3.4 : 2.8, rise: 0.75};
 export const RESPAWN = 5; // Down for this long, then you choose a post.
 
 // ---------- towers ----------

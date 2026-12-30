@@ -98,15 +98,13 @@ function askToMove(spot: HTMLElement) {
 // The opening picture of the place shows at once. Whatever is still being shaped finishes behind it, because a new page
 // would have to start over.
 async function moveTo(place: Place) {
-  const picture = SITE?.pictures[plain(place)][0];
-  if (picture) {
-    const img = ld.querySelector('img')!;
+  if (SITE) {
     ld.classList.remove('go');
     document.body.append(ld);
     ld.style.setProperty('--p', '0');
     ld.style.setProperty('--b', '24px');
     $('lt').textContent = 'Loading';
-    img.src = picture;
+    dress(plain(place));
     $('menu').inert = true;
     await Promise.race([shapeAhead(place), new Promise(r => setTimeout(r, 4000))]);
   }

@@ -98,7 +98,13 @@ button{font:inherit;font-weight:700;line-height:1.2;color:var(--ink);background:
 @keyframes n-cutl{from{opacity:0;transform:translate(-12px,-12px) rotate(-60deg)}}
 @keyframes n-cutr{from{opacity:0;transform:translate(12px,-12px) rotate(60deg)}}
 @keyframes n-wave{from{transform:scaleX(0)}45%{transform:scaleX(1.12) skewY(5deg)}72%{transform:scaleX(.96) skewY(-3deg)}}
-body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:5;pointer-events:none;transition:height .45s ease}body::before{top:0}body::after{bottom:0}body.cine::before,body.cine::after{height:9vh}.cine #hud>:not(#reward){opacity:0!important;transition:opacity .3s}.intro #hud>#msg{opacity:1!important}.intro #msg{top:auto!important;bottom:13vh}
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:5;pointer-events:none;transition:height .45s ease}body::before{top:0}body::after{bottom:0}body.cine::before,body.cine::after{height:9vh}.cine #hud>:not(#reward){opacity:0!important;transition:opacity .3s}
+/* The mission of a newcomer's round. The loading screen and the opening set it alike, black bars and all, so one becomes the other. */
+.intro #hud{transition:none}.intro #hud>#msg,#load .say{position:absolute;left:0;right:0;top:auto;bottom:13vh;width:auto;margin:0;padding:0 24px;text-align:center;text-shadow:0 2px 4px #0e1520,0 1px 14px #0e1520}.intro:not(.back) #hud>#msg{opacity:1!important;transition:none}
+.intro #hud>#msg h2,#load .say h2{font:400 clamp(28px,3.6vw,46px)/1.1 Rakkas,Georgia,serif}.intro #hud>#msg p,#load .say p{margin:.35em auto 0;max-width:90%;font-size:clamp(17px,1.6vw,22px);line-height:1.25;text-wrap:balance}
+#load:not(.tale) .say{display:none}#load.tale{transition-duration:.45s}#load.tale:before,#load.tale:after{content:"";position:absolute;z-index:1;left:0;right:0;height:9vh;background:#000}#load.tale:before{top:0}#load.tale:after{bottom:0}
+.tale .lw{inset:0;width:auto;transform:none;z-index:2}.tale .nm{position:absolute;top:calc(9vh + 22px);left:0;right:0;text-align:center;font-size:clamp(22px,2.4vw,30px)}
+.tale .trk{position:absolute;left:50%;bottom:calc(4.5vh - 3px);width:min(520px,78vw);margin:0;transform:translateX(-50%)}.tale .trk:before{background:#fffaf026}.tale #lt{position:absolute;left:0;right:0;bottom:calc(4.5vh - 22px);text-align:center;font-size:13px;line-height:1;opacity:.7}@media(max-height:700px){.tale #lt{display:none}.tale .trk{bottom:calc(4.5vh - 10px)}}
 #chain{position:absolute;left:50%;bottom:calc(3% + 58px);transform:translateX(-50%);text-align:center;color:#fffaf0;font-size:16px}
 #chain.max{color:var(--cy)}
 #fuse{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;opacity:.6;pointer-events:none;background:conic-gradient(#fffaf0 var(--a,0deg),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px))}
@@ -210,8 +216,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 </div>
 <div id="br"><div id="quiver" title="Bolts remaining"><svg aria-hidden="true" viewBox="0 0 36 14" fill="currentColor"><path d="M0 1l9 1 5 4h12V3l10 4-10 4V8H14l-5 4-9 1 5-6z"/></svg><span id="ammo" aria-label="Bolts remaining">100</span></div><button id="shoot">Shoot</button></div><div id="msg"><h2></h2><p></p></div><div id="feed"></div>
 <div id="down" hidden><h2 role="status"></h2><b></b></div><div id="post" class="pd tw" hidden><svg viewBox="-8 -10 16 17" fill="currentColor" aria-hidden="true"><path d="M0-9 6 6 0 3-6 6z"/></svg><em>Ledge</em></div><div id="mine" class="pd tw" hidden><svg viewBox="-8 -9 16 17" fill="currentColor" aria-hidden="true"><path d="M-7 5V-1h4v-5h6v5h4v6z"/></svg><em>Mine entrance</em></div>
-<div id="team"><div id="caravan" class="mate" role="img"><img alt="" src="{{WAGON}}"></div><div id="mates" role="list" aria-label="Defenders"></div></div><div id="walk" role="img" aria-label="Move with W A S D or the arrow keys"><div><kbd class="up">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div><kbd class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(0 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(270 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(180 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(90 12 12)"/></svg></kbd></div></div><div id="tut" role="group" aria-label="Controls"><button data-key="KeyF"><kbd>F</kbd>Focus</button><button data-key="KeyZ"><kbd>Z</kbd>Sit</button><button data-key="Space"><kbd>Space</kbd>Jump</button></div><div id="raise" role="status"></div><div id="pn" hidden></div></div>
-<div id="load"><img alt="" fetchpriority="high" src="{{OPEN}}"><div class="lw"><b class="nm">Bread and Bolts</b><div class="trk"><i></i><svg viewBox="0 0 64 20" width="64" height="20" aria-hidden="true"><path d="M10 10h40" stroke="#e2b777" stroke-width="2.4"/><path d="M48 4l15 6-15 6 4-6z" fill="#e9e1d2"/><path d="M0 3l9 0 6 7-6 7-9 0 5-7z" fill="#c4452f"/></svg></div><span id="lt">Loading</span></div></div>
+<div id="team"><div id="caravan" class="mate" role="img"><img alt=""></div><div id="mates" role="list" aria-label="Defenders"></div></div><div id="walk" role="img" aria-label="Move with W A S D or the arrow keys"><div><kbd class="up">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div><kbd class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(0 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(270 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(180 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(90 12 12)"/></svg></kbd></div></div><div id="tut" role="group" aria-label="Controls"><button data-key="KeyF"><kbd>F</kbd>Focus</button><button data-key="KeyZ"><kbd>Z</kbd>Sit</button><button data-key="Space"><kbd>Space</kbd>Jump</button></div><div id="raise" role="status"></div><div id="pn" hidden></div></div>
+<div id="load"><img alt="" fetchpriority="high"><div class="say"><h2></h2><p></p></div><div class="lw"><b class="nm">Bread and Bolts</b><div class="trk"><i></i><svg viewBox="0 0 64 20" width="64" height="20" aria-hidden="true"><path d="M10 10h40" stroke="#e2b777" stroke-width="2.4"/><path d="M48 4l15 6-15 6 4-6z" fill="#e9e1d2"/><path d="M0 3l9 0 6 7-6 7-9 0 5-7z" fill="#c4452f"/></svg></div><span id="lt">Loading</span></div></div>
 <div class="pane" id="menu" hidden><h1>Bread and Bolts</h1><p id="blurb"></p><div id="stats" hidden></div><div id="story"><p>After years of battle on the borders of the Roman world, you are on the road home from the East, back to your family.</p><p>Deep in the desert, your group finds a salt caravan stuck below a broken aqueduct.</p><p>It is your only hope of food and rest. But raiders are coming.</p><p>You have your fellow legionaries, one arbalest and 100 bolts. Hold out until the raiders give up.</p></div><button id="go">Resume</button><div id="move" role="alertdialog" aria-labelledby="where" aria-describedby="cost" hidden><b id="where"></b><span id="cost">This restarts the game.</span><div><button id="leave" type="button">Yes</button><button id="stay" type="button">No</button></div></div>
 <p id="touchHelp">Drag the scene to aim. Tap Shoot to fire, or keep your thumb on it and drag to aim. Move with your left thumb: the stick follows it to wherever it lands. In the tower view the stick pans. Push farther to sprint. Tap Cover to crouch, sit or stand. Tap Focus to zoom. In Towers, tap a foundation to build or a target to direct fire. Tap Ledge to return to your opening position.</p>
 <div class="set"><label>Sensitivity<input id="sens" type="range" min=".2" max="2.5" step=".05" value="1"></label><div><label for="vol">Volume</label><div id="sound"><button id="mute" type="button" aria-label="Mute" title="Mute" aria-pressed="false"><svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><input id="vol" type="range" min="0" max="1" step=".05" value=".8"></div></div><label class="tick"><input id="music" type="checkbox" checked>Music</label><label class="tick" hidden><input id="full" type="checkbox">Full screen</label><label class="tick" hidden><input id="buzz" type="checkbox">Vibration</label><div><label for="gfx">Graphics</label><div id="look"><select id="gfx"><option value="auto">Adaptive</option><option value="full">Full</option><option value="light">Light, for slow computers</option></select><div id="ask" role="group" aria-label="Restart the round?" hidden><span role="alert">This restarts the round.</span><button id="yes" type="button">Restart</button><button id="no" type="button">Cancel</button></div></div></div></div></div>
@@ -229,22 +235,38 @@ function showProgress(value,label){
   if(label)document.getElementById('lt').textContent=label;
 }
 let blocked=false;
+// A failure needs room for its words, so the mission makes way.
+const plainly=()=>{document.getElementById('load').classList.remove('tale');return document.getElementById('lt')};
 function noGraphics(){
   blocked=true;
-  document.getElementById('lt').textContent='This browser cannot draw 3D (WebGL 2 is off). Turn on graphics acceleration in the browser settings, restart it and try again.';
+  plainly().textContent='This browser cannot draw 3D (WebGL 2 is off). Turn on graphics acceleration in the browser settings, restart it and try again.';
 }
 function loadFailure(){
   forgetStored();
   if(blocked)return;
-  document.getElementById('lt').textContent='Could not load the game. Check your connection and WebGL 2 support, then reload.';
+  plainly().textContent='Could not load the game. Check your connection and WebGL 2 support, then reload.';
 }
 // The world is shaped by three workers that start before the game itself has arrived (see crew.ts).
 // Whatever goes wrong with them, the game shapes the world on its own.
 var CREW,PLACE=(at=>/\bship\b/.test(at)?'ship':/\b(mountain-gates|village)\b/.test(at)?'mountain-gates':'')(/^\/(ship|village|mountain-gates)\/?$/.test(location.pathname)?location.pathname:location.hash);
 if(PLACE)document.title='Bread and Bolts: The '+(PLACE==='ship'?'Crossing':'Mountain Gates');
-// The opening picture of each other place, and what stands for its people on the roster.
-const VIEW={'mountain-gates':['{{GATES}}','{{VILLAGE}}'],ship:['{{STRAIT}}','{{SHIP}}']};var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
-if(PLACE){document.querySelector('#load img').src=VIEW[PLACE][0];document.querySelector('#caravan img').src=VIEW[PLACE][1]}
+// Each place close up, as its opening starts, as you see it from your post, and what stands for its people on the roster.
+const VIEW={'':['{{OPEN}}','{{LEDGE}}','{{WAGON}}'],'mountain-gates':['{{GATES}}','{{PASS}}','{{VILLAGE}}'],ship:['{{STRAIT}}','{{SHORE}}','{{SHIP}}']},MISSION={{MISSION}};
+// Only newcomers see the opening (see mission.ts). Everyone else starts at their post, so they load with that picture.
+const fresh=()=>{let played=0;try{played=+localStorage.getItem('bread-and-bolts-played')||0}catch{}return played<{{TRAINED}}&&!location.hash.includes('test')&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
+const viewOf=place=>VIEW[place][fresh()?0:1];
+// Sets the loading screen for a place. TOLD: since when a newcomer can read the mission there.
+var TOLD=0;
+function dress(place){
+  const load=document.getElementById('load'),say=load.querySelector('.say'),tale=fresh();
+  load.querySelector('img').src=viewOf(place);load.classList.toggle('tale',tale);
+  [say.children[0].textContent,say.children[1].textContent]=MISSION[place];
+  if(tale)TOLD=performance.now();
+  return tale
+}
+if(dress(PLACE))document.body.classList.add('cine','intro');
+document.querySelector('#caravan img').src=VIEW[PLACE][2];
+var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
 // How the world is to be shaped, or nothing where no worker may do it.
 function wish(){
   if(/light/.test(location.hash)||typeof Worker==='undefined')return;
@@ -296,7 +318,7 @@ function prepare(place,shape){
   if(!SITE)return Promise.resolve();
   if(!fetchedAhead[place]){
     fetchedAhead[place]=true;
-    for(const url of SITE.pictures[place])fetch(url).then(r=>r.blob()).catch(()=>{})
+    for(const url of[viewOf(place),VIEW[place][2],...SITE.scans[place]])fetch(url).then(r=>r.blob()).catch(()=>{})
   }
   const w=shape&&wish();if(!w)return Promise.resolve();
   return shapedAhead[place]||=(async()=>{

@@ -97,6 +97,8 @@ const ship: typeof desert={
   charge:'Ship',guard:'Ship guard',mound:'Post',laying:'Letting in the sea'
 };
 export const SAY=SHIP?ship:GATES?village:desert;
+// The build puts these on the loading screen, under the names index.html has for the places.
+export const MISSION=Object.fromEntries(Object.entries({'':desert,'mountain-gates':village,ship}).map(([k,o])=>[k,[o.protect,o.goal]]));
 export const STORY=SHIP?[
   'After years of battle on the borders of the Roman world, you are on the long road home from the far east, back to your family.',
   'Beyond the mountains you reach the sea. A merchant ship was to take your group across the strait, but raiders found her first. Her mast is broken, and the current carries her towards the village.',

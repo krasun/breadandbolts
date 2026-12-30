@@ -1,5 +1,6 @@
 // The opening of a round. The camera starts close to what you protect and says what to do, then draws back to your place, and
 // the arbalest comes up from below. Any key or click skips it, and people who asked for less motion only get the words.
+// The loading screen already shows the first frame with the same words, so the game takes over from it without a cut.
 // Only newcomers see it: once practice is over for a player, so is this.
 import * as T from 'three';
 import {V, lerp, sstep} from '../core.ts';
@@ -12,12 +13,16 @@ import {INTRO} from './rules.ts';
 import {cam} from './stage.ts';
 import {S, TEST, reduced} from './state.ts';
 
-const {hold, fly, rise} = INTRO;
+const {fly, rise} = INTRO;
+let hold = INTRO.hold;
 export function present(show = !TEST && !reduced.matches) {
   if (!show) {
     say(SAY.protect, 6, '', SAY.goal);
     return;
   }
+  // Whoever read the mission while the game loaded waits less for the camera.
+  const read = S.mode === 'menu' && TOLD ? (performance.now() - TOLD) / 1000 : 0;
+  hold = Math.max(INTRO.look, INTRO.hold - read);
   S.intro = hold + fly;
   document.body.classList.add('cine', 'intro');
   cut();
@@ -27,7 +32,7 @@ export function endIntro(skipped = false) {
   if (!S.intro) return;
   S.intro = 0;
   S.rise = rise;
-  document.body.classList.remove('cine', 'intro');
+  document.body.classList.remove('cine', 'intro', 'back');
   if (skipped) {
     cut();
     say(SAY.protect, 3.5, '', SAY.goal);
@@ -61,6 +66,7 @@ export function introCam(dt: number) {
   cam.position.copy(eye);
   cam.lookAt(look);
   if (k > 0) {
+    document.body.classList.add('back'); // The words go as the camera leaves.
     // Up first, so that it comes in over the edge of the ledge.
     cam.position.lerpVectors(eye, mine, k).setY(lerp(eye.y, mine.y, sstep(0, 0.75, k)) + Math.sin(Math.PI * k) * (SHIP ? 9 : 3));
     cam.quaternion.slerp(turn, sstep(0.1, 1, k));

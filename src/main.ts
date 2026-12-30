@@ -176,8 +176,10 @@ async function load() {
     begin(true);
     if (away) pause();
   }
+  // Without an opening after all, its frame goes too.
+  if (!S.intro) document.body.classList.remove('cine', 'intro');
   ld.classList.add('go');
-  setTimeout(() => ld.remove(), 180);
+  setTimeout(() => ld.remove(), ld.classList.contains('tale') ? 480 : 180);
   startLoop();
 }
 load().catch(error => {
