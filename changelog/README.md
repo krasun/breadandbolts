@@ -6,6 +6,7 @@ What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newe
 
 - **The Crossing.** Beyond the mountains lies the sea. The merchant ship that was to take you across has lost her mast and drifts through a strait like the Dardanelles. Eight people are on board. Bring all of them to the village alive.
 - **She moves, so you move.** Shoot from the ledge, a lighthouse, a wreck, a pier or the harbour. Each is the best place for a part of her way.
+- **See her far side.** The ship used to hide the boats that tied up behind her. Now you can also shoot from the Rock, across the water. Every other boat with boarders rows round to the side of the village, and the raiders change sides when you do.
 - **Raiders in boats.** Shoot the steersman and a boat runs wild. Shoot the hook on the ship's rail and the whole boat falls behind.
 - **Fire ships.** They come from the third wave on, full of oil jars. Blow them up while they are far away, best of all beside another boat.
 - **Tacfarinas has a galley.** It comes for the ship in the last wave, with a ballista on deck.

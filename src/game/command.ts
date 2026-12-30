@@ -249,6 +249,7 @@ const ICONS: Record<string, string> = {
   Lighthouse: '<path d="M-2.6-3.6h5.2L4 7h-8zM-2-8h4v3h-4zM-3.4-5h6.8v1.2h-6.8zM-4-7.6l-3.4-1v3.2l3.4-1zM4-7.6l3.4-1v3.2l-3.4-1z"/>',
   Wreck: '<path d="M-7.5 1.5 6.8 3.6 4.4 7h-9.2zM-1.6 1-.6-8.4 1-8.2.2 1.3zM1.4-7.4 6.4-2 1-.6z"/>',
   Pier: '<path d="M-8-3H8v2.6H-8zM-6.4.4h2.2V7h-2.2zM-1.1.4h2.2V7h-2.2zM4.2.4h2.2V7H4.2zM-6.4-6h2.2v3h-2.2zM4.2-6h2.2v3H4.2z"/>',
+  Rock: '<path d="M-5.6 3-3.4-4.6.6-7.6 3.6-3 5.8 3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M-8 6.4q2-2 4 0t4 0 4 0 4 0"/>',
   Harbour: '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M0-3.6V6.4M-3.4-1.4h6.8M-6.4 1.4C-6 4.6-3.4 6.4 0 6.4S6 4.6 6.4 1.4"/><circle cy="-5.6" r="1.9" fill="none" stroke="currentColor" stroke-width="1.7"/>'
 };
 const CRAG = '<path d="M-8 6-2.5-6 1 0 3.5-3.5 8 6z"/>';

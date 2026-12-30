@@ -7,7 +7,7 @@ const file=new URL('../bread-and-bolts.html',import.meta.url).href,places=['dese
 const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--ignore-gpu-blocklist']});
 try{
   await Promise.all(places.map(async place=>{
-    const count={desert:2,'mountain-gates':4,ship:5}[place];
+    const count={desert:2,'mountain-gates':4,ship:6}[place];
     for(const [width,height] of sizes){
       const phone=width<1000||height<500,context=await browser.newContext({viewport:{width,height},hasTouch:phone,isMobile:phone}),page=await context.newPage(),errors: string[]=[];
       page.on('pageerror',e=>errors.push(e.message));

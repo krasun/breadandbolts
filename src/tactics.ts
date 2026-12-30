@@ -2,7 +2,7 @@ import {V,rnd,clamp} from './core.ts';
 import {height,STATION,OBST} from './world.ts';
 import {ORIGINS,ARRIVALS} from './routes.ts';
 import {free} from './bodies.ts';
-import {GATES,GOAT,SHIP,underBridge} from './place.ts';
+import {GATES,GOAT,ROCK,SHIP,underBridge} from './place.ts';
 import type {Aim, GameState, Husk, Origin, Vec, WaveType, XZ} from './types.ts';
 import type {Tower} from './towers.ts';
 
@@ -77,6 +77,8 @@ export function flank(h: Husk,player: Vec,sites: Vec[],raiders: Husk[],towers: T
   return best?V(best.x,height(best.x,best.z),best.z):null
 }
 
+// How much more the archers in the boats want you while you stand on the Rock.
+const ROCK_DRAW=.4;
 // Pick a target before drawing and commit to it through the release.
 export function chooseTarget(h: Husk,towers: Tower[],s: GameState): Aim{
   if(h.type==='lob')return towers.filter(w=>w.grow>=1&&!w.burn&&w.m.position.distanceTo(h.p)<85).sort((a,b)=>b.men.length-a.men.length)[0]||'c';
@@ -85,7 +87,9 @@ export function chooseTarget(h: Husk,towers: Tower[],s: GameState): Aim{
   if(h.type==='sling'&&reach&&s.view==='archer'&&(s.pose!==2||rnd()<.3))return 'p';
   const marksman=h.type==='glint'||h.type==='chief';
   const exposed=s.pose!==2&&s.view==='archer';
-  const scores={c:1.1+rnd(.45),p:(exposed?.76:.22)+(marksman?.55:0)+rnd(.74)};
+  // On the Rock you stand among the boats, so their archers pick you more often.
+  const amid=h.boat&&s.mound&&s.perch===ROCK?ROCK_DRAW:0;
+  const scores={c:1.1+rnd(.45),p:(exposed?.76:.22)+(marksman?.55:0)+amid+rnd(.74)};
   let target: Aim=reach&&scores.p>scores.c?'p':'c',score=scores[target as 'p' | 'c'];
   for(const tower of towers){
     const dist=Math.hypot(h.p.x-tower.x,h.p.z-tower.z);

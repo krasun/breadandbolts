@@ -6,6 +6,7 @@ import {LIGHT} from '../light.ts';
 import {GATES, GREEN, PERCHES, SAY} from '../place.ts';
 import {MOUND, height, mound, STATION} from '../world.ts';
 import {SOLIDS} from '../bodies.ts';
+import {chooseTarget} from '../tactics.ts';
 import {WAVES} from '../waves.ts';
 import {respawn, takeMound, takeLedge} from './death.ts';
 import {arrows, clearFlights, lob, loose, pinned, stuck, trace, trails} from './bolts.ts';
@@ -115,6 +116,7 @@ const handle = () => ({
   // Raiders start near the aqueduct here, instead of out of sight.
   spawn: ((type: WaveType, side?: number) => spawn(type, side, true)) as typeof spawn,
   arrive: spawn,
+  chooseTarget,
   plan,
   killHusk,
   muster,

@@ -1,7 +1,8 @@
 // Plays whole rounds the way a person would and reports how they went. Balance and bugs, not graphics.
-// node tests/bot.ts [games per skill=8] [skills=novice,average,sharp] [--json file] [--low share] [--post ledge|mine|tower|mix]
+// node tests/bot.ts [games per skill=8] [skills=novice,average,sharp] [--json file] [--low share] [--post ledge|mine|tower|mix|rock|swap]
 // --low: how many of the towers it builds are archer towers, 0 to 1. --post: where it shoots from.
-// mix goes to the mine whenever fewer than three towers stand.
+// mix goes to the mine whenever fewer than three towers stand. At the Crossing mix takes the post closest to the ship, rock
+// stays on the Rock, and swap moves between the two, to whichever side has more boats.
 // --seed: a number that fixes the dice, so the same rounds are played again. slowest at: round clock and ms of the slowest steps.
 // The bot obeys every rule of the real game: spread, reload, bolt drop, building waits and stance.
 import {chromium} from 'playwright-core';
@@ -31,11 +32,21 @@ function round(k: Skill,low: number,post: string,seed: number){
   G.begin();S.manual=1;
   const log={curve:[] as number[][],falls:0,odd:{} as Record<string,Odd>,lowest:100,peak:0,maxStep:0,slow:0,slowAt:[] as number[][],range:{} as Record<number,number[]>,own:0,built:0,lostTowers:0,rams:0,sources:{} as Record<string,number>};
   const odd=(what: string,info: unknown)=>{const o=log.odd[what]??={n:0,first:[S.clock|0,info]};o.n++};
-  let target=null,since=0,ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
+  let target=null,since=0,moved=0,ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
   // Take the post he plays from, if he is not there yet.
   const settle=()=>{
     // The ship drifts by, so the best post is always the one she is about to pass.
-    if(G.fleet.ship&&post==='mix'){const x=STATION.x,near=x<-75?0:x<-5?1:x<72?2:3;if(now0()>8&&(!S.mound||S.perch!==near))G.takeMound(near);return}
+    if(G.fleet.ship&&['mix','rock','swap'].includes(post)){
+      const x=STATION.x,s=G.fleet.ship;let near=x<-75?0:x<-5?1:x<72?2:3;
+      if(post==='rock')near=4;
+      if(post==='swap'){
+        if(now0()<moved)return;
+        let far=0;for(const v of G.fleet.vessels)if(v.kind!=='ship'&&v.errand!=='land'&&(v.st==='row'||v.st==='tied')&&v.p.distanceTo(s.p)<60)far+=(v.p.z<s.p.z?1:-1)*(v.st==='tied'?2:1);
+        if(far>0||far===0&&S.perch===4&&S.mound)near=4
+      }
+      // It takes a person about two seconds to move.
+      if(now0()>8&&(!S.mound||S.perch!==near)){G.takeMound(near);if(post==='swap'){moved=now0()+10;since=-2}}return
+    }
     const w=post==='tower'&&G.towers.filter(w=>w.grow>=1).sort((a,b)=>b.hp-a.hp)[0],mine=post==='mine'||post==='tower'&&!w||post==='mix'&&now0()>60&&G.towers.length<3;
     if(w){if(!S.at)G.enter(w)}else if(mine){if(!S.mound)G.takeMound()}else if(S.mound)G.takeLedge()
   },now0=()=>S.clock;

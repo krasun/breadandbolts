@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {U, V, clamp, hullMat, lerp, rnd, sstep, upload} from '../core.ts';
 import {indexed} from '../weld.ts';
-import {SAY, SHIP} from '../place.ts';
+import {PERCHES, ROCK, SAY, SHIP} from '../place.ts';
 import {BEACHES, COVES, SOULS, STACKS, shore, ship as wayOf, swell} from '../strait.ts';
 import {CABIN, CLUTTER, HULL, MODELS, beam, rail} from '../vessels.ts';
 import type {Hull, Kind} from '../vessels.ts';
@@ -55,6 +55,8 @@ export interface Vessel {
   // The side of the ship it goes for, and which place along it.
   side: number;
   slot: number;
+  // It rows round her to the side of the village.
+  round: boolean;
   hook: Hook | null;
   throws: number;
   wild: number;
@@ -82,6 +84,9 @@ let sailors: Husk[] = [];
 let guests: Husk[] = [];
 let alarm = 0;
 let extra = 0;
+// Boarding boats sent so far, and whether the player has been told about the far side.
+let boarders = 0;
+let told = false;
 const own = () => Math.random();
 const UP = V(0, 1, 0);
 const a1 = V();
@@ -161,7 +166,7 @@ function matrix(v: Vessel) {
 function launch(kind: Kind, errand: Errand, x: number, z: number, yaw: number): Vessel {
   const v: Vessel = {
     kind, errand, hull: HULL[kind], p: V(x, swell(x, z, U.time.value), z), yaw, v: 0, roll: 0, pitch: 0, m: new T.Matrix4(), inv: new T.Matrix4(),
-    st: 'row', t: 0, side: 1, slot: 0, hook: null, throws: 0, wild: 0, stroke: rnd(6), oars: [], aim: [0, 0], trail: 0, low: 0, next: 0, gun: 4, spin: 0
+    st: 'row', t: 0, side: 1, slot: 0, round: false, hook: null, throws: 0, wild: 0, stroke: rnd(6), oars: [], aim: [0, 0], trail: 0, low: 0, next: 0, gun: 4, spin: 0
   };
   matrix(v);
   vessels.push(v);
@@ -187,7 +192,8 @@ export function callShip() {
   if (!models) makeModels();
   vessels = [];
   blazes = [];
-  extra = 0;
+  extra = boarders = 0;
+  told = false;
   clearFoam();
   const {p, yaw} = wayOf(0);
   ship = launch('ship', 'ship', p[0], p[2], yaw);
@@ -225,10 +231,10 @@ export function standGuard(h: Husk, i: number, fresh: boolean) {
 }
 
 // ---------- setting out ----------
-// Out from behind whichever rock lies ahead of the ship on the side the wave asks for.
+// Out from behind whichever rock lies ahead of the ship on the side the wave asks for, and not right beside you.
 function cove(side: number): XZ {
   const soon = wayOf(Math.min(300, S.clock + 26)).p,
-    all = COVES.slice(0, 4).map((c, i) => ({c, i, d: Math.hypot(c[0] - soon[0], c[1] - soon[2]) + (side && Math.sign(STACKS[i][0] - soon[0]) !== side ? 55 : 0) + rnd(18) + 26 * vessels.filter(v => v.st === 'row' && v.t < 8 && Math.hypot(v.p.x - c[0], v.p.z - c[1]) < 12).length}));
+    all = COVES.slice(0, 4).map((c, i) => ({c, i, d: Math.hypot(c[0] - soon[0], c[1] - soon[2]) + (side && Math.sign(STACKS[i][0] - soon[0]) !== side ? 55 : 0) + rnd(18) + (onRock() && Math.hypot(c[0] - S.p.x, c[1] - S.p.z) < 55 ? 70 : 0) + 26 * vessels.filter(v => v.st === 'row' && v.t < 8 && Math.hypot(v.p.x - c[0], v.p.z - c[1]) < 12).length}));
   return all.sort((a, b) => a.d - b.d)[0].c;
 }
 const CREWS: Record<'board' | 'bows' | 'darts' | 'land', (wave: number) => RaiderType[]> = {
@@ -253,6 +259,9 @@ export function setOut(type: WaveType, side: number, wave = S.wave): Husk | unde
   const errand: Errand = type === 'landing' ? 'land' : type === 'javelins' ? 'darts' : type === 'bowmen' || type === 'standard' ? 'bows' : 'board',
     v = launch('skiff', errand, x, z, yaw);
   v.oars = [[0, -1.2], [0, 0.25]];
+  // Every other one goes round, so both sides need watching. While you stand on the Rock it is three out of four.
+  // At the very end there is no time for it.
+  if (errand === 'board') v.round = boarders++ % (onRock() ? 4 : 2) > 0 && S.clock < 250;
   board(v, 'husk', 'helm', 0, -2.75);
   for (const [u, w] of v.oars) board(v, 'husk', 'row', u, w);
   const crew = type === 'standard' ? (['husk', 'standard'] as RaiderType[]) : CREWS[errand as keyof typeof CREWS](Math.max(0, wave));
@@ -314,10 +323,11 @@ let drum = 0;
 // ---------- rowing ----------
 const slotU = (v: Vessel) => v.side * (beam(HULL.ship, slotW(v)) + v.hull.b + 0.28);
 const slotW = (v: Vessel) => (v.kind === 'galley' ? 1.5 : [-5.2, 1.6, 8][v.slot]);
-// A side of the ship and a place along it that nobody else is after, on the side he comes from.
+// Which side of her, as the sign of u, looks at a point.
+const facingSide = (x: number, z: number) => (local(ship!, a1.set(x, 0, z), a1).x < 0 ? -1 : 1);
+// A place along the ship that nobody else is after: on the side he comes from, or on the village's if he goes round.
 function choose(v: Vessel) {
-  local(ship!, v.p, a1);
-  v.side = a1.x < 0 ? -1 : 1;
+  v.side = v.round ? facingSide(ship!.p.x, 0) : facingSide(v.p.x, v.p.z);
   const busy = (n: number) => vessels.some(q => q !== v && (q.errand === 'board' || q.errand === 'galley') && ['row', 'tied'].includes(q.st) && q.side === v.side && (q.kind === 'galley' || q.slot === n) && q.t > 2);
   v.slot = [1, 0, 2].find(n => !busy(n)) ?? 1;
 }
@@ -367,6 +377,13 @@ function drift(v: Vessel, dt: number) {
   v.p.x += (Math.sin(v.yaw) * v.v + 0.75) * dt;
   v.p.z += (Math.cos(v.yaw) * v.v + 0.1 * Math.sin(v.t * 0.2 + v.slot)) * dt;
   v.yaw += 0.09 * Math.sin(v.stroke + v.t * 0.13) * dt;
+  // Along the ship's side, not through it.
+  local(ship!, v.p, a1);
+  const over = beam(HULL.ship, clamp(a1.z, -HULL.ship.l, HULL.ship.l)) + v.hull.b - Math.abs(a1.x);
+  if (Math.abs(a1.z) > HULL.ship.l || over <= 0) return;
+  const push = Math.min(over, 1.5 * dt) * (a1.x < 0 ? -1 : 1);
+  v.p.x += Math.cos(ship!.yaw) * push;
+  v.p.z -= Math.sin(ship!.yaw) * push;
 }
 // Whoever is left takes the steering oar, then the oars.
 function relieve(v: Vessel, men: Husk[]) {
@@ -396,6 +413,12 @@ export function letGo(v: Vessel, own = false) {
   v.t = 0;
   v.throws++;
 }
+const onRock = () => !!S.mound && !S.dead && S.perch === ROCK;
+// Tied up where the ship hides it from you, but not from the Rock.
+function behind(v: Vessel) {
+  const {x, z} = PERCHES[ROCK];
+  return v.st === 'tied' && !onRock() && facingSide(S.p.x, S.p.z) !== v.side && facingSide(x, z) === v.side;
+}
 function throwHook(v: Vessel) {
   const man = aboard(v).find(h => h.duty === 'board' || h.duty === 'fight');
   if (!man) return;
@@ -416,6 +439,7 @@ function moveHook(v: Vessel, dt: number) {
       v.st = 'tied';
       v.t = 0;
       v.next = v.kind === 'galley' ? 2.6 : 1.6;
+      if (!told && behind(v)) sayNext('They are boarding from the far side', 'Open the tower view and move to the Rock. From there you see that side.', () => (told = behind(v)));
     }
   } else k.at.copy(a1);
 }
@@ -483,12 +507,16 @@ function row(v: Vessel, dt: number) {
     if (v.t < 0.1 || (!v.hook && Math.floor(v.t) % 6 === 0 && v.t % 1 < dt)) choose(v);
     // Alongside first, then in. A way round her bow or stern if she lies between.
     local(s, v.p, a1);
-    const out = v.side * a1.x < HULL.ship.b * 0.6 && Math.abs(a1.z) < HULL.ship.l + 2,
+    const out = v.side * a1.x < HULL.ship.b * 0.6,
+      end = a1.z < 0 ? -1 : 1,
+      clear = Math.abs(a1.z) > HULL.ship.l + 3.5,
       near = Math.hypot(a1.x - slotU(v), a1.z - slotW(v));
-    deckAt(s, out ? v.side * 12 : slotU(v) * (near > 16 ? 1.7 : 1), out ? Math.sign(a1.z || 1) * 17 : slotW(v), a2);
+    // First past her end on his own side, then across.
+    if (out) deckAt(s, clear ? v.side * 12 : -v.side * Math.max(8, Math.abs(a1.x) * 0.5), end * (clear ? 20 : 23), a2);
+    else deckAt(s, slotU(v) * (near > 16 ? 1.7 : 1), slotW(v), a2);
     steer(v, a2.x, a2.z, top, dt);
     if (v.hook) moveHook(v, dt);
-    else if (near < (v.kind === 'galley' ? 11 : 9) && v.wild <= 0 && Math.sign(a1.x) === v.side) throwHook(v);
+    else if (near < (v.kind === 'galley' ? 11 : 9) && v.wild <= 0 && !out) throwHook(v);
   } else if (v.errand === 'burn') {
     // Straight at where she will be.
     const far = Math.hypot(s.p.x - v.p.x, s.p.z - v.p.z),
@@ -499,9 +527,11 @@ function row(v: Vessel, dt: number) {
   } else if (v.errand === 'land') {
     if (steer(v, v.aim[0], v.aim[1], top, dt) < 3 || (Math.hypot(v.aim[0] - v.p.x, v.aim[1] - v.p.z) < 14 && deep(v.p.x + Math.sin(v.yaw) * v.hull.l, v.p.z + Math.cos(v.yaw) * v.hull.l) < -0.12)) ashore(v, men);
   } else {
-    // Bows stay off, javelins circle close by.
-    const ring = v.errand === 'darts' ? 15 : 30,
-      a = Math.atan2(v.p.x - s.p.x, v.p.z - s.p.z) + (v.errand === 'darts' ? 0.42 : 0.06) * (v.stroke % 2 < 1 || v.errand === 'darts' ? 1 : -1);
+    // Bows stay off, javelins circle close by. While you stand on the Rock, bows row round and keep the ship between you.
+    const hide = v.errand === 'bows' && onRock(),
+      ring = v.errand === 'darts' ? 15 : hide ? 22 : 30,
+      b = Math.atan2(v.p.x - s.p.x, v.p.z - s.p.z),
+      a = hide ? b - clamp(b, -0.5, 0.5) : b + (v.errand === 'darts' ? 0.42 : 0.06) * (v.stroke % 2 < 1 || v.errand === 'darts' ? 1 : -1);
     steer(v, s.p.x + Math.sin(a) * ring, s.p.z + Math.cos(a) * ring, v.errand === 'bows' && Math.hypot(v.p.x - s.p.x, v.p.z - s.p.z) < ring + 5 ? 1.2 : top, dt);
   }
 }

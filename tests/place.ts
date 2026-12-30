@@ -126,14 +126,27 @@ const crossing=(page: Page)=>page.evaluate(()=>{
   // Wherever it burns, also beside the hatch and the mast.
   for(const [u,w] of [[0,-3.2],[1,-2.6],[0,1.2],[-1.7,-6.3],[1.5,8.2],[2.6,4]]){fresh();fleet.kindle(u,w);const a=S.st;until(()=>S.st<a-.1,5);let b=0;ok(`a fire at ${u}, ${w} goes out`,until(()=>{const calm=b===S.st;b=S.st;return calm},25),S.st)}
   fresh();{const v=send('fireship',30),q=send('skiff',30,3);q.p.copy(v.p).x+=4;step();bolt(V(0,.8,0).applyMatrix4(v.m));ok('it takes a boat close by with it',q.st==='sinking'&&!alive().some(h=>h.boat===q),q.st)}
-  fresh();{const v=send('landing',60);for(const h of alive())h.hp=1e9;v.p.set(v.aim[0]+4,0,v.aim[1]-30);v.yaw=0;ok('a landing party goes ashore',until(()=>v.st==='beached',30),v.st);step(240);const men=alive().filter(h=>!h.boat);ok('and fights on the beach',men.length>3&&men.every(h=>h.p.y>-.4),men.map(h=>[h.p.x|0,+h.p.y.toFixed(1),h.p.z|0]))}
+  fresh();{for(const w of G.towers)w.men.length=0;const v=send('landing',60);for(const h of alive())h.hp=1e9;v.p.set(v.aim[0]+4,0,v.aim[1]-30);v.yaw=0;ok('a landing party goes ashore',until(()=>v.st==='beached',30),v.st);step(20);const men=alive().filter(h=>!h.boat);ok('and stands on the beach',men.length>3&&men.every(h=>h.p.y>-.4),men.map(h=>[h.p.x|0,+h.p.y.toFixed(1),h.p.z|0]))}
   fresh();{const v=send('bowmen',45);for(const h of alive())G.killHusk(h,V(0,0,-1),'body','g');step(5);ok('an empty boat drifts',v.st==='adrift',v.st);const x=v.p.x;step(300);ok('with the current',v.p.x>x+1,v.p.x-x)}
   fresh();{const p=fleet.ship!.p,o=V(p.x+30,4,p.z+12),n=G.stuck.length;G.loose(o,V(0,-1,0),70,{who:'p',x:true,o:o.clone()});step(30);ok('the sea swallows a bolt',G.stuck.length===n&&!G.arrows.length);
     const st=S.st;bolt(V(-2.6,1.75,4).applyMatrix4(fleet.ship!.m));ok('your bolt in her deck costs her a little and stays there',S.st===st-4&&G.stuck.at(-1)!.on===fleet.ship,[st,S.st])}
   fresh(270);{G.arrive('galley',1);ok('Tacfarinas comes on his galley',G.boss?.boat?.kind==='galley');step(900);ok('and it rows towards her',fleet.vessels.some(v=>v.kind==='galley'&&v.p.distanceTo(fleet.ship!.p)<80))}
   fresh(299);step(90);ok('reaching the harbour wins the round',!!S.over&&S.st>0,[S.over,S.st]);
   fresh();S.st=0;step(200);ok('without her the round is lost, and she goes down',!!S.over&&fleet.ship!.low>.2,fleet.ship!.low);
-  for(const i of [0,1,2,3]){G.takeMound(i);step(20);ok('post '+(i+1)+' stands on its own ground',S.mound&&S.perch===i&&Math.abs(S.p.y-G.height(S.p.x,S.p.z))<.1&&S.p.y>1.5,S.p.y)}
+  for(const i of [0,1,2,3,4]){G.takeMound(i);step(20);ok('post '+(i+1)+' stands on its own ground',S.mound&&S.perch===i&&Math.abs(S.p.y-G.height(S.p.x,S.p.z))<.1&&S.p.y>1.5,S.p.y)}
+  // The Rock, across the water.
+  {const rail=(side: number)=>V(side*3.55,2.75,2).applyMatrix4(fleet.ship!.m),sees=(p: ReturnType<typeof V>)=>{const eye=V(S.p.x,S.p.y+1.66,S.p.z),d=p.clone().sub(eye),far=d.length();return !G.trace(eye,d.normalize(),far-.7,'p')};
+    fresh(170);fleet.ship!.p.y=0;const north=rail(1).z<rail(-1).z?1:-1,man=(e: number)=>V(e*5,1.2,2).applyMatrix4(fleet.ship!.m);
+    G.takeMound(4);step(20);ok('the Rock sees boats on the far side',sees(man(north))&&!sees(man(-north)));G.takeLedge();step(5);ok('which the ledge does not',!sees(man(north))&&sees(man(-north)));
+    fresh();const sides: number[]=[];for(let i=0;i<4;i++){fresh(150);husks.L.length=0;for(const w of G.towers)w.men.length=0;for(let k=0;k<=i%2;k++){fleet.vessels.splice(1);husks.L.length=0;G.arrive('skiff',1)}const v=fleet.vessels.at(-1)!;let hit=false;for(const g of husks.G)if(g.boat)g.hp=1e9;until(()=>{const q=V().copy(v.p).applyMatrix4(fleet.ship!.inv);hit||=Math.abs(q.z)<12.9&&Math.abs(q.x)<3.7*Math.sqrt(1-Math.abs(q.z/13)**3.1);return v.st==='tied'},60);sides.push(v.st==='tied'?v.side*north:0);ok('boat '+(i+1)+' does not row through the ship',!hit)}
+    ok('every other boat goes round to the side of the village',sides.join()==='1,-1,1,-1',sides);
+    fresh(150);const said=()=>document.getElementById('msg')!.textContent!;{const v=send('skiff');v.p.copy(V(north*16,0,2).applyMatrix4(fleet.ship!.m));v.round=false;until(()=>v.st==='tied');ok('the first boat to tie up out of sight brings up the Rock',until(()=>said().includes('the Rock'),12),said())}
+    fresh(150);const share=(post: () => void)=>{post();step(5);const v=send('bowmen',30),h=alive().find(q=>q.duty==='fight')!;let you=0;for(let i=0;i<300;i++)if(G.chooseTarget(h,[],S)==='p')you++;v.st='gone';step(2);return you/300},ledge=share(()=>G.takeLedge()),rock=share(()=>G.takeMound(4));
+    ok('archers in the boats shoot at you more on the Rock',rock>ledge+.15,[ledge,rock])}
+  // An empty boat in the current slides along her side.
+  {fresh(150);const v=send('skiff',8,2);for(const h of alive())G.killHusk(h,V(0,0,-1),'body','g');let deep=0;for(let i=0;i<60*25;i++){step();const q=V().copy(v.p).applyMatrix4(fleet.ship!.inv);if(Math.abs(q.z)<12)deep=Math.max(deep,3.7*Math.sqrt(1-Math.abs(q.z/13)**3.1)-Math.abs(q.x))}ok('an empty boat does not drift through her',deep<.3,deep)}
+  // The archers' boats react to it as well.
+  {fresh(150);G.takeMound(4);step(5);const v=send('bowmen',30);for(const h of alive())h.hp=1e9;step(60*30);const rock=G.height(42,-222)>5;ok('archers keep the ship between you and them',rock&&v.p.z>fleet.ship!.p.z+5,[v.p.z-fleet.ship!.p.z,v.st])}
   return out
 });
 

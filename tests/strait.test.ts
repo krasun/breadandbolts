@@ -29,10 +29,16 @@ test('she starts far off, passes close to the ledge and leaves again',()=>{
   const far=way.map(p=>gap(p,[0,-13])),near=Math.min(...far),at=far.indexOf(near);
   assert.ok(far[0]>200&&near<125&&far[LONG]>170&&at>100&&at<220,[far[0],near,at,far[LONG]].map(Math.round).join())
 });
-test('each post is the nearest one for a part of the way',()=>{
-  const best=new Set(way.map(p=>PERCHES.map(q=>gap(p,[q.x,q.z])).reduce((a,d,i,l)=>d<l[a]?i:a,0)));
-  assert.equal(best.size,PERCHES.length);
+test('each post by the village is the nearest one for a part of the way',()=>{
+  const near=PERCHES.filter((_,i)=>i!==place.ROCK),best=new Set(way.map(p=>near.map(q=>gap(p,[q.x,q.z])).reduce((a,d,i,l)=>d<l[a]?i:a,0)));
+  assert.equal(best.size,near.length);
   for(const p of PERCHES){assert.ok(Math.abs(coast(p.x,p.z)-p.y)<.01,p.name);assert.ok(way.every(q=>gap(q,[p.x,p.z])>SHELF+9),p.name+' is in her way')}
+});
+test('the Rock lies across the water, in reach of her all the way and clear of the coves',()=>{
+  const {x,z}=PERCHES[place.ROCK],fight=way.slice(60);
+  assert.ok(fight.every(p=>p[1]>z+40),'she passes behind it');
+  assert.ok(fight.every(p=>gap(p,[x,z])<150),'too far: '+Math.max(...fight.map(p=>gap(p,[x,z]))));
+  for(const c of COVES)assert.ok(gap(c,[x,z])>20,'a cove is too close')
 });
 test('boats set out from deep water, hidden from the ledge and away from the ship',()=>{
   COVES.forEach(([x,z],i)=>{

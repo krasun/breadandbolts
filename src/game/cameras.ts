@@ -192,7 +192,7 @@ export function cmdCam(rdt: number) {
   S.panX = lerp(S.panX, x / l, k);
   S.panZ = lerp(S.panZ, z / l, k);
   S.cx = clamp(S.cx + S.panX * sp, SHIP ? -115 : -50, SHIP ? 125 : 50);
-  S.cy = clamp(S.cy + S.panZ * sp, SHIP ? -175 : -125, -45);
+  S.cy = clamp(S.cy + S.panZ * sp, SHIP ? -210 : -125, -45);
   S.czs = lerp(S.czs || S.cz, S.cz, 1 - Math.exp(-rdt * 8));
   const zoom = S.czs;
   cam.position.set(S.cx, Math.max(height(S.cx, S.cy + zoom * 0.72) + 4, zoom * 0.82), S.cy + zoom * 0.72);

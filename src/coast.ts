@@ -9,7 +9,7 @@ import {pools} from './water.ts';
 import {camp} from './camp.ts';
 import {Timber,amphora,coil,cord,crate,paint,sheet} from './wagons.ts';
 import {indexed} from './weld.ts';
-import {HOUSES,PERCHES,doorstep} from './place.ts';
+import {HOUSES,LOOK,PERCHES,doorstep} from './place.ts';
 import {BEACHES,FOUNTAIN,GATE,JETTY,MOLES,PORCH,SHRINE,SITES,STACKS,TEMPLE,TOMB,farShore,shore} from './strait.ts';
 import {clump,house} from './village.ts';
 import {COL,Drifts,Leaves,Masonry,OBST,boulder,height,joinStill,layGround,lr,mark,shrub,skin,tiles,tussock} from './world.ts';
@@ -263,7 +263,7 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
     else{const k=new Timber();solid({x,z,hx:1.7,hz:.72,ry,top:1.3});for(let i=0;i<5;i++)crate(k,lr(.8,1.05),.62,.9,[-1.25+i*.98-(i>2?2.4:0),i>2?.93:.3,lr(-.1,.1)],lr(-.15,.15),i);for(const u of[-1.6,1.7])amphora(k,u,-.05,.75,1,[.1,u,.05]);put(k,x,z,ry)}
     out.cover.push(V(x,0,z));if(kind){for(const o of[-1.3,0,1.3])COL.push({stone:kind===1,x:x+Math.cos(ry)*o,z:z-Math.sin(ry)*o,r:.62,y0:height(x,z)-1,y1:height(x,z)+1.25});OBST.push({x,z,r:2.2})}});
   // ---------- the posts, each behind something to sit behind ----------
-  for(const p of PERCHES){const {name,x:X,z:Z,y:Y}=p,to=({Lighthouse:[-70,-175],Wreck:[-30,-160],Pier:[20,-150],Harbour:[70,-160]} as Record<string,number[]>)[name],front=Math.atan2(to[0]-X,-(to[1]-Z)),k=new Timber(),pier=name==='Pier';
+  for(const p of PERCHES){const {name,x:X,z:Z,y:Y}=p,to=LOOK[name],front=Math.atan2(to[0]-X,-(to[1]-Z)),k=new Timber(),pier=name==='Pier';
     M.m.makeTranslation(X,Y,Z);
     for(const [n,y,wide] of [[13,0,86],[10,.36,66]] as const)for(let i=0;i<n;i++){const a=front+(-wide+2*wide*i/(n-1))*Math.PI/180,u=Math.sin(a)*3.25,v=-Math.cos(a)*3.25;
       if(pier){if(!y)crate(k,.68,.72,.55,[u,.42,v],-a,i);continue}

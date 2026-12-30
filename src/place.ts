@@ -30,11 +30,13 @@ export function goat(x: number,z: number): [away: number,y: number]{
 export const PILES: [x: number,z: number,yaw: number][]=[[60.6,-124,-1.75],[65.4,-156,-1.6],[-57,-118,1.5]];
 // Posts on the mountains to choose from, much closer to the raiders than the ledge: [x, z, height of the shelf].
 export interface Perch{name:string;x:number;z:number;y:number}
-export const PERCHES: Perch[]=SHIP?[{name:'Lighthouse',x:-98,z:-103,y:17},{name:'Wreck',x:-50,z:-110,y:3.4},{name:'Pier',x:36,z:-99,y:1.9},{name:'Harbour',x:110,z:-108,y:9}]:[{name:'West crag',x:-66,z:-147,y:21},{name:'East crag',x:84,z:-124,y:27},{name:'River rock',x:50,z:-171,y:13}];
+export const PERCHES: Perch[]=SHIP?[{name:'Lighthouse',x:-98,z:-103,y:17},{name:'Wreck',x:-50,z:-110,y:3.4},{name:'Pier',x:36,z:-99,y:1.9},{name:'Harbour',x:110,z:-108,y:9},{name:'Rock',x:42,z:-222,y:9}]:[{name:'West crag',x:-66,z:-147,y:21},{name:'East crag',x:84,z:-124,y:27},{name:'River rock',x:50,z:-171,y:13}];
+// The one post across the water, from which you see the side of the ship that the others do not. -1 elsewhere.
+export const ROCK=PERCHES.findIndex(p=>p.name==='Rock');
 export const SHELF=3.7;
 // Which way a crag looks, and where you stand on it: up at the breastwork, or its own edge would hide the field.
 export const facing=(p: Perch)=>SHIP?Math.atan2(p.x-LOOK[p.name][0],p.z-LOOK[p.name][1]):Math.atan2(p.x-4,p.z+118);
-const LOOK: Record<string,XZ>={Lighthouse:[-70,-175],Wreck:[-30,-160],Pier:[20,-150],Harbour:[70,-160]};
+export const LOOK: Record<string,XZ>={Lighthouse:[-70,-175],Wreck:[-30,-160],Pier:[20,-150],Harbour:[70,-160],Rock:[30,-124]};
 export const stand=(p: Perch): XZ=>[p.x-Math.sin(facing(p))*2.35,p.z-Math.cos(facing(p))*2.35];
 // The houses: middle, turn, width, depth and height of the walls. Every door looks at the ledge.
 export interface House{x:number;z:number;ry:number;w:number;d:number;h:number;door:number;kind:'bakery'|'store'|'crew'|'home'|'barn'}
