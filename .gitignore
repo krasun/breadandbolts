@@ -18,3 +18,6 @@ node_modules/
 /trailer/out/
 /trailer/approved/
 /trailer.mp4
+
+# Reference photos to compare the models with. See refs/CREDITS.md for where they come from.
+/refs/
