@@ -97,6 +97,9 @@ try{
   await p.tap('#speaker');assert.equal(await muted(),'true');
   await p.tap('#speaker');assert.equal(await muted(),'false');
   await p.tap('#help');
+  // A pinch on the menu must not zoom the page: the game takes every touch, so nobody could zoom back out.
+  await cdp.send('Input.synthesizePinchGesture',{x:195,y:300,scaleFactor:2,gestureSourceType:'touch'});
+  assert.equal(await p.evaluate(()=>visualViewport!.scale),1,'the menu zooms');
   await p.tap('#go');
   assert.ok(await p.evaluate(()=>G.S.mode==='play'&&!document.pointerLockElement));
   assert.deepEqual(errors,[]);

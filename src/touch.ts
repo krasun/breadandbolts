@@ -102,6 +102,8 @@ export function touchControls({S,K,cam,sensitivity,trigger,jump,toggleView,cmdCl
     if(!active()||S.ac)return;
     if(S.pose)S.pose=0;else if(!S.air)jump();else S.jumpBuffer=.12
   });
+  // Safari has its own pinch event.
+  document.addEventListener('gesturestart',e=>{if(document.body.classList.contains('touch'))e.preventDefault()},{passive:false});
   // iOS Safari applies :active only when the page listens for touches.
   document.addEventListener('touchstart',()=>{},{passive:true});
 }

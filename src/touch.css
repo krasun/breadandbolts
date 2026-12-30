@@ -1,6 +1,8 @@
 #mobile,#touchHelp,.touch #controls kbd,.touch #tut,.touch #walk,
 .touch.cmd #pose,.touch.cmd #jump{display:none}
 .touch #mobile,.touch #touchHelp{display:block}.touch.down #mobile{display:none}
+/* No pinch or double tap may zoom the page, not even on the menu or while loading. The game takes every touch, so there would be no way back out. */
+@media(pointer:coarse){html,body *{touch-action:pan-y}}
 .touch #c,.touch #hud,.touch #hud *{touch-action:none;-webkit-touch-callout:none}
 .touch #hud:not(.on) *{pointer-events:none}
 .touch #tc,.touch #tr{top:calc(9px + var(--st))}
