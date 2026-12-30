@@ -38,6 +38,28 @@ try{
   assert.equal(p.url(),site+'/');
   await go(p,'at-village');assert.equal(p.url(),site+'/mountain-gates');assert.equal(await here(p),'at-village');
   await go(p,'at-caravan');assert.equal(p.url(),site+'/');assert.equal(await here(p),'at-caravan');
+  // Worlds and models are stored once. The question already prepares the other place, so going there starts no worker.
+  const kept=(p: Page)=>p.evaluate(()=>new Promise<string[]>((done,fail)=>{const q=indexedDB.open('bread-and-bolts',1);q.onerror=fail;q.onsuccess=()=>{
+    const names: string[]=[],t=q.result.transaction(['worlds','models']);for(const k of['worlds','models'])t.objectStore(k).getAllKeys().onsuccess=e=>names.push(...(e.target as IDBRequest<string[]>).result.map(n=>k+n.slice(n.indexOf('/'))));
+    t.oncomplete=()=>{q.result.close();done(names)}}}));
+  const filled=async(p: Page,n: number)=>{for(let i=0;i<100;i++){if((await kept(p)).length===n)return;await p.waitForTimeout(100)}assert.fail('stored only '+await kept(p))};
+  const f=await (await browser.newContext({viewport:{width:1440,height:810}})).newPage();f.on('pageerror',e=>errors.push(e.message));
+  await f.addInitScript(()=>{const W=Worker;let n=0;window.Worker=class extends W{constructor(u: string|URL){super(u);document.documentElement.dataset.hired=String(++n)}}});
+  const hired=()=>f.evaluate(()=>+(document.documentElement.dataset.hired??0));
+  await f.goto(site+'/');await ready(f);assert.equal(await hired(),6);await filled(f,6);
+  await f.reload();await ready(f);assert.equal(await hired(),0,'a second visit makes nothing again');
+  await menu(f);await dot(f,'at-village');await filled(f,12);
+  await Promise.all([f.waitForEvent('load'),f.click('#leave')]);await ready(f);assert.equal(await hired(),0,'the village was ready');
+  await menu(f);assert.equal(await here(f),'at-village');
+  // An immediate Yes waits for the rest behind the picture. Damaged copies are dropped, and the next visit starts over.
+  await f.evaluate(()=>new Promise<void>(done=>{const q=indexedDB.open('bread-and-bolts',1);q.onsuccess=()=>{const t=q.result.transaction(['worlds','models'],'readwrite');t.objectStore('worlds').clear();t.objectStore('models').clear();t.oncomplete=()=>{q.result.close();done()}}}));
+  await go(f,'at-caravan');assert.equal(await hired(),0,'nothing was made twice');
+  await f.evaluate(()=>new Promise<void>(done=>{const q=indexedDB.open('bread-and-bolts',1);q.onsuccess=()=>{const o=q.result.transaction('worlds','readwrite').objectStore('worlds');o.getAllKeys().onsuccess=e=>{for(const k of(e.target as IDBRequest<string[]>).result)if(k.endsWith('/rest'))o.put({role:'rest',after:[]},k)};o.transaction.oncomplete=()=>{q.result.close();done()}}}));
+  await f.reload();await f.waitForFunction(()=>!document.getElementById('load')||/Could not/.test(document.getElementById('lt').textContent!));
+  await f.reload();await ready(f);await filled(f,6);
+  // A browser that stores nothing still plays.
+  const g=await (await browser.newContext()).newPage();g.on('pageerror',e=>errors.push(e.message));
+  await g.addInitScript(()=>{IDBFactory.prototype.open=()=>{throw new Error('refused')}});await g.goto(site+'/mountain-gates');await ready(g);
   await p.goto(file);await ready(p);await menu(p);
   await go(p,'at-village');assert.equal(p.url(),file+'#mountain-gates');assert.equal(await here(p),'at-village');
   // New graphics restart the round in the same place.
@@ -45,5 +67,5 @@ try{
   assert.equal(await here(p),'at-village','new graphics keep the place');
   await go(p,'at-caravan');assert.equal(p.url(),file);
   assert.deepEqual(errors,[]);
-  console.log('Passed: highlight, question, No, Esc, a click elsewhere, keyboard, both ways on the site and in the single file, and graphics keep the place.')
+  console.log('Passed: highlight, question, No, Esc, a click elsewhere, keyboard, both ways on the site and in the single file, graphics keep the place, and stored worlds are used, prepared ahead and replaced.')
 }finally{await browser.close();server.close()}

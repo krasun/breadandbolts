@@ -15,6 +15,13 @@ declare const TEX: Record<TextureKey, string>;
 declare function showProgress(value: number, label?: string): void;
 declare function noGraphics(): void;
 declare function loadFailure(): void;
+// The worlds and models the site keeps in the browser, see shelf.ts: read all three parts, or drop everything.
+declare function stored(kind: 'worlds' | 'models', shelf: [version: string, place: string], keys?: boolean): Promise<{role: string}[] | null>;
+declare function forgetStored(): void;
+// Gets a place ready ahead of a visit: its pictures, and with shape its world. The pictures are not waited for.
+declare function prepare(place: '' | 'mountain-gates', shape: boolean): Promise<void>;
+declare const VIEW: {open: string; village: string};
+declare const SITE: {pictures: Record<string, string[]>} | undefined;
 // The workers that shape the world, or nothing where they cannot run.
 declare let CREW: {workers: Worker[]; news: {role: string}[]; hear: ((news: {role: string})=>void) | null; done?: boolean} | undefined;
 interface Window {

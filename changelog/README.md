@@ -2,6 +2,11 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 30 December 2026: faster starts
+
+- **Coming back is about twice as fast.** The browser now keeps the finished world, so a reload no longer builds it again.
+- **Switching places is about three times as fast.** The game prepares the other place while it asks whether you want to go there, and shows its picture as soon as you say yes.
+
 ## 30 December 2026: a second place to defend
 
 - **The Mountain Gates.** A small village in a snowy pass took your group in, and raiders are coming down on it. Protect its fifteen people instead of a caravan. The village's life is the health of all of them, and your own bolts can hurt them too.

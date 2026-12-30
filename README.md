@@ -285,6 +285,10 @@ The wave is `practice` or 1 to 5, and kills and accuracy are sent as ranges of t
 
 For web play, serve the whole `dist/` directory over HTTP with gzip or Brotli for HTML and JavaScript. Keep the generated index alongside its assets. The page loads the game and the opening view's textures in parallel, builds the scene while they download, and one opening screenshot sharpens as the scene becomes ready. Up to six [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) share the building. Three shape the world and start before the game itself has arrived, three more make the people, the arbalest and the siege engines. Meanwhile the page hands its shaders to the graphics driver and decodes textures in the background. Where workers cannot run or do not answer within 15 seconds, the page builds the same scene alone. The rock detail on the cliffs, the soldiers' faces and the eagles' feathers load last and never hold up the start. On a slow connection the round opens with plain cliffs and empty roster circles, which fill in a few seconds later. If one of these downloads fails, the game keeps retrying it while you play.
 
+The world and the models come out the same every time, so the site makes them only once per version. The workers store what they made in the browser's IndexedDB, up to about 125 MB for each place ([shelf.ts](src/shelf.ts)), and later visits read it back instead of starting workers. A new version of the shaping code or other graphics replace the stored copy. If nothing can be stored, or a stored copy does not work out, the game shapes everything as on a first visit. The single file stores nothing.
+
+The menu's map prepares the other place ahead. Its pictures download when you point at it, and its world and models are made while the question is open. After Yes its opening picture shows at once, and the page loads again as soon as that work is done.
+
 The shouts download with your first input. Content hashes let returning players reuse cached files. The web soundtrack starts downloading on input, plays once the whole file has arrived, and follows the round clock, including its loops. It does not need the host to support range requests, which Cloudflare's static assets ignore. If the download fails, the next input tries again. Slow or unavailable audio never holds up the battle.
 
 The scripts are packed with Brotli at its highest setting, and the Worker hands them out under `/br/`. On a host without that Worker the page falls back to the plain files. Phones also get a smaller copy of the music. About ten seconds into the first visit a phone also installs a [service worker](src/offline.js), which keeps the game for later visits, also without a connection. The page itself still comes from the network first, so a deploy shows up at once. From the browser's menu the game can be added to the home screen, where it opens without the browser's bars. Computers get neither the service worker nor the smaller music.
@@ -325,7 +329,7 @@ The browser checks require local Chrome with WebGL 2. Run them after building.
 
 ```sh
 node tests/place.ts                 # Both places with fixed dice: the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village. Name one place to check only that. Give every bug found a check here.
-node tests/map.ts                   # The map in the menu: highlights a place, asks first, and switches both ways on the site and in the single file.
+node tests/map.ts                   # The map in the menu: highlights a place, asks first, and switches both ways on the site and in the single file. Also the stored worlds: used again, prepared ahead, damaged or refused.
 node tests/play.ts
 node tests/labels.ts
 node tests/touch.ts

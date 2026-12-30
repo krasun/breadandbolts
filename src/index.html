@@ -234,6 +234,7 @@ function noGraphics(){
   document.getElementById('lt').textContent='This browser cannot draw 3D (WebGL 2 is off). Turn on graphics acceleration in the browser settings, restart it and try again.';
 }
 function loadFailure(){
+  forgetStored();
   if(blocked)return;
   document.getElementById('lt').textContent='Could not load the game. Check your connection and WebGL 2 support, then reload.';
 }
@@ -243,20 +244,68 @@ var CREW,PLACE=/^\/mountain-gates\b/.test(location.pathname)||/mountain-gates/.t
 if(PLACE)document.title='Bread and Bolts: The Mountain Gates';
 const VIEW={open:'{{GATES}}',village:'{{VILLAGE}}'};var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
 if(PLACE){document.querySelector('#load img').src=VIEW.open;document.querySelector('#caravan img').src=VIEW.village}
+// How the world is to be shaped, or nothing where no worker may do it.
+function wish(){
+  if(/light/.test(location.hash)||typeof Worker==='undefined')return;
+  try{if(!/full/.test(location.hash)&&(localStorage.getItem('bread-and-bolts-graphics')==='light'||localStorage.getItem('bread-and-bolts-slow')))return}catch{}
+  let sharp=/full/.test(location.hash);try{sharp=sharp||localStorage.getItem('bread-and-bolts-graphics')==='full'}catch{}
+  return{phone:matchMedia('(pointer: coarse)').matches,sharp}
+}
+function hire(text,place,{phone,sharp},ahead,crew,tell){
+  const url=URL.createObjectURL(new Blob(['var PHONE='+phone+',SHARP='+sharp+',PLACE='+JSON.stringify(place)+',SHELF='+JSON.stringify(shelf(place,{phone,sharp}))+',AHEAD='+ahead+';',text],{type:'text/javascript'})),a=new MessageChannel(),b=new MessageChannel();
+  for(const [role,ports] of [['ground',[a.port1]],['convoy',[b.port1]],['rest',[a.port2,b.port2]]]){
+    if(crew.done)return;
+    const w=new Worker(url);crew.workers.push(w);w.onerror=()=>tell({role:'failed'});w.onmessage=e=>tell(e.data);w.postMessage({role,port:ports[0]},ports)
+  }
+}
+// The site keeps every shaped world in the browser, because it comes out the same each time (see shelf.ts).
+// SITE holds the shaper's version, its text and the pictures of each place. The single file has none and stores nothing.
+var SITE;
+const shelf=(place,{phone,sharp})=>SITE?[SITE.version+(phone?sharp?'-sharp':'-phone':''),place||'desert']:null;
+// The three parts of a world, or of the models, if all of them are there. With keys it only looks.
+function stored(kind,[version,place],keys){
+  return new Promise((done,fail)=>{
+    const q=indexedDB.open('bread-and-bolts',1);setTimeout(fail,1500);
+    q.onupgradeneeded=()=>{for(const k of['worlds','models'])q.result.createObjectStore(k)};q.onerror=fail;
+    q.onsuccess=()=>{
+      const db=q.result;
+      try{
+        const at=version+'/'+place,range=IDBKeyRange.bound(at+'/',at+'0'),o=db.transaction(kind).objectStore(kind),r=keys?o.getAllKeys(range):o.getAll(range);
+        r.onsuccess=()=>{db.close();done(r.result.length===3?r.result:null)};r.onerror=()=>{db.close();fail()}
+      }catch(e){db.close();fail(e)}
+    }
+  }).catch(()=>null)
+}
+// A stored world that does not work out must not come back on the next visit.
+function forgetStored(){try{if(SITE)indexedDB.deleteDatabase('bread-and-bolts')}catch{}}
 function hireCrew(source){
   try{
-    if(/light/.test(location.hash)||typeof Worker==='undefined')return;
-    try{if(!/full/.test(location.hash)&&(localStorage.getItem('bread-and-bolts-graphics')==='light'||localStorage.getItem('bread-and-bolts-slow')))return}catch{}
-    let sharp=/full/.test(location.hash);try{sharp=sharp||localStorage.getItem('bread-and-bolts-graphics')==='full'}catch{}
+    const w=wish();if(!w)return;
     const crew=CREW={workers:[],news:[],hear:null},tell=n=>crew.hear?crew.hear(n):crew.news.push(n),fail=()=>tell({role:'failed'});
-    source.then(text=>{
-      const url=URL.createObjectURL(new Blob(['var PHONE='+matchMedia('(pointer: coarse)').matches+',SHARP='+sharp+',PLACE='+JSON.stringify(PLACE)+';',text],{type:'text/javascript'})),a=new MessageChannel(),b=new MessageChannel();
-      for(const [role,ports] of [['ground',[a.port1]],['convoy',[b.port1]],['rest',[a.port2,b.port2]]]){
-        if(crew.done)return;
-        const w=new Worker(url);crew.workers.push(w);w.onerror=fail;w.onmessage=e=>tell(e.data);w.postMessage({role,port:ports[0]},ports)
-      }
+    source.catch(()=>{});
+    (SITE?stored('worlds',shelf(PLACE,w)):Promise.resolve(null)).then(async all=>{
+      if(all)return all.forEach(tell);
+      hire(await source,PLACE,w,false,crew,tell)
     }).catch(fail)
   }catch{CREW=undefined}
+}
+// Gets another place ready while the player thinks about going there: its pictures, and with shape its world too.
+const fetchedAhead={},shapedAhead={};
+function prepare(place,shape){
+  if(!SITE)return Promise.resolve();
+  if(!fetchedAhead[place]){
+    fetchedAhead[place]=true;
+    for(const url of SITE.pictures[place])fetch(url).then(r=>r.blob()).catch(()=>{})
+  }
+  const w=shape&&wish();if(!w)return Promise.resolve();
+  return shapedAhead[place]||=(async()=>{
+    if(await stored('worlds',shelf(place,w),true))return;
+    const text=await SITE.shaper(),crew={workers:[]};
+    await new Promise(done=>{
+      let n=0;const end=()=>{crew.done=true;for(const w of crew.workers)w.terminate();done()};
+      setTimeout(end,15000);hire(text,place,w,true,crew,m=>{if(m.role==='failed'||++n===3)end()})
+    })
+  })().catch(()=>{})
 }
 </script>
 {{CREW}}

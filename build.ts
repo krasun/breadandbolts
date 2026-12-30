@@ -97,7 +97,12 @@ load(plain.replace('assets/','br/'),()=>load(plain,loadFailure));
 if(!matchMedia('(pointer: coarse)').matches)return;
 document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:${JSON.stringify(manifest)}}));
 if(navigator.serviceWorker&&!location.hash.includes('test'))setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),12000)})()</script>`;
-write('dist/index.html',scan(fonts(n=>asset(n,read(n))),n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{CREW}}','<script>hireCrew((async()=>{const plain="'+script('shaper.js',shaper)+'";for(const url of[plain.replace("assets/","br/"),plain]){const r=await fetch(url,{priority:"high"});if(r.ok)return r.text()}throw 0})())</script>').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon))).replace('{{GATES}}',asset(gates,read(gates))).replace('{{VILLAGE}}',asset(hut,read(hut)))
+// Where the shaper and the pictures of each place are, its opening picture first, so the page can prepare a place ahead.
+const web=(n: string)=>asset(n,read(n)),shaping=script('shaper.js',shaper);
+const crew=`<script>SITE={version:${JSON.stringify(shaping.slice(7,23))},pictures:${JSON.stringify({'':[opening,wagon].map(web),'mountain-gates':[gates,hut,...Object.values(scans)].map(web)})},
+async shaper(){const plain=${JSON.stringify(shaping)};for(const url of[plain.replace("assets/","br/"),plain]){const r=await fetch(url,{priority:"high"});if(r.ok)return r.text()}throw 0}};
+hireCrew(SITE.shaper())</script>`;
+write('dist/index.html',scan(fonts(n=>asset(n,read(n))),n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{CREW}}',()=>crew).replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon))).replace('{{GATES}}',asset(gates,read(gates))).replace('{{VILLAGE}}',asset(hut,read(hut)))
   .replace('{{GAME}}',()=>start+hints+analytics)
   .replace('{{AUDIO}}','preload="none"'+(scored?' data-src="'+asset(music,read(music))+'" data-phone="'+quiet+'"':'')));
 const html=fs.readFileSync('dist/index.html','utf8');

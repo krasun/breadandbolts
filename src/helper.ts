@@ -6,9 +6,12 @@ import {shapes} from './engines.ts';
 import {pack} from './parcel.ts';
 import {parts} from './parts.ts';
 import {grain} from './wagons.ts';
+import {store} from './shelf.ts';
+import type {Shelf} from './shelf.ts';
 import {indexed} from './weld.ts';
 import {arbalestShapes} from './weapons.ts';
 
+export interface Order{job:string;shelf:Shelf|null;ahead:boolean}
 const JOBS: Record<string,()=>object>={
   people:()=>({outfits:outfits(GATES),parts:Object.fromEntries(Object.entries(parts()).map(([k,g])=>[k,indexed(g)]))}),
   arbalest:()=>({arbalest:arbalestShapes()}),
@@ -18,4 +21,12 @@ const JOBS: Record<string,()=>object>={
 const GRAIN=1133390578;
 const post=postMessage as (v: unknown,move: Transferable[])=>void;
 post('up',[]);
-onmessage=e=>{const move=new Set<Transferable>(),made=pack(JOBS[e.data as string](),move);post({made},[...move])};
+// The site keeps what was made, see shelf.ts. Ahead of a visit it is only stored.
+onmessage=async e=>{
+  const {job,shelf,ahead}=e.data as Order,move=new Set<Transferable>(),made=pack(JOBS[job](),move);
+  if(ahead){await store('models',shelf!,{role:job,made});return post({},[])}
+  let copy;try{if(shelf)copy=structuredClone(made)}catch{}
+  post({made},[...move]);
+  if(copy)await store('models',shelf!,{role:job,made:copy});
+  close()
+};

@@ -4,6 +4,7 @@ import {reseed} from './core.ts';
 import {grain} from './wagons.ts';
 import {solid,SOLIDS} from './bodies.ts';
 import {pools} from './water.ts';
+import type {Flood} from './water.ts';
 import {OBST,COL,STATION,height,takeHeights,skin} from './world.ts';
 import type {Solid} from './types.ts';
 import type {World} from './world.ts';
@@ -54,7 +55,7 @@ function unpack(p: Packed,add: (o: T.Object3D)=>void,marks: Record<string,()=>vo
   }
 }
 interface Ground extends Packed{rim: Uint16Array<ArrayBuffer>}
-interface Convoy extends Packed{after: number[]}
+interface Convoy extends Packed{after: number[]; river?: Flood}
 interface Rest extends Packed{calls: [number,number,number,boolean?][]; heights: Float32Array<ArrayBuffer>; solids: Solid[]; obst: typeof OBST; col: typeof COL; after: number[]; seed: number; lot: number; station: number; cover: number[][]; mine: number[]; brazier: number[]; solid: World['solid']}
 export type Parts=[Ground,Convoy,Rest];
 // Put the parts together exactly as buildWorld() would have left them.
@@ -62,18 +63,22 @@ export function openParts([ground,herd,rest]: Parts,scene: T.Scene,contacts: {co
   takeHeights(rest.heights);STATION.y=rest.station;reseed(rest.seed);grain(rest.lot);
   for(const o of rest.solids)solid(o);OBST.push(...rest.obst);COL.push(...rest.col);for(const c of rest.calls)contacts.convoy(...c);
   const add=(o: T.Object3D)=>{scene.add(o)},v=(a: number[])=>new T.Vector3().fromArray(a),rim=new T.DataTexture(ground.rim,256,256,T.RedFormat,T.HalfFloatType);rim.minFilter=rim.magFilter=T.LinearFilter;rim.needsUpdate=true;
-  let water;unpack(rest,add,{ground:()=>unpack(ground,add),water:()=>{water=pools(scene,height)},batch:()=>unpack(herd,add)});
+  let water;unpack(rest,add,{ground:()=>unpack(ground,add),water:()=>{water=pools(scene,height,herd.river)},batch:()=>unpack(herd,add)});
   return{rim,cover:rest.cover.map(v),mine:v(rest.mine),brazier:v(rest.brazier),ground:[],water,solid:[...rest.solid,...SOLIDS.filter(o=>o.rock&&Math.hypot(o.x,o.z-2)<22)]} as unknown as World
 }
 // Null when a worker cannot run or its dice fell differently. Then the page does the work itself.
 export function crewWork(wanted: boolean): Promise<Parts | null>{
   return new Promise<Parts | null>(done=>{
     const crew=typeof CREW==='undefined'?undefined:CREW,parts: {ground?: Ground; convoy?: Convoy; rest?: Rest}={};if(!crew)return done(null);
-    const end=(p: Parts | null)=>{crew.done=true;crew.hear=()=>{};for(const w of crew.workers)w.terminate();done(p)};
+    const end=(p: Parts | null)=>{crew.done=true;crew.hear=()=>{};
+      // Workers that did their part store it and then close themselves.
+      if(!p)for(const w of crew.workers)w.terminate();done(p)};
     const hear=(n: {role: string})=>{
       if(n.role==='failed')return end(null);
       Object.assign(parts,{[n.role]:n});const {ground,convoy,rest}=parts;
-      if(ground&&convoy&&rest)end(convoy.after.join()===rest.after.join()?[ground,convoy,rest]:null)
+      if(!ground||!convoy||!rest)return;
+      if(convoy.after.join()===rest.after.join())return end([ground,convoy,rest]);
+      end(null);forgetStored()
     };
     if(!wanted)return end(null);
     crew.hear=hear;crew.news.forEach(hear);

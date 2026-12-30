@@ -21,17 +21,23 @@ export function depthAt(x: number,z: number){for(const p of POOLS)if((x-p.x)**2+
 export interface Water extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
   reflect?:(R: T.WebGLRenderer,cam: T.PerspectiveCamera,w: number,h: number,on: boolean,calm: Flag | undefined)=>void;
 }
-export function pools(scene: T.Scene,height: Height){
-  ground=height;const P: number[]=[],D: number[]=[],I=[],box=new T.Box3(),step=LIGHT?1.5:GATES?.9:.6;
+// Which ground stands under water: corners, depths and triangles. For the river that takes a while, so a worker does it.
+export interface Flood{P:Float32Array;D:Float32Array;I:Uint32Array}
+export function flood(height: Height): Flood{
+  const P: number[]=[],D: number[]=[],I: number[]=[],step=LIGHT?1.5:GATES?.9:.6;
   for(const p of POOLS){
     // flood out from the deepest point, so other hollows within reach stay dry
     const n=Math.ceil(p.r*2/step)+1,X=(i: number)=>p.x+(i-(n-1)/2)*step,Z=(j: number)=>p.z+(j-(n-1)/2)*step,d=new Float32Array(n*n),wet=new Uint8Array(n*n);let low=0;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=X(i),z=Z(j);d[k]=Math.hypot(x-p.x,z-p.z)<p.r?p.y-height!(x,z):-1;if(d[k]>d[low])low=k}
     const open=[low];wet[low]=1;while(open.length){const k=open.pop(),i=k!%n,j=k!/n|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,q=v*n+u;if(u<0||v<0||u>=n||v>=n||wet[q]||d[k!]<-.03)continue;wet[q]=1;open.push(q)}}
-    const at=new Int32Array(n*n).fill(-1),put=(k: number)=>{if(at[k]<0){at[k]=P.length/3;const x=X(k%n),z=Z(k/n|0);P.push(x,p.y,z);D.push(d[k]);box.expandByPoint(new T.Vector3(x,p.y,z))}return at[k]};
+    const at=new Int32Array(n*n).fill(-1),put=(k: number)=>{if(at[k]<0){at[k]=P.length/3;const x=X(k%n),z=Z(k/n|0);P.push(x,p.y,z);D.push(d[k])}return at[k]};
     for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const k=j*n+i,c=[k,k+n,k+1,k+n+1];if(!c.every(q=>wet[q]&&d[q]>-.9)||c.every(q=>d[q]<0))continue;const[a,b,e,f]=c.map(put);I.push(a,b,e,e,b,f)}
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('deep',new T.Float32BufferAttribute(D,1));g.setIndex(I);
+  return{P:new Float32Array(P),D:new Float32Array(D),I:new Uint32Array(I)}
+}
+export function pools(scene: T.Scene,height: Height,{P,D,I}=flood(height)){
+  ground=height;const box=new T.Box3().setFromArray(P);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('deep',new T.BufferAttribute(D,1));g.setIndex(new T.BufferAttribute(I,1));
   const uniforms={sun:U.sun,time:U.time,fogD:U.fogD,tM:U.tM,tN:U.tN,mirror:{value:null as T.Texture | null},place:{value:new T.Matrix4()},on:{value:0}};
   const water: Water=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms,defines:LIGHT?{LIGHT:1}:{},
     vertexShader:'attribute float deep;varying float d;varying vec3 w;varying vec4 q;uniform mat4 place;void main(){d=deep;w=position;q=place*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',

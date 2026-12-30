@@ -1,14 +1,16 @@
 // Mouse, keyboard and menu controls. Touch controls are in ../touch.js.
 import {initAudio} from '../audio.ts';
 import {clamp} from '../core.ts';
-import {choice, choose, keep, recall} from '../light.ts';
+import {LIGHT, choice, choose, keep, recall} from '../light.ts';
 import {address, GATES} from '../place.ts';
+import {helpAhead} from '../helpers.ts';
 import {touchControls} from '../touch.ts';
 import {sight} from './bolts.ts';
 import {camera, returnToArcher} from './cameras.ts';
 import {cmdClick, view, zoomMap} from './command.ts';
 import {select} from './garrison.ts';
 import {requestResize} from './graphics.ts';
+import {ld} from './loading.ts';
 import {wake} from './loop.ts';
 import {jump, press} from './player.ts';
 import {fetchesPointer, lock, noLock} from './pointer.ts';
@@ -51,6 +53,8 @@ export function offerPlaces() {
       continue;
     }
     spot.setAttribute('tabindex', '0');
+    // Its pictures arrive while the pointer is still on the way, and its world is shaped during the question.
+    spot.onpointerenter = spot.onfocus = () => void prepare(placeOf(spot), false);
     spot.onclick = () => askToMove(spot);
     spot.onkeydown = e => {
       if (e.code !== 'Enter' && e.code !== 'Space') return;
@@ -59,8 +63,11 @@ export function offerPlaces() {
     };
   }
 }
+const placeOf = (spot: HTMLElement | null) => (spot?.id === 'at-village' ? 'mountain-gates' : '');
+const shapeAhead = (place: '' | 'mountain-gates') => Promise.all([prepare(place, !LIGHT), helpAhead()]);
 function askToMove(spot: HTMLElement) {
   stay();
+  void shapeAhead(placeOf(spot));
   asked = spot;
   spot.classList.add('asked');
   $('where').textContent = `Go to the ${spot.getAttribute('aria-label')!.toLowerCase()}?`;
@@ -71,6 +78,24 @@ function askToMove(spot: HTMLElement) {
   box.style.left = Math.max(10, dot.left - box.offsetWidth) + 'px';
   box.style.top = clamp(dot.top + dot.height / 2 - box.offsetHeight / 2, 10, innerHeight - box.offsetHeight - 10) + 'px';
   $('stay').focus();
+}
+// The opening picture of the place shows at once. Whatever is still being shaped finishes behind it, because a new page
+// would have to start over.
+async function moveTo(place: '' | 'mountain-gates') {
+  const picture = SITE?.pictures[place][0];
+  if (picture) {
+    const img = ld.querySelector('img')!;
+    ld.classList.remove('go');
+    document.body.append(ld);
+    ld.style.setProperty('--p', '0');
+    ld.style.setProperty('--b', '24px');
+    $('lt').textContent = 'Loading';
+    img.src = picture;
+    $('menu').inert = true;
+    await Promise.race([shapeAhead(place), new Promise(r => setTimeout(r, 4000))]);
+  }
+  history.replaceState(null, '', address(location, place !== ''));
+  location.reload();
 }
 function stay() {
   asked?.classList.remove('asked');
@@ -83,8 +108,9 @@ $('stay').onclick = () => {
   spot?.focus();
 };
 $('leave').onclick = () => {
-  history.replaceState(null, '', address(location, asked?.id === 'at-village'));
-  location.reload();
+  const place = placeOf(asked);
+  stay();
+  void moveTo(place);
 };
 $('menu').addEventListener('pointerdown', e => {
   if (!(e.target as Element).closest('#move,.spot')) stay();
