@@ -2,6 +2,16 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 30 December 2026: a ship to bring home
+
+- **The Crossing.** Beyond the mountains lies the sea. The merchant ship that was to take you across has lost her mast and drifts through a strait like the Dardanelles. Eight people are on board. Bring all of them to the village alive.
+- **She moves, so you move.** Shoot from the ledge, a lighthouse, a wreck, a pier or the harbour. Each is the best place for a part of her way.
+- **Raiders in boats.** Shoot the steersman and a boat runs wild. Shoot the hook on the ship's rail and the whole boat falls behind.
+- **Fire ships.** They come from the third wave on, full of oil jars. Blow them up while they are far away, best of all beside another boat.
+- **Tacfarinas has a galley.** It comes for the ship in the last wave, with a ballista on deck.
+- **Real places and trees.** The strait has buildings that stood there in Roman times, and the pines, oaks, olives and plane trees of the region.
+- **Shorter links.** Every place is now named after what you protect: [/caravan](https://breadandbolts.dmytrokrasun.com/caravan), [/village](https://breadandbolts.dmytrokrasun.com/village) and [/ship](https://breadandbolts.dmytrokrasun.com/ship). Old links still work.
+
 ## 30 December 2026: faster starts
 
 - **Coming back is about twice as fast.** The browser now keeps the finished world, so a reload no longer builds it again.

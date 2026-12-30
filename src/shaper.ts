@@ -8,7 +8,7 @@ import {buildWorld,layGround,tiles,joinStill,heights,OBST,COL,STATION,skin,heigh
 import {flood} from './water.ts';
 import {pack,strip,revive} from './crew.ts';
 import {indexed} from './weld.ts';
-import {GATES} from './place.ts';
+import {GREEN} from './place.ts';
 import {store} from './shelf.ts';
 import type {Part,Shelf} from './shelf.ts';
 import type {Job} from './crew.ts';
@@ -35,8 +35,8 @@ async function work(e: MessageEvent){
     tiles(scene,vast,70);near.userData.dry=true;
     near.geometry=mergeGeometries([near.geometry,revive(await heaps)]);tiles(scene,near,24,true);
     const p=pack(scene),rim=out.rim.image.data;await send({role,...p.data,rim,times:times()},[...p.list,rim.buffer as ArrayBuffer])
-  }else if(role==='convoy'&&GATES){
-    // No wagons here, so this one shapes the river.
+  }else if(role==='convoy'&&GREEN){
+    // No wagons here, so this one shapes the river or the sea.
     const river=flood(height);
     await send({role,...pack(scene).data,after:[],river,times:times()},[river.P.buffer as ArrayBuffer,river.D.buffer as ArrayBuffer,river.I.buffer as ArrayBuffer])
   }

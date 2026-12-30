@@ -49,7 +49,7 @@ export const FIELD=`vec3 crackA=vec3(.5),crackB=vec3(.5);
 // The slopes of the photographed rock, for its light.
 export const CRACKS='wn=mix(wn,(crackA.gb-.5)*vec2(2.6,2.6)+(crackB.gb-.5)*2.2,wall)*(1.-snowy*.8);dn*=1.-snowy*.7;';
 
-const GREY=[0xb9b2a4,0xa7a196,0xc6bfae,0x989287,0xb0a48f].map(c=>new T.Color(c));
+export const GREY=[0xb9b2a4,0xa7a196,0xc6bfae,0x989287,0xb0a48f].map(c=>new T.Color(c));
 const WOOD=0x6b482d,DARK=0x4a3222,PALE=0x86603d,LIMEWASH=[0xd9cbb0,0xcfb994,0xdcd2bf,0xc9ae88];
 const wood=(c: number,o={})=>({c,m:0,ro:.9,w:.16,...o});
 const flat=(c: number,o={})=>({c,m:0,ro:.95,w:.02,...o});
@@ -58,7 +58,7 @@ type Stand=(x: number,z: number,ry?: number,dy?: number)=>unknown;
 
 // ---------- houses ----------
 // Fieldstone up to the knee, limewashed walls above it, a tiled roof and a door that stands open on a fire inside.
-function house(o: House,n: number,M: Masonry,stand: Stand,put: Put){
+export function house(o: House,n: number,M: Masonry,stand: Stand,put: Put){
   const {w,d,h}=o,k=new Timber(),W=w/2,D=d/2,t=.42,wide=.62,tall=1.95,wash=LIMEWASH[n%4],barn=o.kind==='barn',eave=.42,rise=barn?1.15:.95;
   const tint=()=>GREY[lr(0,5)|0].clone().multiplyScalar(lr(.85,1.1));
   stand(o.x,o.z,o.ry);
@@ -203,7 +203,7 @@ function bridge(M: Masonry){
 // ---------- trees ----------
 // A fir built from photographed boughs: whorls of long cards that bend down at the tip, a second one tilted against
 // each so the crown has depth from every side.
-function fir(tiers: number,boughs: number,segs: number,pair: boolean){
+export function fir(tiers: number,boughs: number,segs: number,pair: boolean){
   const P: number[]=[],N: number[]=[],C: number[]=[],W: number[]=[],UV: number[]=[],I: number[]=[],H=9.2,put=(p: number[],n: number[],s: number,w: number,u: number,v: number)=>{P.push(...p);N.push(...n);C.push(s,s,s);W.push(w);UV.push(u,v);return P.length/3-1};
   for(let j=0;j<=4;j++){const y=-.5+j/4*H*.95,r=.20*(1-j/4.5),n=7;for(let i=0;i<=n;i++){const a=i/n*6.283;put([Math.cos(a)*r,y,Math.sin(a)*r],[Math.cos(a),.1,Math.sin(a)],lr(.55,.8),0,.012+.05*(i%2),.665+.002*j)}if(j)for(let i=0;i<n;i++){const a=(j-1)*(n+1)+i,b=a+n+1;I.push(a,b,a+1,a+1,b,b+1)}}
   for(let t=0;t<tiers;t++){const q=t/(tiers-1),y=.85+(H-1.05)*q**.93,reach=(1-q)**.78*2.55+.34,m=Math.max(4,Math.round(boughs*(1-.45*q)));
@@ -215,13 +215,13 @@ function fir(tiers: number,boughs: number,segs: number,pair: boolean){
   {const k=P.length/3;for(const f of[0,1]){const x=f?.30:0,z=f?0:.30;for(const [e,h,u] of[[-1,H-.95,.55],[1,H-.95,.55],[-1,H+.35,.99],[1,H+.35,.99]])put([x*e,h,z*e],[x*e,.8,z*e],.95,.5,u,e>0?.93:.42)}for(const o of[0,4])I.push(k+o,k+o+2,k+o+1,k+o+1,k+o+2,k+o+3)}
   return cards(P,N,C,W,UV,I)}
 const lerpN=(a: number,b: number,t: number)=>a+(b-a)*t;
-const cards=(P: number[],N: number[],C: number[],W: number[],UV: number[],I: number[])=>{const g=new T.BufferGeometry();for(const[k,a,n]of[['position',P,3],['normal',N,3],['color',C,3],['aW',W,1],['uv',UV,2]] as [string,number[],number][])g.setAttribute(k,new T.Float32BufferAttribute(a,n));g.setIndex(I);return g};
+export const cards=(P: number[],N: number[],C: number[],W: number[],UV: number[],I: number[])=>{const g=new T.BufferGeometry();for(const[k,a,n]of[['position',P,3],['normal',N,3],['color',C,3],['aW',W,1],['uv',UV,2]] as [string,number[],number][])g.setAttribute(k,new T.Float32BufferAttribute(a,n));g.setIndex(I);return g};
 // A clump of real grass on three crossed cards. kind picks one of the four in the picture.
-function clump(kind: number){const P: number[]=[],N: number[]=[],C: number[]=[],W: number[]=[],UV: number[]=[],I: number[]=[];
+export function clump(kind: number){const P: number[]=[],N: number[]=[],C: number[]=[],W: number[]=[],UV: number[]=[],I: number[]=[];
   for(let i=0;i<3;i++){const a=i*1.047+.3,x=Math.cos(a)*.52,z=Math.sin(a)*.52,k=P.length/3,o=.06*(i-1);for(const [e,h] of[[-1,0],[1,0],[-1,1],[1,1]]){P.push(x*e-z*o,h*.95-.05,z*e+x*o);N.push(z*.3,.95,-x*.3);const s=h?1.05:.55;C.push(s,s,s);W.push(h*.8);UV.push((kind+.5+e*.47)/4,h*.32+.004)}I.push(k,k+1,k+2,k+2,k+1,k+3)}
   return cards(P,N,C,W,UV,I)}
 // A pine: a bare lower trunk, then whorls of drooping boughs, each a few overlapping cards of needles.
-function pine(tiers: number,boughs: number,fine: boolean){
+export function pine(tiers: number,boughs: number,fine: boolean){
   const L=new Leaves(),bark=[0x5a4231,0x6e5140,0x49352a].map(c=>new T.Color(c)),dark=new T.Color(0x24391f),fresh=new T.Color(0x56713a),c=new T.Color(),H=9,seg=fine?7:4;
   for(let j=0;j<=4;j++){const y=-.4+j/4*(H*.92),r=.21*(1-j/4.6);for(let i=0;i<seg;i++){const a=i/seg*6.283;L.v([Math.cos(a)*r,y,Math.sin(a)*r],[Math.cos(a),.1,Math.sin(a)],bark[(i+j)%3],lr(.7,1.1))}if(j)for(let i=0;i<seg;i++){const a=(j-1)*seg+i,b=(j-1)*seg+(i+1)%seg;L.I.push(a,a+seg,b,b,a+seg,b+seg)}}
   for(let t=0;t<tiers;t++){const q=t/(tiers-1),y=1.5+q*(H-1.75),reach=(1-q)**.82*2.25+.16;

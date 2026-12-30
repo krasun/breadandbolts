@@ -21,8 +21,8 @@ const scored=[music,phoneMusic].every(n=>fs.existsSync('src/'+n));
 if(!scored)console.warn('No music in src/, so this build has none. See Sound in README.md.');
 const opening='shots/opening.webp';
 const wagon='tex/caravan.webp';
-// The other places: their own opening pictures, and a house in place of the wagon.
-const gates='shots/gates.webp',hut='tex/village.webp',scans={FIR:'tex/FIR.webp',CRAG:'tex/CRAG.jpg',TURF:'tex/TURF.jpg',BED:'tex/BED.jpg'};
+// The other places: their own opening pictures, and a house and a ship in place of the wagon.
+const gates='shots/gates.webp',hut='tex/village.webp',strait='shots/ship.webp',vessel='tex/ship.webp',scans={FIR:'tex/FIR.webp',CRAG:'tex/CRAG.jpg',TURF:'tex/TURF.jpg',BED:'tex/BED.jpg'};
 const scan=(page: string,url: (name: string,type: string)=>string)=>Object.entries(scans).reduce((p,[k,name])=>p.replace('{{'+k+'}}',()=>url(name,name.endsWith('webp')?'image/webp':'image/jpeg')),page);
 const shaper=world.outputFiles[0].text.replaceAll('</script','<\\/script');
 const code=result.outputFiles[0].text.replaceAll('</script','<\\/script');
@@ -35,7 +35,7 @@ function write(path: string,data: Data){
   fs.writeFileSync(path,data);
   console.log(path,Buffer.byteLength(data),'bytes');
 }
-write('bread-and-bolts.html',scan(fonts(n=>inline(n,'font/woff2')),inline).replace('{{SHARE}}','').replace('{{CREW}}',()=>'<script type="text/plain" id="shaper">'+shaper+'</script><script>hireCrew(Promise.resolve(document.getElementById("shaper").textContent))</script>').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',inline(opening,'image/webp')).replace('{{WAGON}}',inline(wagon,'image/webp')).replace('{{GATES}}',inline(gates,'image/webp')).replace('{{VILLAGE}}',inline(hut,'image/webp'))
+write('bread-and-bolts.html',scan(fonts(n=>inline(n,'font/woff2')),inline).replace('{{SHARE}}','').replace('{{CREW}}',()=>'<script type="text/plain" id="shaper">'+shaper+'</script><script>hireCrew(Promise.resolve(document.getElementById("shaper").textContent))</script>').replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',inline(opening,'image/webp')).replace('{{WAGON}}',inline(wagon,'image/webp')).replace('{{GATES}}',inline(gates,'image/webp')).replace('{{VILLAGE}}',inline(hut,'image/webp')).replace('{{STRAIT}}',inline(strait,'image/webp')).replace('{{SHIP}}',inline(vessel,'image/webp'))
   .replace('{{GAME}}',()=>'<script>'+bundle.replace(/\{\{T:(\w+)\}\}/g,(_,k)=>inline(photo(k),'image/'+(photo(k).endsWith('webp')?'webp':'jpeg')))+'</script>'
     +(scored?'<script>document.getElementById("soundtrack").src="'+inline(music,'audio/mp4')+'"</script>':''))
   .replace('{{AUDIO}}','preload="metadata"'));
@@ -99,10 +99,10 @@ document.head.append(Object.assign(document.createElement('link'),{rel:'manifest
 if(navigator.serviceWorker&&!location.hash.includes('test'))setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),12000)})()</script>`;
 // Where the shaper and the pictures of each place are, its opening picture first, so the page can prepare a place ahead.
 const web=(n: string)=>asset(n,read(n)),shaping=script('shaper.js',shaper);
-const crew=`<script>SITE={version:${JSON.stringify(shaping.slice(7,23))},pictures:${JSON.stringify({'':[opening,wagon].map(web),'mountain-gates':[gates,hut,...Object.values(scans)].map(web)})},
+const crew=`<script>SITE={version:${JSON.stringify(shaping.slice(7,23))},pictures:${JSON.stringify({'':[opening,wagon].map(web),'mountain-gates':[gates,hut,...Object.values(scans)].map(web),ship:[strait,vessel,...Object.values(scans)].map(web)})},
 async shaper(){const plain=${JSON.stringify(shaping)};for(const url of[plain.replace("assets/","br/"),plain]){const r=await fetch(url,{priority:"high"});if(r.ok)return r.text()}throw 0}};
 hireCrew(SITE.shaper())</script>`;
-write('dist/index.html',scan(fonts(n=>asset(n,read(n))),n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{CREW}}',()=>crew).replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon))).replace('{{GATES}}',asset(gates,read(gates))).replace('{{VILLAGE}}',asset(hut,read(hut)))
+write('dist/index.html',scan(fonts(n=>asset(n,read(n))),n=>asset(n,read(n))).replace('{{SHARE}}',share).replace('{{CREW}}',()=>crew).replace('{{ICON}}',inline('share/icon.svg','image/svg+xml')).replace('{{OPEN}}',asset(opening,read(opening))).replace('{{WAGON}}',asset(wagon,read(wagon))).replace('{{GATES}}',asset(gates,read(gates))).replace('{{VILLAGE}}',asset(hut,read(hut))).replace('{{STRAIT}}',asset(strait,read(strait))).replace('{{SHIP}}',asset(vessel,read(vessel)))
   .replace('{{GAME}}',()=>start+hints+analytics)
   .replace('{{AUDIO}}','preload="none"'+(scored?' data-src="'+asset(music,read(music))+'" data-phone="'+quiet+'"':'')));
 const html=fs.readFileSync('dist/index.html','utf8');
@@ -111,9 +111,9 @@ const html=fs.readFileSync('dist/index.html','utf8');
 const wide=asset(opening,read(opening)),another=(name: string,title: string,picture: string)=>
   write('dist/'+name+'.html',html.replace(share,'<meta name="robots" content="noindex,nofollow">').replace('<title>Bread and Bolts','<title>Bread and Bolts: '+title).replace('src="'+wide+'"','src="'+asset(picture,read(picture))+'"'));
 write('dist/caravan.html',html);
-another('village','The Mountain Gates',gates);another('mountain-gates','The Mountain Gates',gates);
+another('village','The Mountain Gates',gates);another('mountain-gates','The Mountain Gates',gates);another('ship','The Crossing',strait);
 // Everything a round in the desert needs, without the pictures of the other places. The music and the shouts join once they have been played.
-const own=[...used].filter(f=>!/\.br$|og\.jpg$|icon.*\.png$|webmanifest$|-(gates|village|FIR)\.webp$|-(CRAG|TURF|BED)\.jpg$/.test(f)&&!f.endsWith(music)).map(f=>'/assets/'+f);
+const own=[...used].filter(f=>!/\.br$|og\.jpg$|icon.*\.png$|webmanifest$|-(gates|village|ship|FIR)\.webp$|-(CRAG|TURF|BED)\.jpg$/.test(f)&&!f.endsWith(music)).map(f=>'/assets/'+f);
 const sound=(f: string)=>f.endsWith('.m4a');
 const worker=read('offline.js').toString().replace('/*START*/[]',JSON.stringify(['/',...own.filter(f=>!sound(f))])).replace('/*LATER*/[]',JSON.stringify(own.filter(sound)));
 write('dist/sw.js',worker.replace('{{VERSION}}','bread-and-bolts-'+createHash('sha256').update(html+worker).digest('hex').slice(0,12)));
@@ -128,7 +128,7 @@ write('dist/_headers',`/
 /caravan
   Cache-Control: public, max-age=0, must-revalidate
   Accept-CH: Sec-CH-UA-Platform-Version
-${['village','mountain-gates'].map(n=>`/${n}
+${['village','mountain-gates','ship'].map(n=>`/${n}
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex
 `).join('')}/trailer.mp4

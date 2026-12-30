@@ -2,7 +2,7 @@ import {V,rnd,clamp} from './core.ts';
 import {height,STATION,OBST} from './world.ts';
 import {ORIGINS,ARRIVALS} from './routes.ts';
 import {free} from './bodies.ts';
-import {GATES,GOAT,underBridge} from './place.ts';
+import {GATES,GOAT,SHIP,underBridge} from './place.ts';
 import type {Aim, GameState, Husk, Origin, Vec, WaveType, XZ} from './types.ts';
 import type {Tower} from './towers.ts';
 
@@ -13,12 +13,12 @@ export function takeCover(h: Husk,sites: Vec[],raiders: Husk[],towers: Tower[]){
   const remaining=h.p.distanceTo(STATION);
   for(const q of sites){
     const distance=q.distanceTo(STATION);
-    if(distance>remaining-5||q.distanceTo(h.p)<7)continue;
+    if(!SHIP&&distance>remaining-5||q.distanceTo(h.p)<7)continue;
     for(const side of [-1,1]){
       const x=q.x+side*2.05,z=q.z-2.5;
       if(OBST.some(o=>(o.x-x)**2+(o.z-z)**2<(o.r+.55)**2)||!free(x,z,.45))continue;
       const run=Math.hypot(h.p.x-x,h.p.z-z);
-      let score=run+.36*distance+rnd(0,4);
+      let score=run+(SHIP?0:.36*distance)+rnd(0,4);
       for(const w of towers){
         const d=Math.hypot(w.x-x,w.z-z);
         if(d<3.7){score=Infinity;break}

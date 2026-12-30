@@ -25,7 +25,7 @@ import {$, S, TEST} from './game/state.ts';
 import {expose} from './game/testing.ts';
 import {markCrags} from './game/command.ts';
 import {loadScans} from './scans.ts';
-import {GATES, SAY, SPOT, STORY} from './place.ts';
+import {GATES, GREEN, SAY, SPOT, STORY} from './place.ts';
 import wayHome from './way-home.svg';
 
 // The light of the sky on everything, from a small copy of it.
@@ -141,11 +141,11 @@ async function load() {
   hangRange();
   layFoundations();
   callRoster(() => faces);
-  // How many villagers are alive, on the circle of the village.
-  if (GATES) $('caravan').insertAdjacentHTML('beforeend', '<span id="alive" class="tag"></span>');
+  // How many people you protect are alive, on the circle of the village or the ship.
+  if (GREEN) $('caravan').insertAdjacentHTML('beforeend', '<span id="alive" class="tag"></span>');
   reset();
   resize();
-  if (GATES) {
+  if (GREEN) {
     // Its own story, in the same menu.
     $('story').replaceChildren(...STORY.map(text => Object.assign(document.createElement('p'), {textContent: text})));
     markCrags();

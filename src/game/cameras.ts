@@ -3,6 +3,7 @@ import {clamp, lerp, rnd, sstep} from '../core.ts';
 import {shake} from '../feel.ts';
 import {height} from '../world.ts';
 import {TIP, arrows, pinned} from './bolts.ts';
+import {SHIP} from '../place.ts';
 import {cut} from './graphics.ts';
 import {eye} from './player.ts';
 import {G, RESPAWN} from './rules.ts';
@@ -174,7 +175,7 @@ export function arrowCam(rdt: number) {
   c!.r = lerp(3.4, 2.5, sstep(0, 3, c!.t));
   const x = c!.look.x + Math.sin(c!.ang) * c!.r,
     z = c!.look.z + Math.cos(c!.ang) * c!.r;
-  cam.position.set(x, Math.max(height(x, z) + 0.45, c!.look.y + 0.55 - 0.25 * sstep(0.5, 3, c!.t)), z);
+  cam.position.set(x, Math.max((SHIP ? Math.max(0.25, height(x, z)) : height(x, z)) + 0.45, c!.look.y + 0.55 - 0.25 * sstep(0.5, 3, c!.t)), z);
   cam.lookAt(c!.look);
   cam.fov = lerp(36, 46, sstep(0, 1.2, c!.t));
   if (c!.t > 3.8) {
@@ -190,8 +191,8 @@ export function cmdCam(rdt: number) {
     k = 1 - Math.exp(-rdt * 15);
   S.panX = lerp(S.panX, x / l, k);
   S.panZ = lerp(S.panZ, z / l, k);
-  S.cx = clamp(S.cx + S.panX * sp, -50, 50);
-  S.cy = clamp(S.cy + S.panZ * sp, -125, -45);
+  S.cx = clamp(S.cx + S.panX * sp, SHIP ? -115 : -50, SHIP ? 125 : 50);
+  S.cy = clamp(S.cy + S.panZ * sp, SHIP ? -175 : -125, -45);
   S.czs = lerp(S.czs || S.cz, S.cz, 1 - Math.exp(-rdt * 8));
   const zoom = S.czs;
   cam.position.set(S.cx, Math.max(height(S.cx, S.cy + zoom * 0.72) + 4, zoom * 0.82), S.cy + zoom * 0.72);

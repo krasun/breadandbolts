@@ -3,12 +3,13 @@ import {hush, initAudio} from '../audio.ts';
 import {V, rnd} from '../core.ts';
 import {resetFeel} from '../feel.ts';
 import {keep, recall} from '../light.ts';
-import {GATES, SAY} from '../place.ts';
+import {GATES, SAY, SHIP} from '../place.ts';
 import {arrival, hiding, lead, origin, wallLane} from '../tactics.ts';
 import {WAVES, adapts, bearer, crowd, groups, shift} from '../waves.ts';
 import {STATION, height} from '../world.ts';
 import {clearBolts, sight} from './bolts.ts';
 import {returnToArcher} from './cameras.ts';
+import {callShip, scouts, souls} from './boats.ts';
 import {clearEngines, assault} from './caravan.ts';
 import {view} from './command.ts';
 import {setDead} from './death.ts';
@@ -62,7 +63,7 @@ export function reset() {
     phase: 'bal',
     ts: 1,
     at: null,
-    yaw: -0.05,
+    yaw: SHIP ? 0.35 : -0.05, // The ship comes in from the left.
     pitch: -0.16,
     hp: 100,
     st: 100,
@@ -116,6 +117,7 @@ export function reset() {
   targets();
   clearGuards();
   team.reset();
+  callShip();
   muster();
   callVillagers();
   stackLogs();
@@ -128,6 +130,7 @@ function approach() {
   // These four take the places of the first wave's opening group.
   S.rest = TRAINING;
   S.reinforce = 0.5;
+  if (SHIP) return scouts();
   // They start on the open plain beyond the aqueduct, each framed by an arch as seen from the ledge.
   for (let i = 0; i < 4; i++) {
     const gate = V((GATES ? -4.6 : -13.8) + i * 9.2, 0, -193.3 - i * 1.7),
@@ -156,7 +159,7 @@ function invade() {
   S.q = S.q.filter(q => q.at >= S.clock);
   for (const q of due) {
     const h = spawn(q.type, q.side, false, q.from, q.wave);
-    if (h) advance(h, (S.clock - q.at) * h.sp);
+    if (h && !SHIP) advance(h, (S.clock - q.at) * h.sp);
   }
   wave(0);
 }
@@ -169,6 +172,15 @@ function finishPractice() {
   wave(0);
 }
 export function send(i: number) {
+  if (SHIP) {
+    // Boats are named by the wave alone, and set out early enough to arrive with its banner.
+    const guest = bearer(i, rnd);
+    for (const [n, type, delay, side = 0] of [...groups(i, team.humans), ...(guest ? [[1, 'standard', ...guest] as [number, WaveType, number, number]] : [])]) {
+      const group = adapts(i, type, delay) ? {shift: null} : null;
+      for (let k = 0; k < n; k++) S.q.push({at: startOf(i, S.trained) + delay + k * 2.5 - 12, wave: i, type, side, from: 'west', group});
+    }
+    return;
+  }
   const queue = (type: WaveType, delay: number, side: number, group?: Queued['group']) => {
     const from = origin(side),
       way = type === 'wall' ? arrival(type, wallLane(i)) : ENGINES.includes(type) ? arrival(type, side) : null;
@@ -204,6 +216,8 @@ export function wave(i: number) {
   S.q = S.q.filter(q => q.wave >= i);
   say(title, note ? 9 : 5, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
   order(i ? 'hold' : 'road', STATION);
+  if (SHIP && !i) sayNext('Boats', 'Shoot the man at the steering oar and the boat runs wild.', () => S.wave === 0);
+  if (SHIP && i === 1) sayNext('Hooks on the rail', 'Shoot the hook and the whole boat falls behind.', () => S.wave === 1);
   if (GATES && !i) sayNext('Logs on the slopes', 'Shoot a pile and it rolls down onto the raiders.', () => S.wave === 0);
 }
 export function flow(dt: number, elapsed: number) {
@@ -234,6 +248,11 @@ export function flow(dt: number, elapsed: number) {
       at += by;
       if (at <= S.clock) g.shift = by; // Settled once its first raider is due.
     }
+    if (SHIP) {
+      if (at > S.clock || (q.type !== 'galley' && alive() >= MOST - 30)) return true;
+      spawn(q.type, q.side, false, q.from, q.wave);
+      return false;
+    }
     if (GATES && at <= S.clock && q.type !== 'chief' && alive() >= MOST) return true;
     if (at > S.clock || (!FREE.includes(q.type) && onField() >= crowd(q.wave, team.humans))) return true;
     // Engines and runners leave a hiding place one after the other.
@@ -252,7 +271,7 @@ export function flow(dt: number, elapsed: number) {
   });
   if (S.phase === 'bal') {
     S.rest = Math.max(0, TRAINING - S.clock);
-    if ((S.reinforce -= elapsed) <= 0) {
+    if (!SHIP && (S.reinforce -= elapsed) <= 0) {
       spawn('husk', 0);
       S.reinforce = rnd(8, 10);
     }
@@ -272,7 +291,7 @@ export function end(win: boolean, txt: string) {
   S.buffer = 0;
   if (S.view == 'cmd') view('archer');
   say(win ? SAY.safe : SAY.lost, 3);
-  later(win ? 4 : 2.2, () => {
+  later(SHIP ? (win ? 6 : 4.5) : win ? 4 : 2.2, () => {
     S.mode = 'end';
     letSleep();
     hush();
@@ -289,7 +308,7 @@ export function end(win: boolean, txt: string) {
       ['Accuracy', (S.shots ? Math.min(100, Math.round((S.hits / S.shots) * 100)) : 0) + '%'],
       ['Headshots', S.heads],
       ['Longest', Math.round(S.best) + ' m'],
-      GATES ? ['Villagers alive', census().alive + ' of ' + census().all] : ['Towers', S.built]
+      GATES ? ['Villagers alive', census().alive + ' of ' + census().all] : SHIP ? ['People saved', souls().alive + ' of ' + souls().all] : ['Towers', S.built]
     ]) {
       const d = document.createElement('div');
       d.innerHTML = `<b>${b}</b>${a}`;

@@ -34,6 +34,8 @@ function round(k: Skill,low: number,post: string,seed: number){
   let target=null,since=0,ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
   // Take the post he plays from, if he is not there yet.
   const settle=()=>{
+    // The ship drifts by, so the best post is always the one she is about to pass.
+    if(G.fleet.ship&&post==='mix'){const x=STATION.x,near=x<-75?0:x<-5?1:x<72?2:3;if(now0()>8&&(!S.mound||S.perch!==near))G.takeMound(near);return}
     const w=post==='tower'&&G.towers.filter(w=>w.grow>=1).sort((a,b)=>b.hp-a.hp)[0],mine=post==='mine'||post==='tower'&&!w||post==='mix'&&now0()>60&&G.towers.length<3;
     if(w){if(!S.at)G.enter(w)}else if(mine){if(!S.mound)G.takeMound()}else if(S.mound)G.takeLedge()
   },now0=()=>S.clock;
@@ -41,10 +43,15 @@ function round(k: Skill,low: number,post: string,seed: number){
   const at=(h: Husk)=>h.pts[4].clone();
   // Whether something solid stands between the eye and him. A person does not shoot at a tower or a ruin.
   const hidden=(h: Husk)=>{const o=cam.position,t=at(h),n=o.distanceTo(t),d=t.sub(o).normalize(),hit=G.trace(o.clone().addScaledVector(d,.5),d,n-1.5,'p');return !!hit&&(hit.part==='wood'||hit.part==='ground')};
+  // At the Crossing the jars on a fire ship are a target as well. They stand in for a person here.
+  const jars=new Map<unknown,Husk>(),burning=()=>(G.fleet.vessels||[]).filter(v=>v.kind==='fire'&&v.st==='row').map(v=>{let h=jars.get(v);const p=V(0,.8,0).applyMatrix4(v.m);if(!h)jars.set(v,h={type:'lob',st:'sea',p,pts:Array.from({length:5},()=>p),yaw:0,v:0,boat:v,jar:1} as unknown as Husk);h.p.copy(p);h.pts[4].copy(p);h.pts[4].y+=.42;return h});
   const worth=(h: Husk)=>{
     const d=h.p.distanceTo(S.p);let w=d;
     if(d>k.reach*(h.st==='crew'?1.2:1)||d<9)return 1e9; // A person waits until he can hit.
-    if(h.st==='crew')w-=h.machine==='ram'?170:60;
+    if((h as {jar?:number}).jar)w-=150;
+    if(h.boat&&h.boat!==G.fleet.ship&&h.duty==='helm')w-=30;
+    if(h.duty==='raid')w-=70;
+    if(h.st==='crew'&&!h.boat)w-=h.machine==='ram'?170:60;
     if(h.haul)w-=150;
     if(h.st==='sap')w-=60;
     if(h.type==='lob'||h.type==='sapper')w-=35;
@@ -70,8 +77,10 @@ function round(k: Skill,low: number,post: string,seed: number){
     }
     if(S.view==='archer'&&!S.dead&&!S.ac&&!S.rel)settle();
     if(S.view==='archer'&&!S.dead&&!S.ac&&S.shots<G.BOLTS){
+      if((target as {jar?:number}|null)?.jar&&(target as Husk).boat!.st!=='row')target=null;
+      burning();
       if(!target||target.st==='dead'||target.gone||i%15===0&&hidden(target)||since>6||rand()<DT*.25){
-        let best=null,bw=1e8;for(const h of husks.L){if(h.st==='dead'||h.gone)continue;const w=worth(h)+rand()*12;if(w<bw&&!hidden(h)){bw=w;best=h}}
+        let best=null,bw=1e8;for(const h of [...husks.L,...burning()]){if(h.st==='dead'||h.gone)continue;const w=worth(h)+rand()*12;if(w<bw&&!hidden(h)){bw=w;best=h}}
         if(best!==target){target=best;since=-k.react*(.6+.8*rand());ex=gauss()*k.error;ey=gauss()*k.error*.8}
       }
       since+=DT;
@@ -85,7 +94,7 @@ function round(k: Skill,low: number,post: string,seed: number){
         const o=cam.position.clone(),d=target.p.distanceTo(o),t=d/G.SPEED,part=at(target);
         part.y-=k.head>.4&&d<70?0:.42; // Sharp players go for the head up close.
         // Lead by the pace he keeps, as well as this player can judge it.
-        part.x+=Math.sin(target.yaw)*target.v*t;part.z+=Math.cos(target.yaw)*target.v*t;
+        const go=target.boat||target;part.x+=Math.sin(go.yaw)*go.v*t;part.z+=Math.cos(go.yaw)*go.v*t;
         const dir=G.lob(o,part,G.SPEED),yaw=Math.atan2(-dir.x,-dir.z)+ex,pitch=Math.asin(dir.y)+ey;
         let dy=Math.atan2(Math.sin(yaw-S.yaw),Math.cos(yaw-S.yaw)),dp=pitch-S.pitch;const lim=k.turn*DT;
         // What the hand sees is the sight itself, breath and sway included.
@@ -99,7 +108,7 @@ function round(k: Skill,low: number,post: string,seed: number){
     }
     const t0=real();G.step(DT);const took=real()-t0;log.maxStep=Math.max(log.maxStep,took);if(took>25){log.slow++;log.slowAt.push([+S.clock.toFixed(1),Math.round(took)])}
     // ---- what should never happen ----
-    if(S.st>was+.01&&Math.abs(S.st-Math.min(100,was+22))>.6)odd('caravan healed oddly',S.st-was);was=S.st;
+    if(S.st>was+.01&&Math.abs(S.st-Math.min(100,was+28))>.6)odd('caravan healed oddly',S.st-was);was=S.st;
     shots=shots.filter(([a,b])=>{if(a.scored)log.range[b][1]++;return !a.scored&&!a.dead});
     log.lowest=Math.min(log.lowest,S.st);
     if(!(S.hp>=0&&S.hp<=100)||!(S.st>=0&&S.st<=100))odd('health out of range',[S.hp,S.st]);
@@ -109,7 +118,7 @@ function round(k: Skill,low: number,post: string,seed: number){
       for(const h of husks.L){
         if(h.st==='dead'||h.gone)continue;alive++;
         if(!Number.isFinite(h.p.x+h.p.y+h.p.z+h.yaw+h.v))odd('not a number',h.type+'/'+h.st);
-        if(Math.abs(h.p.y-G.height(h.p.x,h.p.z))>.6)odd('off the ground',h.type+'/'+h.st);
+        if(!h.boat&&Math.abs(h.p.y-G.height(h.p.x,h.p.z))>.6)odd('off the ground',h.type+'/'+h.st);
         if(Math.hypot(h.p.x,h.p.z)>420)odd('left the map',h.type);
         // Runners only, in their own time: the bolt camera slows them, and sappers stand still to chop.
         const s=slots.get(h);

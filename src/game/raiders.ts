@@ -1,11 +1,12 @@
 // Raiders: how they arrive, choose where to go, take fright, turn on you and fall. Their every step is in brains.js.
 import {free, near} from '../bodies.ts';
 import {V, clamp, rnd} from '../core.ts';
-import {GATES, PERCHES} from '../place.ts';
+import {GATES, PERCHES, SHIP} from '../place.ts';
 import {PACE, arrival, entry, flank, hideout, openGround, origin, takeCover, wallLane} from '../tactics.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, STATION, height} from '../world.ts';
 import {flight, lob} from './bolts.ts';
+import {setOut} from './boats.ts';
 import {assault, bulk} from './caravan.ts';
 import {popShield} from './debris.ts';
 import {towers} from './garrison.ts';
@@ -26,6 +27,7 @@ export const alive = () => husks.L.reduce((n, h: Husk) => n + +(h.st != 'dead'),
 export function spawn(type: RaiderType, side?: number, near?: boolean, from?: Origin, wave?: number): Husk;
 export function spawn(type: WaveType, side?: number, near?: boolean, from?: Origin, wave?: number): Husk | undefined;
 export function spawn(type: WaveType, side = 0, near = false, from = origin(side), wave = S.wave) {
+  if (SHIP) return setOut(type, side, wave);
   if (ENGINES.includes(type)) return assault.deploy(type as EngineType, side, near) as undefined;
   if (type === 'wall') {
     // Advance abreast through the open lane, with archers in the second rank.
@@ -72,6 +74,12 @@ export function spawn(type: WaveType, side = 0, near = false, from = origin(side
   if (type === 'chief') {
     boss = h;
   }
+  return h;
+}
+// Someone who is simply there, such as the crew of a boat.
+export function spawnAt(type: RaiderType, p: Vec): Husk {
+  const h = husks.spawn(type, p);
+  if (type === 'chief') boss = h;
   return h;
 }
 // Put a newcomer this many metres further along his way in, but still short of his arch.
@@ -179,6 +187,13 @@ export function plan(h: Husk, reroute = false) {
       return;
     }
   }
+  // Ashore at the Crossing nobody has wagons to run to: he shoots from one place after another.
+  if (SHIP) {
+    const site = takeCover(h, W.cover, husks.L, towers);
+    h.tgt = site || h.p.clone().add(V(rnd(-7, 7), 0, rnd(-3, 3)));
+    if (!site && !free(h.tgt.x, h.tgt.z, 0.5)) h.tgt.copy(h.p);
+    return;
+  }
   h.sap = 1;
   if (h.knife) h.sp = KNIFE.pace;
   const a = clamp(Math.atan2(h.p.z - STATION.z, h.p.x - STATION.x) + rnd(-0.4, 0.4), -2.85, -0.3);
@@ -193,7 +208,7 @@ export function clearRaiders() {
   boss = null;
 }
 // Out for your blood: you wounded him or nearly did, and he can reach you.
-export const angry = (h: Husk) => !h.knife && (h.grudge || h.scare > 0) && !S.dead && h.p.distanceTo(S.p) < REACH;
+export const angry = (h: Husk) => !h.boat && !h.knife && (h.grudge || h.scare > 0) && !S.dead && h.p.distanceTo(S.p) < REACH;
 // Run to another place to shoot from, forgetting everything else.
 function dash(h: Husk, site: Vec, sp: number) {
   Object.assign(h, {
@@ -264,6 +279,7 @@ const armed = (h: Husk) =>
 // A bolt struck or passed him at p.
 function startle(h: Husk, p: Vec) {
   h.stag = Math.max(h.stag, 0.25);
+  if (h.boat) return; // Nowhere to run.
   if (h.st === 'crew') return;
   if (h.grudge || armed(h)) {
     h.scare = SCARE;

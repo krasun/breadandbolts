@@ -2,6 +2,7 @@
 import {seek} from '../bodies.ts';
 import {V, lerp, rnd} from '../core.ts';
 import {STATION, height} from '../world.ts';
+import {deckhands, standGuard} from './boats.ts';
 import {feed} from './notices.ts';
 import {husks, pace, turn} from './people.ts';
 import {blocks, killHusk} from './raiders.ts';
@@ -9,7 +10,7 @@ import {KNIFE, POSTS} from './rules.ts';
 import {snd} from './sound.ts';
 import {W, cb, fx} from './stage.ts';
 import {hc} from './state.ts';
-import {GATES, doorstep} from '../place.ts';
+import {GATES, SHIP, doorstep} from '../place.ts';
 import {HOME, ROUND} from '../towers.ts';
 import {hurtVillager} from './villagers.ts';
 import type {Husk, Vec, XZ} from '../types.ts';
@@ -74,6 +75,7 @@ export function muster(fresh = false) {
       f: null,
       blk: 0
     });
+    if (SHIP) standGuard(h, i, fresh);
     allies.push(h);
   });
 }
@@ -169,6 +171,7 @@ export function duel(h: Husk, f: Husk, dt: number) {
 }
 export function guards(dt: number) {
   fallenGuards(dt);
+  if (SHIP) return deckhands(dt);
   for (const h of allies) {
     if (h.st === 'dead') continue;
     h.t += dt;

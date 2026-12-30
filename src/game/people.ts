@@ -10,6 +10,9 @@ import {PADS} from './rules.ts';
 import {snd} from './sound.ts';
 import {dOf2, fx, scene} from './stage.ts';
 import {S} from './state.ts';
+import {deckUnder} from './boats.ts';
+import {spray} from './foam.ts';
+import {SHIP} from '../place.ts';
 import type {Husk, Vec} from '../types.ts';
 
 export let husks: Husks;
@@ -37,6 +40,13 @@ export function raisePeople() {
     solid({x, z, hx: 1.8, hz: 1.8, pad: 1});
     solid({x, z, r: 2.1, pad: 1});
   }
+  if (SHIP) {
+    husks.deck = deckUnder;
+    husks.onSplash = (p: Vec) => {
+      spray(p, 1.1);
+      snd('dirt', p, {g: 1, rank: 'far'});
+    };
+  }
   husks.onFall = (p: Vec, v: number, h: Husk) => {
     const q = V(p.x, p.y - 0.1, p.z),
       k = clamp((v * h.scale) / 5, 0.45, 1.6);
@@ -60,7 +70,7 @@ export function raisePeople() {
     snd(h.type === 'shield' || !h.blade ? 'wood' : 'sword', p, {g: 0.35 * k, rank: rank(h)});
   };
   husks.onStep = (p: Vec, h: Husk, i: number) => {
-    if (h.tower) return;
+    if (h.tower || h.boat) return;
     footprint(p, h.yaw, i, h.scale, h.v);
     fx.footfall(p, h.yaw, h.v, h.scale, i);
   };

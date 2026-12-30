@@ -3,8 +3,9 @@ import {U, clamp} from '../core.ts';
 import {WINDOW, fade, settle} from '../feel.ts';
 import {LIGHT, SOFTWARE} from '../light.ts';
 import {map} from '../map.ts';
-import {SAY} from '../place.ts';
+import {SAY, SHIP} from '../place.ts';
 import {STATION} from '../world.ts';
+import {souls} from './boats.ts';
 import {sight} from './bolts.ts';
 import {panel} from './command.ts';
 import {assault} from './caravan.ts';
@@ -82,6 +83,7 @@ export function hud(dt: number) {
     $('ammo').classList.toggle('low', v <= 10);
     $('shoot').disabled = !v;
   });
+  if (SHIP) set('alive', souls().alive, v => ($('alive').textContent = String(v)));
   fadeMessage(dt);
   const bal = S.phase == 'bal';
   set('tm', Math.max(0, Math.ceil(S.rest > 0 ? S.rest : S.tl)), v => {

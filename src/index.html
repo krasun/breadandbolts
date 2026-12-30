@@ -165,7 +165,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 /* A person's name sits under the circle, wrapped to the width of one seat. */
 .mate:not(.friend) .tag{display:none}.tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);max-width:calc(var(--m)*1.2);font-size:clamp(8px,calc(var(--m)*.29),10px);font-weight:700;line-height:12px;color:#b5d8ff;text-shadow:0 1px 2px #18212e,0 0 3px #18212e}
 #caravan{width:calc(var(--m)*1.5);height:calc(var(--m)*1.5);padding:calc(var(--m)*.177);--ring:var(--cy);filter:none;opacity:1}#caravan.low{--ring:var(--rd)}
-/* How many villagers are alive, at the Mountain Gates. */
+/* How many people you protect are alive, at the Mountain Gates and the Crossing. */
 #caravan #alive{display:block;position:absolute;z-index:2;inset:auto -5px -5px auto;transform:none;max-width:none;width:auto;height:auto;box-sizing:border-box;min-width:19px;padding:0 5px;border-radius:10px;background:#18212e;color:var(--ink);font-size:13px;font-weight:800;line-height:19px;text-align:center;text-shadow:none;box-shadow:0 0 0 1.5px var(--ring)}
 /* The screen's hit effect in miniature: red closes in from the rim, then fades. */
 .mate::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#d3160f1f 15%,#d3160f80 55%,#e01a12 90%);box-shadow:0 0 9px 1px #e01a12;opacity:var(--hurt,0);pointer-events:none}
@@ -240,10 +240,10 @@ function loadFailure(){
 }
 // The world is shaped by three workers that start before the game itself has arrived (see crew.ts).
 // Whatever goes wrong with them, the game shapes the world on its own.
-var CREW,PLACE=(at=>/\b(mountain-gates|village)\b/.test(at)?'mountain-gates':'')(/^\/(village|mountain-gates)\/?$/.test(location.pathname)?location.pathname:location.hash);
-if(PLACE)document.title='Bread and Bolts: The Mountain Gates';
+var CREW,PLACE=(at=>/\bship\b/.test(at)?'ship':/\b(mountain-gates|village)\b/.test(at)?'mountain-gates':'')(/^\/(ship|village|mountain-gates)\/?$/.test(location.pathname)?location.pathname:location.hash);
+if(PLACE)document.title='Bread and Bolts: The '+(PLACE==='ship'?'Crossing':'Mountain Gates');
 // The opening picture of each other place, and what stands for its people on the roster.
-const VIEW={'mountain-gates':['{{GATES}}','{{VILLAGE}}']};var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
+const VIEW={'mountain-gates':['{{GATES}}','{{VILLAGE}}'],ship:['{{STRAIT}}','{{SHIP}}']};var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
 if(PLACE){document.querySelector('#load img').src=VIEW[PLACE][0];document.querySelector('#caravan img').src=VIEW[PLACE][1]}
 // How the world is to be shaped, or nothing where no worker may do it.
 function wish(){

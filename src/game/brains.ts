@@ -6,6 +6,7 @@ import {depthAt} from '../water.ts';
 import {chooseTarget} from '../tactics.ts';
 import {BEARER, steadiness} from '../waves.ts';
 import {STATION, height} from '../world.ts';
+import {afloat} from './boats.ts';
 import {lob, loose} from './bolts.ts';
 import {assault, damageConvoy} from './caravan.ts';
 import {hurtTower, towers} from './garrison.ts';
@@ -330,6 +331,10 @@ function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
 }
 // Whatever he is busy with this moment. Returns true if he stood at the wagons, tearing.
 function act(h: Husk, dt: number, wrecking: number) {
+  if (h.boat) {
+    afloat(h, dt, shoot);
+    return;
+  }
   const mad = angry(h),
     hiding = h.slip && h.hide > 0 && h.st === 'run';
   if (mad && !h.stand && !hiding) stand(h);

@@ -127,7 +127,7 @@ function makeProps() {
 // ---------- firelight ----------
 // Torches, and the light that falls out of the doors and the oven. Lamps would make every shader dearer, so the
 // light is painted: a soft patch that lies on the ground and adds to it.
-const TORCHES: XZ[] = [s(2.6, 2.2), s(-5.6, -3.4), s(12.6, -2.2), s(-1.9, -8.7), s(4.4, -8.6), doorstep(west, 2.4)];
+const TORCHES: XZ[] = [s(2.6, 2.2), s(-5.6, -3.4), s(12.6, -2.2), s(-1.9, -8.7), s(4.4, -8.6), ...(GATES ? [doorstep(west, 2.4)] : [])];
 function makeFires() {
   const k = new Kit();
   for (const [x, z] of TORCHES) {

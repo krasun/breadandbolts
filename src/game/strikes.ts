@@ -1,11 +1,13 @@
 // What happens when a shot lands.
 import {play} from '../audio.ts';
-import {GATES, SAY} from '../place.ts';
+import {GATES, SAY, SHIP} from '../place.ts';
 import {V, clamp} from '../core.ts';
 import {award, impact, shake, slowmo} from '../feel.ts';
 import {form} from '../waves.ts';
 import {depthAt} from '../water.ts';
 import {STATION, height} from '../world.ts';
+import {blow, kindleAt, letGo} from './boats.ts';
+import {spray} from './foam.ts';
 import {release} from './logs.ts';
 import {sight, stick} from './bolts.ts';
 import {camReady, follow} from './cameras.ts';
@@ -18,7 +20,7 @@ import {buzz} from './phone.ts';
 import {husks} from './people.ts';
 import {damage} from './player.ts';
 import {killHusk, takeStandard} from './raiders.ts';
-import {ARROW, BURN, CARAVAN_HIT, OWN_BOLT, TOWER_HIT} from './rules.ts';
+import {ARROW, BURN, CARAVAN_HIT, OWN_BOLT, OWN_SOUL, TOWER_HIT} from './rules.ts';
 import {cry, protest, snd} from './sound.ts';
 import {cb, dOf2, fx} from './stage.ts';
 import {S} from './state.ts';
@@ -40,7 +42,8 @@ export function burst(p: Vec, by: Side) {
   light.userData.i = 135;
   snd('boom', p, {g: 0.5, rank: by === 'p' ? 'key' : 'near'});
   fx.burst(p);
-  fx.fire(p.clone().setY(height(p.x, p.z)), 0.55, 7);
+  // Over the sea the flames do not go down to its bed.
+  if (!SHIP || height(p.x, p.z) > 0) fx.fire(p.clone().setY(height(p.x, p.z)), 0.55, 7);
   snd('fire', p, {g: 1.6});
   snd('pop', p);
   for (const h of husks.L) {
@@ -108,6 +111,19 @@ function hitGuard(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
 function hitVillager(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
   const p = a.p,
     oldHP = q!.hp;
+  if (SHIP) {
+    // Nobody aboard dies alone: every wound counts against the ship, and with her everyone is lost.
+    fx.impact(p, a.d, force, 'cloth');
+    snd('stick', p, {g: 0.6, rank: a.who === 'p' ? 'key' : 'far'});
+    q!.stag = 0.5;
+    damageConvoy(a.who === 'p' ? OWN_SOUL : 0.5, a.who === 'p');
+    if (a.who === 'p') {
+      S.ttl = S.chain = 0;
+      cry(q!, 0.8);
+      feed('Your bolt hit the ' + q!.name!.toLowerCase());
+    }
+    return;
+  }
   fx.debris(p, a.d, force, false);
   fx.impact(p, a.d, force, 'cloth');
   snd('stick', p, {g: 0.54 + 0.46 * force, rank: a.who === 'p' ? 'key' : 'near'});
@@ -204,10 +220,29 @@ function hitThing(a: Shot, h: Hit, force: number) {
     }
     hurtTower(h.tw, TOWER_HIT[a.fire ? 'fire' : a.heavy ? 'heavy' : a.stone ? 'stone' : 'bolt']);
   }
+  if (h.part === 'water') {
+    spray(p, 0.35 + 0.35 * force);
+    snd('dirt', p, {g: 0.3 * force, rank: a.who === 'p' ? 'near' : 'far'});
+    return;
+  }
+  if (h.hook) {
+    letGo(h.hook, true);
+    S.reward = 1.4;
+    note('hook');
+    if (!a.scored) reward(a, 'wood', false, 0.8 * force);
+    return;
+  }
+  if (h.jar) {
+    const own = a.who === 'p';
+    blow(h.jar, a.who);
+    if (own) reward(a, 'cell', false, force);
+    return;
+  }
+  if (h.convoy && a.fire) kindleAt(p);
   if (h.pile) release(h.pile);
   // Bolts stay in the timber, and go when the tower does.
   if (!h.engine && !h.pile) {
-    const s = stick(a);
+    const s = stick(a, h);
     if (s && h.tw) s.tw = h.tw;
   }
   const ground = h.part === 'ground';
@@ -223,7 +258,8 @@ function hitThing(a: Shot, h: Hit, force: number) {
   if (ground && depthAt(p.x, p.z)) fx.splash(p, before, 0.6 + 0.4 * force);
   if (a.fire) {
     fx.fire(p.clone(), 0.32, 5);
-    if (GATES) crush(p, 2, 0.6);
+    if (SHIP) {}
+    else if (GATES) crush(p, 2, 0.6);
     else if (a.at === 'c' && p.distanceTo(cb.copy(STATION).setY(p.y)) < 11) {
       damageConvoy(CARAVAN_HIT.fire);
       S.heat = clamp(S.heat + 0.26);

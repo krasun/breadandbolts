@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {V} from '../core.ts';
 import {resetMotion, shake} from '../feel.ts';
-import {GATES, PERCHES, facing, stand} from '../place.ts';
+import {GREEN, PERCHES, facing, stand} from '../place.ts';
 import {MOUND, height} from '../world.ts';
 import {SEATS, faceId} from '../team.ts';
 import {MAPZ, PICKZ, view} from './command.ts';
@@ -90,15 +90,15 @@ export function takeLedge() {
 export function takeMound(perch = 0) {
   let yaw = -0.35,
     pitch = -0.02;
-  if (GATES) {
+  if (GREEN) {
     const p = PERCHES[perch],
       {x, z} = p;
     Object.assign(MOUND, {x, z});
     yaw = facing(p);
     pitch = -0.24;
   }
-  Object.assign(S, {at: null, mound: true, ...(GATES && {perch}), yaw, pitch, pose: 0, cr: 0, air: 0, vy: 0});
-  if (GATES) {
+  Object.assign(S, {at: null, mound: true, ...(GREEN && {perch}), yaw, pitch, pose: 0, cr: 0, air: 0, vy: 0});
+  if (GREEN) {
     const [x, z] = stand(PERCHES[perch]);
     S.p.set(x, height(x, z), z);
   } else mine(S.p);

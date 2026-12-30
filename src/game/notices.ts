@@ -65,6 +65,7 @@ const NOTES = {
     'n-flare|M12 2.5c.5 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 2 2.5C10 8.5 10.5 5 12 2.5z',
     'n-shard|M12-1v-2.5M3.5 4 1.7 2.2M20.5 4l1.8-1.8M1.5 12H-1M22.5 12H25'
   ],
+  hook: ['Rope cut', '|M3 4h5a5 5 0 0 1 0 10', 'n-left|M12.5 9.5 21 6', 'n-right|M12.5 14.5 21 19'],
   long: ['Long shot', '|M3 16v5h5', 'n-reach|M3 21 20 4', 'n-tip|M13.5 4H20v6.5'],
   down: ['Raider down', 'n-cutl|M4 3.5 17 17M13.5 19.5l6-6M18.5 18.5l2 2', 'n-cutr|M20 3.5 7 17M10.5 19.5l-6-6M5.5 18.5l-2 2'],
   standard: ['Standard taken', '|M7 21.5V2.5M4.5 21.5h5', 'n-wave|M7 4h12l-3 4 3 4H7'],

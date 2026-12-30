@@ -1,7 +1,7 @@
 // The attack. Every group is [count, type, delay in seconds, side], with side -1 west, 1 east.
 // An optional last entry is a one-sentence subheadline for the wave's banner.
 // Numbers grow wave by wave, then again for every human beyond the first.
-import {GATES, SAY} from './place.ts';
+import {GATES, SAY, SHIP} from './place.ts';
 import type {Group, WaveType} from './types.ts';
 export type Wave=[start: number,title: string,groups: Group[],note?: string];
 export const WAVES: Wave[]=[
@@ -21,8 +21,16 @@ if(GATES)([
 ] as Group[][]).forEach((g,i)=>{
   WAVES[i][2]=[...WAVES[i][2].filter(([,type,delay])=>!['ram','onager','ballista'].includes(type)&&(type!=='husk'||delay<8)),...g]
 });
+// Everyone comes by boat to the Crossing, and each entry is a number of boats.
+if(SHIP)([
+  ['Oars in the water',[[1,'skiff',0,1],[1,'landing',9,-1],[1,'skiff',17,-1]]],
+  ['Grappling irons',[[1,'skiff',0,-1],[1,'skiff',4,1],[1,'landing',9,1],[1,'bowmen',16,-1],[1,'skiff',23,1],[1,'javelins',31,-1]]],
+  ['Burning tide',[[1,'fireship',0,1],[1,'landing',6,1],[1,'skiff',13,-1],[1,'fireship',19,-1],[1,'bowmen',25,1],[1,'skiff',32,1],[1,'fireship',39,1],[1,'landing',45,-1]],SAY.ramNote],
+  ['The blockade',[[2,'skiff',0,1],[1,'javelins',8,-1],[1,'landing',14,1],[1,'fireship',21,1],[1,'skiff',28,-1],[1,'bowmen',35,1],[1,'fireship',42,-1],[2,'skiff',50,1],[1,'fireship',62,1]]],
+  ['Tacfarinas',[[1,'galley',-16,1],[1,'skiff',2,-1],[1,'fireship',8,1],[1,'skiff',13,1]]]
+] as [string,Group[],string?][]).forEach(([title,g,note],i)=>{WAVES[i]=note?[WAVES[i][0],title,g,note]:[WAVES[i][0],title,g]});
 // Each extra human draws a squad onto the flanks: runners first, marksmen from wave three.
-const SQUAD: [count: number,type: WaveType][][]=[[[2,'husk']],[[2,'husk'],[1,'sling']],[[2,'husk'],[1,'sling'],[1,'glint']],[[2,'husk'],[1,'sling'],[2,'glint']],[[3,'husk'],[1,'sling'],[2,'glint']]];
+const SQUAD: [count: number,type: WaveType][][]=SHIP?WAVES.map(()=>[[1,'skiff']]):[[[2,'husk']],[[2,'husk'],[1,'sling']],[[2,'husk'],[1,'sling'],[1,'glint']],[[2,'husk'],[1,'sling'],[2,'glint']],[[3,'husk'],[1,'sling'],[2,'glint']]];
 export function groups(wave: number,humans=1){
   const out=[...WAVES[wave][2]];
   for(let k=0;k<humans-1;k++)for(const [i,[n,type]] of SQUAD[wave].entries())

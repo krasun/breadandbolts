@@ -67,19 +67,19 @@ test('new raiders come in every wave, and knife runners are the weaker, faster o
 });
 test('every place is on the menu map, and this one is the village',()=>{
   const svg=fs.readFileSync(new URL('../src/way-home.svg',import.meta.url),'utf8');
-  assert.match(svg,/id="at-caravan".*>Caravan</);assert.match(svg,/id="at-village".*>Village</);
+  assert.match(svg,/id="at-caravan".*>Caravan</);assert.match(svg,/id="at-village".*>Village</);assert.match(svg,/id="at-ship".*>Ship</);
   assert.ok(!svg.includes('here'),'the game marks the place being played');
   assert.equal(SPOT,'at-village')
 });
 test('each place has its own address, on the site and in the single file',()=>{
   const go=(pathname: string,hash: string,to: Place,flags?: boolean)=>address({pathname,search:'',hash},to,flags);
   // Each is named after what you protect there. The old address of the village still works.
-  assert.equal(go('/','','mountain-gates'),'/village');assert.equal(go('/village','','desert'),'/caravan');assert.equal(go('/mountain-gates','','desert'),'/caravan');
-  assert.equal(go('/caravan','','mountain-gates'),'/village');assert.equal(go('/','#light','mountain-gates'),'/village#light');assert.equal(go('/','#mountain-gates','desert'),'/caravan');
+  assert.equal(go('/','','mountain-gates'),'/village');assert.equal(go('/village','','desert'),'/caravan');assert.equal(go('/mountain-gates','','ship'),'/ship');
+  assert.equal(go('/caravan','','ship'),'/ship');assert.equal(go('/','#light','ship'),'/ship#light');assert.equal(go('/','#mountain-gates','desert'),'/caravan');
   assert.equal(go('/a/game.html','','mountain-gates'),'/a/game.html#village');assert.equal(go('/a/game.html','#village','desert'),'/a/game.html');
-  assert.equal(go('/a/game.html','#test&mountain-gates','desert'),'/a/game.html#test');
+  assert.equal(go('/a/game.html','#test&mountain-gates','desert'),'/a/game.html#test');assert.equal(go('/a/game.html','#test&village','ship'),'/a/game.html#test&ship');
   // New graphics drop the flags but stay in the same place.
-  assert.equal(go('/a/game.html','#light&village','mountain-gates',false),'/a/game.html#village')
+  assert.equal(go('/a/game.html','#light&ship','ship',false),'/a/game.html#ship')
 });
 test('no text names the desert, or a real place in the mountains',()=>{
   const text=[...STORY,...Object.values(SAY).map(v=>typeof v==='function'?v('x'):v)].join(' ');

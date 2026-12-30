@@ -1,10 +1,14 @@
-// Where the round is fought. The desert is the game. The village at the Mountain Gates, a pass on the road home, opens from
-// the map in the menu, at /village, or with #village in the single file. index.html sets PLACE before anything
+// Where the round is fought. The desert is the game. The village at the Mountain Gates and the ship at the Crossing open from
+// the map in the menu, at /village and /ship, or with #village and #ship in the single file. index.html sets PLACE before anything
 // runs and hands it to the workers.
 import type {XZ} from './types.ts';
-export type Place='desert'|'mountain-gates';
+export type Place='desert'|'mountain-gates'|'ship';
 export const PLACE=((globalThis as {PLACE?: string}).PLACE||'desert') as Place;
 export const GATES=PLACE==='mountain-gates';
+// The Crossing: a strait where you protect a drifting ship. Its plan is in strait.ts.
+export const SHIP=PLACE==='ship';
+// Both have green ground, houses and several posts to choose from, and share how those are made.
+export const GREEN=GATES||SHIP;
 
 // ---------- the pass ----------
 // The river crosses the valley where the aqueduct stands in the desert. LEVEL: its surface.
@@ -26,14 +30,26 @@ export function goat(x: number,z: number): [away: number,y: number]{
 export const PILES: [x: number,z: number,yaw: number][]=[[60.6,-124,-1.75],[65.4,-156,-1.6],[-57,-118,1.5]];
 // Posts on the mountains to choose from, much closer to the raiders than the ledge: [x, z, height of the shelf].
 export interface Perch{name:string;x:number;z:number;y:number}
-export const PERCHES: Perch[]=[{name:'West crag',x:-66,z:-147,y:21},{name:'East crag',x:84,z:-124,y:27},{name:'River rock',x:50,z:-171,y:13}];
+export const PERCHES: Perch[]=SHIP?[{name:'Lighthouse',x:-98,z:-103,y:17},{name:'Wreck',x:-50,z:-110,y:3.4},{name:'Pier',x:36,z:-99,y:1.9},{name:'Harbour',x:110,z:-108,y:9}]:[{name:'West crag',x:-66,z:-147,y:21},{name:'East crag',x:84,z:-124,y:27},{name:'River rock',x:50,z:-171,y:13}];
 export const SHELF=3.7;
 // Which way a crag looks, and where you stand on it: up at the breastwork, or its own edge would hide the field.
-export const facing=(p: Perch)=>Math.atan2(p.x-4,p.z+118);
+export const facing=(p: Perch)=>SHIP?Math.atan2(p.x-LOOK[p.name][0],p.z-LOOK[p.name][1]):Math.atan2(p.x-4,p.z+118);
+const LOOK: Record<string,XZ>={Lighthouse:[-70,-175],Wreck:[-30,-160],Pier:[20,-150],Harbour:[70,-160]};
 export const stand=(p: Perch): XZ=>[p.x-Math.sin(facing(p))*2.35,p.z-Math.cos(facing(p))*2.35];
 // The houses: middle, turn, width, depth and height of the walls. Every door looks at the ledge.
 export interface House{x:number;z:number;ry:number;w:number;d:number;h:number;door:number;kind:'bakery'|'store'|'crew'|'home'|'barn'}
-export const HOUSES: House[]=[
+export const HOUSES: House[]=SHIP?[
+  {x:0,z:-54,ry:.06,w:6.4,d:4.8,h:2.4,door:1,kind:'crew'},
+  {x:-19,z:-53,ry:.22,w:7.2,d:5,h:2.5,door:-1.2,kind:'store'},
+  {x:21,z:-53.5,ry:-.16,w:6.2,d:4.8,h:2.4,door:.8,kind:'home'},
+  {x:-38,z:-57,ry:.4,w:5.8,d:4.6,h:2.35,door:.6,kind:'home'},
+  {x:42,z:-56,ry:-.3,w:7,d:5,h:2.5,door:0,kind:'barn'},
+  // around the harbour, their doors to the water
+  {x:117,z:-64,ry:3.59,w:5.6,d:4.6,h:2.35,door:.6,kind:'home'},
+  {x:131,z:-60.5,ry:3.26,w:6.4,d:4.8,h:2.45,door:-.9,kind:'home'},
+  {x:150,z:-61,ry:3.04,w:6,d:4.8,h:2.4,door:.8,kind:'home'},
+  {x:160.5,z:-66,ry:2.84,w:5.6,d:4.6,h:2.35,door:0,kind:'home'}
+]:[
   {x:-6,z:-58.6,ry:.10,w:7.4,d:5,h:2.35,door:1.5,kind:'bakery'},
   {x:14.2,z:-58.8,ry:-.12,w:6.6,d:5,h:2.4,door:-1.2,kind:'store'},
   {x:-15.6,z:-54.4,ry:.34,w:5.2,d:4.4,h:2.3,door:.7,kind:'crew'},
@@ -69,8 +85,24 @@ const village: typeof desert={
   ramNote:'Fire archers and sappers go for your towers. Knife runners go for the people.',
   charge:'Village',guard:'Village guard',mound:'Crag',laying:'Climbing to the pass'
 };
-export const SAY=GATES?village:desert;
-export const STORY=[
+const ship: typeof desert={
+  protect:'Bring them all to the village',survive:'Bring all 8 people to the village',safe:'Everyone is safe',lost:'The ship is lost',
+  won:'All eight people reached the village. When the mast is mended, the ship will take you west.',
+  own:'Your own bolt sank the ship with everyone on board, so shoot clear of her.',
+  onager:()=>'',
+  burned:'Nobody on the ship reached the village, so stop the boats before they throw their hooks.',
+  ram:'', // Nothing on wheels comes here, so this and the two like it are never said.
+  hit:'Your bolt hit the ship',stone:'',signal:'A standard-bearer on one of the boats',
+  ramNote:'Fire ships are coming. Shoot the oil jars on them while they are far away.',
+  charge:'Ship',guard:'Ship guard',mound:'Post',laying:'Letting in the sea'
+};
+export const SAY=SHIP?ship:GATES?village:desert;
+export const STORY=SHIP?[
+  'After years of battle on the borders of the Roman world, you are on the long road home from the far east, back to your family.',
+  'Beyond the mountains you reach the sea. A merchant ship was to take your group across the strait, but raiders found her first. Her mast is broken, and the current carries her towards the village.',
+  'Eight people are still on board, and the raiders are rowing out to take her.',
+  'You have your fellow legionaries, one arbalest and 100 bolts. Bring all eight to the village alive.'
+]:[
   'After years of battle on the borders of the Roman world, you are on the long road home from the far east, back to your family.',
   'High up at the Mountain Gates, a small village took your group in. Its people gave you food, a fire and a place to sleep.',
   'They have no soldiers of their own, and raiders are coming down the pass.',
@@ -78,13 +110,13 @@ export const STORY=[
 ];
 // The mark of each place on the menu's map, which shows every one (way-home.svg), and its address. Each is named after what
 // you protect there. The desert is also the front page.
-export const SPOTS: Record<Place,string>={desert:'at-caravan','mountain-gates':'at-village'};
-const NAMES: Record<Place,string>={desert:'caravan','mountain-gates':'village'};
+export const SPOTS: Record<Place,string>={desert:'at-caravan','mountain-gates':'at-village',ship:'at-ship'};
+const NAMES: Record<Place,string>={desert:'caravan','mountain-gates':'village',ship:'ship'};
 export const SPOT=SPOTS[PLACE];
 // The site has a page for each. The single file, or a copy under any other path, tells them apart after the #, where flags
 // such as light may stand too.
 export function address(at: {pathname:string;search:string;hash:string},to: Place,flags=true): string{
-  const site=/^\/((mountain-gates|village|caravan)\/?)?$/.test(at.pathname),rest=flags?at.hash.replace(/^#/,'').replace(/[-,&]?\b(mountain-gates|village|caravan)\b/,'').replace(/^[-,&]/,''):'';
+  const site=/^\/((mountain-gates|village|ship|caravan)\/?)?$/.test(at.pathname),rest=flags?at.hash.replace(/^#/,'').replace(/[-,&]?\b(mountain-gates|village|ship|caravan)\b/,'').replace(/^[-,&]/,''):'';
   const hash=[rest,to!=='desert'&&!site?NAMES[to]:''].filter(Boolean).join('&');
   return (site?'/'+NAMES[to]:at.pathname)+at.search+(hash&&'#'+hash)
 }

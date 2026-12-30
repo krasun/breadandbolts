@@ -114,7 +114,7 @@ Twelve seconds into the round, or at once in a round without practice, a prompt 
 
 ### Menu and settings
 
-The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: every place is marked and named, the Caravan in the desert in the East and the Village in the mountains on the way. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. A dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
+The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: every place is marked and named, the Caravan in the desert in the East, the Village in the mountains and the Ship in the strait on the way. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. A dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
 
 The menu also shows sensitivity, volume, music and graphics, with the Music checkbox beside the volume. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits, and on a phone also sensitivity, full screen and vibration. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
 
@@ -242,7 +242,7 @@ The build writes the self-contained `bread-and-bolts.html` and a separate static
 
 ### The Mountain Gates
 
-The game has a second location. It opens at `/village`, or by adding `#village` to the address of the single file. The older `/mountain-gates` still works. You can also click the Village on the menu's map. Every place is named there after what you protect, and so is its address: `/caravan` and `/village`. Search engines are asked to skip the village's page. The game still opens in the desert.
+The game has a second location. It opens at `/village`, or by adding `#village` to the address of the single file. The older `/mountain-gates` still works. You can also click the Village on the menu's map. Every place is named there after what you protect, and so is its address: `/caravan`, `/village` and `/ship`. Search engines are asked to skip the pages of the other places. The game still opens in the desert.
 
 The story starts as in the desert: you are on the long road home from the far east. A small village in the mountains takes your group in and gives you food, but it has no soldiers and raiders are coming. Protect its people, then keep going home. The menu and its map are the same as in the desert, but here the Village is the red dot and the Caravan is muted.
 
@@ -328,7 +328,7 @@ What was measured and tried is in [PERFORMANCE.md](PERFORMANCE.md).
 The browser checks require local Chrome with WebGL 2. Run them after building.
 
 ```sh
-node tests/place.ts                 # Both places with fixed dice: the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village. Name one place to check only that. Give every bug found a check here.
+node tests/place.ts                 # Every place with fixed dice: the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village and the ship. Name one place to check only that. Give every bug found a check here.
 node tests/map.ts                   # The map in the menu: highlights a place, asks first, and switches both ways on the site and in the single file. Also the stored worlds: used again, prepared ahead, damaged or refused.
 node tests/play.ts
 node tests/labels.ts
@@ -366,7 +366,7 @@ node tests/fixes.ts
 Three more scripts help with changes. They print figures instead of passing or failing, except for the replay.
 
 ```sh
-PLACE=mountain-gates node tests/bot.ts 3   # The bot, overlap, arrivals and perf checks also run at the Mountain Gates. --seed 7 makes the bot play the same rounds again.
+PLACE=mountain-gates node tests/bot.ts 3   # The bot, overlap, arrivals and perf checks also run at the Mountain Gates, and the bot and perf with PLACE=ship at the Crossing. --seed 7 makes the bot play the same rounds again.
 node tests/bot.ts 8                 # Plays 8 rounds at each of three skill levels and reports wins, losses and oddities. --low sets the share of archer towers and --post where it shoots from.
 node tests/perf.ts                  # Times one repeatable battle. Add --profile to see where the time goes. Run it alone.
 node tests/golden.ts before.html --short   # Compares the world, the battle and the finished pictures with an older build.
@@ -436,6 +436,38 @@ The files directly in `src/` are the building blocks these use.
 [Team](src/team.ts) assigns roster seats, and its `TEST_MATE` can mark one AI soldier as a human teammate to try out the markings. It is off (0) by default, and a marked soldier does not make the attack harder.
 
 Titles and banners are set in Rakkas, everything else in Sofia Sans Condensed. Both [fonts](src/fonts) are embedded by the build and hold only basic Latin letters and the middle dot, so other characters need a fuller copy. [Towers](src/towers.ts), [physics](src/physics.ts) and [scoring](src/feel.ts) define the other combat rules.
+
+
+### The Crossing
+
+The third location opens at `/ship`, with `#ship` in the single file, or by clicking the Ship on the menu's map.
+
+Beyond the mountains you reach the sea. A merchant ship was to take your group across the strait, but raiders found her first. Her mast is broken and the current carries her towards the village. Eight people are still on board. Bring all of them to the village alive.
+
+It is a bright, windy day in a strait shaped after the Dardanelles: low hills, tan bluffs, a few houses at the water's edge on the far shore, and dark blue water with small whitecaps. Turkish pines, valonia oaks, olives, plane trees and cypresses grow there, each with its own leaves. You start on the ledge above a fishing village that reaches around to the harbour. Three small buildings by the harbour follow real ones or their time: a market porch like the hall of columns at Assos, a fountain house, and the tomb of Publius Varus from Assos. Across the water stand the temple of Athena at Assos, with its 6 by 13 columns, and the burial mound of Protesilaos. The real Assos lies a little south of the strait. The weapons, the time and most of the rules are the same as in the desert, with these differences:
+
+- **The people.** Six passengers and two sailors are aboard, and the number on the ship's circle counts them. They share one fate: the ship arrives with all eight, or she is lost with all of them. The passengers stand on deck while it is quiet, hide in the cabin when a boat comes within about 48 metres, and come out again once she is safe. A bolt of yours that hits one of the eight costs the ship 10 health.
+- **The ship.** She drifts from the west, passes closest to you about halfway through the round and reaches the two beacons at the harbour's mouth when it ends. Then everyone is safe and you win. Her ring is her health. If it runs out, she sinks and the round is lost. The map shows her way as a dashed line. She recovers up to 28 health at the start of each wave. Each of your own bolts that hits her costs her 4 and breaks your streak.
+- **Posts.** The Lighthouse, the Wreck, the Pier and the Harbour take the place of the mine entrance, and nothing can destroy them. Each is the closest one for a part of her way, so move along with her. The seven foundations are spread along the beach for the same reason: a tower that helps early is out of reach later.
+- **Boats.** Every raider comes by water, out from behind the rocks near the far shore. A skiff has a steersman at the stern, two rowers and up to three fighters. Aim at the steersman to see that he is one. Without him the boat runs wild for six seconds, until another man takes the oar. Fewer rowers make it slower, and an empty boat drifts off with the current.
+- **Hooks.** A boat that comes alongside throws a hook over the ship's rail and ties up, and its men climb over one after the other. Shoot the hook and the boat lets go, and whoever is on the rope falls into the sea. It tries again nine seconds later, at most twice.
+- **Boarders.** Five guards on deck fight them hand to hand, and cut the ropes when nobody is on board. Raiders without an opponent break in the cabin door, behind which the passengers hide: up to three of them take about 0.3 to 0.5 health a second each. Fallen guards are replaced from the hold at the next wave.
+- **Fire ships.** From the third wave unmanned boats full of oil jars make for the ship. A bolt at the jars blows them up, together with any boat within about seven metres. One that reaches the ship takes 10 health and sets her deck alight. Two sailors put out the fires, each in about four seconds, and until then every fire costs a little health.
+- **Archers and javelins.** Some boats stay about 30 metres off and shoot. Others circle close by and throw javelins. A standard-bearer comes in one of the archers' boats.
+- **Landing parties.** Some boats run up the beach. Their men fight on land as everywhere else: archers and slingers shoot at you, fire archers at the towers and the ship, and sappers go for the towers.
+- **Tacfarinas.** In the last wave he comes out from behind the eastern rock on a galley with a ballista. You hear its drum first.
+- **Practice.** Eight barrels float off the beach in place of the hanging pots, and two boats of scouts row in.
+
+| Start | Phase | What to watch for |
+| --- | --- | --- |
+| 0s | Approach | Scouts land while you shoot at the barrels and build your first tower. |
+| 45s | Oars in the water | Two boats of boarders and a landing party. |
+| 1:15 | Grappling irons | Boarders from both sides, archers, javelins and a landing party. |
+| 2:05 | Burning tide | Three fire ships, with fire archers and sappers ashore. |
+| 3:07 | The blockade | Boats in pairs, archers and javelins between them, and three fire ships. |
+| 4:24 | Tacfarinas | The galley, two boats and a last fire ship on the way to the gate. |
+
+[strait.ts](src/strait.ts) holds the plan as plain numbers: the coast, the depth of the sea, the waves and the ship's way. [coast.ts](src/coast.ts) builds the scene, its buildings and its trees, [vessels.ts](src/vessels.ts) the ships and boats, [boats.ts](src/game/boats.ts) runs everything afloat and [foam.ts](src/game/foam.ts) draws the wakes and splashes. [water.ts](src/water.ts) draws the sea with the same shader as the river and the pools. Three long waves are added to its ripples. The shader and the boats work them out from the same list, so hulls ride the water you see without any fluid simulation. The rock, turf and pebbles are the photographs of the Mountain Gates.
 
 ## Built with AI
 

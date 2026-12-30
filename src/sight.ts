@@ -1,7 +1,7 @@
 import type * as T from 'three';
 import {Matrix4,Vector3} from 'three';
 import type {Actors, GameState, Hit, Husk, Side, Vec} from './types.ts';
-import {GATES} from './place.ts';
+import {GREEN} from './place.ts';
 import type {Tower} from './towers.ts';
 import type {ballistics} from './physics.ts';
 import type {Query} from './physics.ts';
@@ -71,7 +71,7 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
         meter!.classList.toggle('friendly',friend(h));
         meter!.classList.toggle('human',!!h.seat?.human);
         // Only people show a name. The AI's soldiers and the raiders stay anonymous.
-        const name=h.seat?.human?h.seat.seat.name:GATES&&h.name||'';
+        const name=h.seat?.human?h.seat.seat.name:GREEN&&h.name||'';
         who!.textContent=name;who!.hidden=!name;
         meter!.setAttribute('aria-label',name?name+', health':h.guard?'Roman health':'Raider health')
       }

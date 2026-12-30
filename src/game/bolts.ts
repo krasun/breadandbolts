@@ -9,7 +9,10 @@ import {form} from '../waves.ts';
 import {arrowGeo} from '../weapons.ts';
 import {indexed} from '../weld.ts';
 import {COL, height} from '../world.ts';
+import {meetVessels} from './boats.ts';
+import type {Vessel} from './boats.ts';
 import {assault} from './caravan.ts';
+import {SHIP} from '../place.ts';
 import {towers} from './garrison.ts';
 import {meetPile} from './logs.ts';
 import {husks} from './people.ts';
@@ -97,6 +100,11 @@ export function trace(o: Vec, d: Vec, max: number, who: Side, from = S.at) {
     const t = capsule(o, d, bottom.set(w.x, w.y + 1, w.z), top.set(w.x, w.y + w.deck - 0.55, w.z), 1.25);
     if (t! > 0) accept(t, 'wood', {tw: w});
   }
+  if (SHIP) {
+    meetVessels(o, d, max, who, accept);
+    const t = d.y < 0 ? -o.y / d.y : -1;
+    if (t >= 0 && t <= max && height(o.x + d.x * t, o.z + d.z * t) < 0) accept(t, 'water');
+  }
   accept(terrainEntry(o, d, max, height), 'ground');
   return best;
 }
@@ -137,7 +145,13 @@ export function stick(a: Shot, hit?: Hit) {
     husks.frame(h, part, seg, pinP, pinQ);
     pinQ.invert();
     Object.assign(s, {h, part, seg, o: s.p.clone().sub(pinP).applyQuaternion(pinQ), n: a.d.clone().applyQuaternion(pinQ)});
-  } else s.m = arrowAt(s.p, s.d, 0.66).clone();
+  } else {
+    s.m = arrowAt(s.p, s.d, 0.66).clone();
+    if (hit?.vessel) {
+      s.on = hit.vessel;
+      s.m.premultiply(s.on.inv);
+    }
+  }
   stuck.push(s);
   if (stuck.length > 170) stuck.shift();
   return s;
@@ -205,6 +219,9 @@ function arrowAt(p: Vec, d: Vec, back: number) {
 export function dropBolts(w: Tower) {
   for (let i = stuck.length; i--;) if (stuck[i].tw === w) stuck.splice(i, 1);
 }
+export function dropStuck(v: Vessel) {
+  for (let i = stuck.length; i--;) if (stuck[i].on === v) stuck.splice(i, 1);
+}
 export function clearFlights() {
   arrows = [];
   trails.clear();
@@ -228,7 +245,8 @@ export function drawArrows() {
   }
   if (fly) put(arrowAt(S.ac!.p, S.ac!.d, 0.8));
   for (const q of stuck) {
-    if (q.m) put(q.m);
+    if (q.on) put(M4.multiplyMatrices(q.on.m, q.m!));
+    else if (q.m) put(q.m);
     else if (!q.h!.gone && !(fly && q === S.ac!.pin)) {
       pinned(q);
       put(arrowAt(q.p, q.d, TIP));

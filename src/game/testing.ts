@@ -10,6 +10,7 @@ import {WAVES} from '../waves.ts';
 import {respawn, takeMound, takeLedge} from './death.ts';
 import {arrows, clearFlights, lob, loose, pinned, stuck, trace, trails} from './bolts.ts';
 import {assault} from './caravan.ts';
+import * as fleet from './boats.ts';
 import {cmdClick, view} from './command.ts';
 import {build, hurtTower, pads, select, towers, wrecks} from './garrison.ts';
 import {adapt, draw, ema, pr, resize} from './graphics.ts';
@@ -60,6 +61,7 @@ const handle = () => ({
   eagles,
   light: LIGHT,
   gates: GATES,
+  fleet,
   get allies() {
     return allies;
   },

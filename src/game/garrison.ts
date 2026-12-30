@@ -207,8 +207,10 @@ function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {
       D = (q.p.distanceTo(o) / v) * 1.05,
       t = cb.copy(q.pts[2]).add(q.pts[3]).multiplyScalar(0.5);
     t.y -= 0.12;
-    t.x += Math.sin(q.yaw) * q.v * D;
-    t.z += Math.cos(q.yaw) * q.v * D;
+    // Aboard a boat he goes where it goes.
+    const go = q.boat || q;
+    t.x += Math.sin(go.yaw) * go.v * D;
+    t.z += Math.cos(go.yaw) * go.v * D;
     if (turn(h, Math.atan2(t.x - h.p.x, t.z - h.p.z), dt, 2.6) > 0.4 && h.fire < 0.3) h.fire = 0.3;
     h.aim = lerp(h.aim, h.fire < 1.3 ? 1 : 0.2, 1 - Math.exp(-dt * 6));
     h.draw = clamp(1.1 - h.fire);

@@ -3,6 +3,7 @@ import * as T from 'three';
 import {SUN, V, clamp, sstep} from '../core.ts';
 import {LIGHT, SHARP, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
 import {height} from '../world.ts';
+import {SHIP} from '../place.ts';
 import {gun} from './gun.ts';
 import {say} from './notices.ts';
 import {F, R, UP, W, ca, cam, gc, gs, gsun, post, safe, scene, sun} from './stage.ts';
@@ -24,7 +25,7 @@ export function shadows() {
     r = 16;
     x = pos.x;
     z = pos.z;
-    y = height(x, z);
+    y = SHIP ? Math.max(0, height(x, z)) : height(x, z);
   }
   const c = sun.shadow.camera,
     tx = ((2 * r) / sun.shadow.mapSize.x) * 8;

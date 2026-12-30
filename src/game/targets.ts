@@ -5,6 +5,11 @@ import {impact} from '../feel.ts';
 import {Range} from '../range.ts';
 import {RIG, amphora, mark as fired} from '../wagons.ts';
 import {STATION} from '../world.ts';
+import {SHIP} from '../place.ts';
+import {swell} from '../strait.ts';
+import {MODELS} from '../vessels.ts';
+import {U} from '../core.ts';
+import {foam} from './foam.ts';
 import {SHARD, popShards} from './debris.ts';
 import {mark, note, say} from './notices.ts';
 import {RELOAD} from './rules.ts';
@@ -122,11 +127,15 @@ const WARE = [
 export let wares: T.InstancedMesh[];
 let cords: T.LineSegments;
 const E4 = new T.Euler();
+// Where the barrels float at the Crossing, clear of the ship's way.
+const BARRELS: XZ[] = [[-22, -98], [-12, -104], [2, -99], [12, -103], [22, -97], [-31, -103], [50, -100], [60, -105]];
 const ONE = V(1, 1, 1);
 const swing = (b: Ware) => E4.set(-b.c! * 0.5, b.k === 2 ? 0 : b.ph, b.a!);
 export function targets() {
   if (!wares) {
-    wares = WARE.map(make => {
+    // Barrels adrift take the place of the pots at the Crossing.
+    wares = WARE.map((pot, i) => {
+      const make = SHIP && !i ? MODELS.barrel : pot;
       const m = new T.InstancedMesh(make(), tinted(), 8);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
@@ -156,6 +165,10 @@ export function targets() {
       p: V(),
       up: [0.68, 0.62, 0.64][k]
     });
+  if (SHIP) {
+    for (const [x, z] of BARRELS) S.bal.push({k: 0, o: V(x, 0, z), len: 1, amp: 1, w: 1, ph: S.bal.length * 1.9, r: 0.62, p: V(), up: 0});
+    return balStep();
+  }
   RIG.lines.forEach(([a, b, h], n) =>
     [0.2, 0.5, 0.8].forEach((u, i) =>
       add(
@@ -178,6 +191,15 @@ export function balStep() {
   for (const w of wares) w.count = 0;
   for (const b of S.bal) {
     if (b.dead) continue;
+    if (SHIP) {
+      const t = U.time.value;
+      b.p.set(b.o.x + Math.sin(t * 0.21 + b.ph) * 0.8, swell(b.o.x, b.o.z, t) + 0.12, b.o.z + Math.cos(t * 0.17 + b.ph) * 0.8);
+      b.a = 0.3 * Math.sin(t * 1.3 + b.ph);
+      b.c = 0.5 * Math.cos(t * 1.1 + b.ph);
+      wares[0].setMatrixAt(wares[0].count++, M4.compose(b.p, Q4.setFromEuler(E4.set(1.2 + b.c, b.ph + t * 0.05, b.a)), ca.set(1.15, 1.15, 1.15)));
+      if (Math.random() < 0.006) foam(b.p.x, b.p.z, 0.5, 2.5, 0.8, 1);
+      continue;
+    }
     const a = (b.a = b.amp * Math.sin(S.t * b.w + b.ph)),
       c = (b.c = b.amp * 0.35 * Math.cos(S.t * b.w * 0.8 + b.ph)),
       k = b.up / b.len,

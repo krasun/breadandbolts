@@ -4,17 +4,28 @@
 import * as T from 'three';
 import {U,SKY,clamp} from './core.ts';
 import {FILM,LIGHT} from './light.ts';
-import {GATES,LEVEL as BROOK} from './place.ts';
+import {GATES,SHIP,LEVEL as BROOK} from './place.ts';
+import {SWELL} from './strait.ts';
 import type {Flag, Height} from './types.ts';
 
 // Centre, reach and level. The lowest ground lies about fifteen and thirty centimetres under water.
-export const POOLS=GATES?[{x:0,z:-193,r:150,y:BROOK}]:[{x:50,z:-113,r:27,y:.135},{x:51,z:-182,r:33,y:.335}];
-const LEVEL=GATES?BROOK:.2; // one mirror serves both: from afar nobody sees ten centimetres
+export const POOLS=SHIP?[{x:0,z:-170,r:330,y:0}]:GATES?[{x:0,z:-193,r:150,y:BROOK}]:[{x:50,z:-113,r:27,y:.135},{x:51,z:-182,r:33,y:.335}];
+const LEVEL=SHIP?0:GATES?BROOK:.2; // one mirror serves both: from afar nobody sees ten centimetres
 let ground: Height | null=null;
 // The river runs west. White water gathers where it is shallow and in long streaks that the current draws out.
 const RAPIDS=`vec2 fl=vec2(p.x+time*1.15,p.y);float s1=texture2D(tN,fl*vec2(.035,.21)).r,s2=texture2D(tN,vec2(p.x+time*1.9,p.y)*vec2(.09,.62)+.3).r,s3=texture2D(tN,fl*.55).r;
  float white=smoothstep(.17,.03,d+(s3-.5)*.16)*smoothstep(.42,.60,s2*.6+s3*.4)+smoothstep(.58,.72,s1*.62+s2*.38)*.42*smoothstep(.02,.16,d);white=clamp(white,0.,1.);
  c=mix(c,vec3(.36,.41,.48)*(.6+.7*s3),white*.8);a=max(a,white*.85);`;
+// Green over the pale sand by the beach, dark blue in the strait.
+const DEEP='mix(mix(vec3(.11,.47,.47),vec3(.014,.25,.36),smoothstep(.1,1.5,bed)),vec3(.004,.082,.215),smoothstep(1.,4.2,bed))*(.86+.30*gust)';
+// Foam: what runs up the beach and breaks at the rocks, and whitecaps where the wind touches the long waves.
+const SURF=`float f1=texture2D(tN,p*.17+time*vec2(.02,-.01)).r,f2=texture2D(tN,p*.61+time*vec2(-.03,.02)).r,f3=texture2D(tN,p*.045+time*vec2(.012,.004)).r;
+ float lace=smoothstep(.40,.66,f1*.55+f2*.45),lap=.5+.5*sin(bed*7.5-time*1.15+f3*9.);
+ float white=smoothstep(.75,.0,bed+(f1-.5)*.5)*mix(.35,1.,lap)*smoothstep(.34,.60,f1*.5+f2*.5)*1.1;
+ white+=smoothstep(.20,.36,sw.x+(f3-.5)*.42)*smoothstep(.52,.68,f1*.6+f2*.4)*.34*smoothstep(1.,3.,bed)*smoothstep(420.,120.,far);
+ // small caps all over the dark water
+ white+=smoothstep(.655,.71,texture2D(tN,p*vec2(.21,.34)+time*vec2(-.035,.012)).r*.6+f3*.25+sw.x*.35)*.8*smoothstep(1.5,4.,bed)*smoothstep(520.,200.,far);
+ white=clamp(white,0.,1.)*(.75+.25*lace);c=mix(c,vec3(.86,.93,.95)*(.72+.4*f2),white);a=max(a,white*.94);`;
 // How deep the water is at a point, or nil.
 export function depthAt(x: number,z: number){for(const p of POOLS)if((x-p.x)**2+(z-p.z)**2<p.r*p.r){const d=p.y-ground!(x,z);if(d>.015)return d}return 0}
 
@@ -23,7 +34,16 @@ export interface Water extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
 }
 // Which ground stands under water: corners, depths and triangles. For the river that takes a while, so a worker does it.
 export interface Flood{P:Float32Array;D:Float32Array;I:Uint32Array}
+// The sea is one sheet, fine where the boats row and coarse towards the horizon.
+function sea(height: Height): Flood{
+  const nx=LIGHT?130:300,nz=LIGHT?64:130,X=(i: number)=>{const u=i/(nx-1)*2-1;return 640*Math.sign(u)*(.34*Math.abs(u)+.66*Math.abs(u)**3)},Z=(j: number)=>-62-j/(nz-1)*248;
+  const P=new Float32Array(nx*nz*3),D=new Float32Array(nx*nz),I: number[]=[];
+  for(let j=0,k=0;j<nz;j++)for(let i=0;i<nx;i++,k++){const x=X(i),z=Z(j);P[k*3]=x;P[k*3+2]=z;D[k]=-height(x,z)}
+  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i,c=[k,k+1,k+nx,k+nx+1];if(c.every(q=>D[q]<-.5))continue;I.push(k,k+1,k+nx,k+1,k+nx+1,k+nx)}
+  return{P,D,I:new Uint32Array(I)}
+}
 export function flood(height: Height): Flood{
+  if(SHIP)return sea(height);
   const P: number[]=[],D: number[]=[],I: number[]=[],step=LIGHT?1.5:GATES?.9:.6;
   for(const p of POOLS){
     // flood out from the deepest point, so other hollows within reach stay dry
@@ -40,24 +60,24 @@ export function pools(scene: T.Scene,height: Height,{P,D,I}=flood(height)){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('deep',new T.BufferAttribute(D,1));g.setIndex(new T.BufferAttribute(I,1));
   const uniforms={sun:U.sun,time:U.time,fogD:U.fogD,tM:U.tM,tN:U.tN,mirror:{value:null as T.Texture | null},place:{value:new T.Matrix4()},on:{value:0}};
   const water: Water=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms,defines:LIGHT?{LIGHT:1}:{},
-    vertexShader:'attribute float deep;varying float d;varying vec3 w;varying vec4 q;uniform mat4 place;void main(){d=deep;w=position;q=place*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying float d;varying vec3 w;varying vec4 q;uniform vec3 sun;uniform float time,fogD,on;uniform sampler2D tM,tN,mirror;${SKY}${LIGHT?FILM:''}
+    vertexShader:`${SHIP?'uniform float time;'+SWELL:''}attribute float deep;varying float d;varying vec3 w;varying vec4 q;uniform mat4 place;void main(){d=deep;w=position;q=place*vec4(position,1.);${SHIP?'w.y+=swell(position.xz,time).x*calm(deep);':''}gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:`varying float d;varying vec3 w;varying vec4 q;uniform vec3 sun;uniform float time,fogD,on;uniform sampler2D tM,tN,mirror;${SKY}${LIGHT?FILM:''}${SHIP?SWELL:''}
 void main(){
  vec3 e=w-cameraPosition;float far=length(e);e/=far;
  // two trains of ripples, and cat's paws where the wind touches down
  vec2 p=w.xz;float gust=smoothstep(.42,.62,texture2D(tN,p*.012+time*vec2(-.006,.002)).r);
  vec2 r=(texture2D(tM,p*.21+time*vec2(-.020,.007)).zw+texture2D(tM,p*.47+vec2(.3)+time*vec2(-.031,-.012)).zw-1.)*mix(.05,.20,gust);
- vec3 n=normalize(vec3(r.x,1.,r.y));float see=max(-dot(n,e),.02),mir=clamp(.03+.97*pow(1.-see,5.),0.,.96);
- vec3 up=reflect(e,n);up.y=abs(up.y);vec3 c=skyBase(up,sun)*.92;
+ ${SHIP?'vec3 sw=swell(p,time)*calm(d);r=r*1.5+(texture2D(tM,p*.055+time*vec2(-.016,.005)).zw-.5)*.34;r*=mix(1.,.45,smoothstep(80.,420.,far));r-=sw.yz*mix(1.5,.6,smoothstep(60.,300.,far));':''}vec3 n=normalize(vec3(r.x,1.,r.y));float see=max(-dot(n,e),.02),mir=clamp(.03+.97*pow(1.-see,5.),0.,.96);
+ ${SHIP?'mir*=.70;':''}vec3 up=reflect(e,n);up.y=abs(up.y);vec3 c=skyBase(up,sun)*.92;
  #ifndef LIGHT
- if(on>.5){vec2 u=q.xy/q.w+r*vec2(.10,.26)*clamp(8./sqrt(far),.25,1.);c=mix(c,texture2D(mirror,u).rgb,on);}
+ if(on>.5){vec2 u=q.xy/q.w+r*vec2(${SHIP?'.16,.42':'.10,.26'})*clamp(8./sqrt(far),.25,1.);c=mix(c,texture2D(mirror,u).rgb,on);}
  #endif
- float glint=pow(max(dot(up,sun),0.),420.)*9.;
+ float glint=pow(max(dot(up,sun),0.),${SHIP?'260.)*2.4':'420.)*9.'};
  // brine is milky green over a pale bed, and goes brown where it runs out
- float bed=max(d,0.),murk=1.-exp(-bed*11.);vec3 body=${GATES?'mix(vec3(.085,.085,.062),vec3(.018,.046,.050),smoothstep(.03,.30,bed))':'mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed))'};
+ float bed=max(d,0.),murk=1.-exp(-bed*${SHIP?'.62':'11.'});vec3 body=${SHIP?DEEP:GATES?'mix(vec3(.085,.085,.062),vec3(.018,.046,.050),smoothstep(.03,.30,bed))':'mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed))'};
  float shore=smoothstep(.0,.022,d+(texture2D(tN,p*.31).r-.5)*.035);
  c=c*mir+vec3(1.,.8,.55)*glint+body*murk*.92*(1.-mir);float a=1.-(1.-mir)*(1.-murk*.8);
- ${GATES?RAPIDS:''}
+ ${SHIP?SURF:GATES?RAPIDS:''}
  vec4 h=air(e,far,fogD,sun);
  #ifdef LIGHT
  c=film(c/max(a,.01))*a;h.rgb=film(h.rgb);
@@ -96,5 +116,5 @@ void main(){
   return water
 }
 // The bank: how wet the ground is and where salt has dried in a crust, for the ground's own shader.
-export const BANK=GATES?`{float dw=vW.y-${BROOK}+(b.r-.5)*.10;if(dw<.5&&vW.z<-120.){float near1=smoothstep(.42,.05,dw);col=mix(col,vec3(.34,.32,.28)*(.55+.9*c.r),near1*.85*(1.-wall));wet=smoothstep(.12,.0,dw)*(1.-wall);col*=mix(1.,.5,wet);}}`:`{float dw=9.,rb=(b.r-.5)*.05+(c.r-.5)*.03;${POOLS.map(p=>`{float s=smoothstep(${p.r}.,${p.r-5}.,length(p-vec2(${p.x}.,${p.z}.)));if(s>0.)dw=min(dw,vW.y-${p.y.toFixed(3)}+(1.-s)*.5);}`).join('')}
+export const BANK=SHIP?`{float dw=vW.y+(b.r-.5)*.12;wet=smoothstep(.42,.05,dw+.18*sin(driftTime*.6+p.x*.05))*(1.-wall);col*=mix(1.,.66,wet);if(dw<-.1){float ca=texture2D(tN,p*.19+driftTime*.013).r,cb=texture2D(tN,p*.23-driftTime*.011).a;col*=1.+smoothstep(-.1,-.6,dw)*smoothstep(-4.,-1.,dw)*(smoothstep(.10,.0,abs(ca-cb))*.8-.12);wet*=.3;}}`:GATES?`{float dw=vW.y-${BROOK}+(b.r-.5)*.10;if(dw<.5&&vW.z<-120.){float near1=smoothstep(.42,.05,dw);col=mix(col,vec3(.34,.32,.28)*(.55+.9*c.r),near1*.85*(1.-wall));wet=smoothstep(.12,.0,dw)*(1.-wall);col*=mix(1.,.5,wet);}}`:`{float dw=9.,rb=(b.r-.5)*.05+(c.r-.5)*.03;${POOLS.map(p=>`{float s=smoothstep(${p.r}.,${p.r-5}.,length(p-vec2(${p.x}.,${p.z}.)));if(s>0.)dw=min(dw,vW.y-${p.y.toFixed(3)}+(1.-s)*.5);}`).join('')}
  if(dw<.5){float crust=smoothstep(.02,.05,dw+rb)*smoothstep(.17,.07,dw+rb*1.6);col=mix(col,vec3(.93,.89,.84)*(.74+.42*c.r),crust*.80*(1.-wall));wet=smoothstep(.055,.0,dw+rb*.6)*(1.-wall);col*=mix(vec3(1.),vec3(.47,.50,.52),wet);}}`;

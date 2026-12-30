@@ -2,9 +2,10 @@
 import {ambience} from '../audio.ts';
 import {U, clamp, lerp, rnd} from '../core.ts';
 import {advance, pace as worldPace} from '../feel.ts';
-import {GATES} from '../place.ts';
+import {GREEN} from '../place.ts';
 import {height} from '../world.ts';
 import {drawArrows, flyArrows, trails} from './bolts.ts';
+import {boats, drawBoats} from './boats.ts';
 import {brains} from './brains.ts';
 import {arrowCam, camera, cmdCam, fallCam, lens, trailed} from './cameras.ts';
 import {moveEngines} from './caravan.ts';
@@ -31,7 +32,7 @@ import {drawProps, villagers} from './villagers.ts';
 
 // Sand on the wind and the brazier in the camp.
 function weather(dt: number) {
-  if (!GATES && rnd() < dt * 5) {
+  if (!GREEN && rnd() < dt * 5) {
     const x = rnd(-80, 60),
       z = -rnd(32, 171),
       wind = 3.5 + 1.4 * Math.sin(0.43 * S.t + z * 0.08);
@@ -78,6 +79,7 @@ export function step(rdt: number, elapsed = rdt) {
     range.step(dt);
     shards(dt);
     moveEngines(dt, towers);
+    boats(dt);
     brains(dt);
     guards(dt);
     villagers(dt);
@@ -101,6 +103,7 @@ export function step(rdt: number, elapsed = rdt) {
   aura.update(team.friends, S.t);
   husks.draw();
   drawProps();
+  drawBoats();
   drawLogs();
   drawArrows();
   trails.draw(trailed(), S.chain, !S.ac);

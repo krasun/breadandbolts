@@ -8,7 +8,7 @@ import {outfits,spend,Crowd,DIM,J as RJ,aimLimb,roll} from './body.ts';
 import {parts} from './parts.ts';
 import {BUILT} from './built.ts';
 import {indexed} from './weld.ts';
-import {GATES} from './place.ts';
+import {GREEN,SHIP} from './place.ts';
 import type {Foot, Hit, HitPart, Husk, RaiderType, Solid, Vec, XYZ} from './types.ts';
 const RP=V(0,RJ.hipL.y,RJ.hipL.z),RC=V(0,RJ.shL.y,RJ.shL.z),RH=V(0,1.647,.05);
 const MAXH=140,X=V(),Y=V(),Z=V(),M=new T.Matrix4(),tA=V(),tB=V(),tC=V(),tD=V();
@@ -40,16 +40,19 @@ export class Husks{
   // Set by game/people.ts: engines on the move, and what falls and footsteps stir up.
   declare moving?: () => Solid[];
   declare settle?: (h: Husk, dt: number) => void;
+  // Decks afloat, and what falls into the sea.
+  declare deck?: (x: number, z: number, y: number) => number | null;
+  declare onSplash?: (p: Vec) => void;
   declare onFall?: (p: Vec, v: number, h: Husk) => void;
   declare onThump?: (p: Vec, v: number, h: Husk) => void;
   declare onSkid?: (p: Vec, vx: number, vz: number, h: Husk) => void;
   declare onDrop?: (p: Vec, v: number, h: Husk) => void;
   declare onStep?: (p: Vec, h: Husk, i: number) => void;
-  constructor(scene: T.Scene){this.L=[];this.G=[];this.V=[];this.hm=hullMat({side:T.DoubleSide});this.lm=new T.MeshBasicMaterial({color:new T.Color(0xd8781c).multiplyScalar(.7),fog:false});this.m={};const P: Record<string,T.BufferGeometry>=BUILT.parts??parts(),mul: Record<string,number>={str:2};const OF: Record<string,T.BufferGeometry>=BUILT.outfits??outfits(GATES);spend();this.C={};for(const n in OF)this.C[n]=new Crowd(scene,OF[n],n=='gA'?24:n=='gT'?40:n[0]=='v'?16:MAXH);
+  constructor(scene: T.Scene){this.L=[];this.G=[];this.V=[];this.hm=hullMat({side:T.DoubleSide});this.lm=new T.MeshBasicMaterial({color:new T.Color(0xd8781c).multiplyScalar(.7),fog:false});this.m={};const P: Record<string,T.BufferGeometry>=BUILT.parts??parts(),mul: Record<string,number>={str:2};const OF: Record<string,T.BufferGeometry>=BUILT.outfits??outfits(GREEN);spend();this.C={};for(const n in OF)this.C[n]=new Crowd(scene,OF[n],n=='gA'?24:n=='gT'?40:n[0]=='v'?16:MAXH);
    for(const n in P){const glow=n=='cell';const q=new T.InstancedMesh(LIGHT?simplify(P[n],.035):indexed(P[n]),glow?this.lm:this.hm,MAXH*(mul[n]||1));q.frustumCulled=false;q.castShadow=!glow;q.receiveShadow=!glow;q.count=0;scene.add(q);this.m[n]=q}}
   spawn(type: RaiderType,p: Vec,o: Partial<Husk>={}): Husk{const h: Husk={type,p:p.clone(),yaw:0,v:0,ph:rnd(1),hp:type==='chief'?8:1,st:'run',cr:0,aim:0,t:rnd(2),tgt:null,pts:Array.from({length:13},()=>V()),old:null,stag:0,scale:type=='shield'?1.04:type=='chief'?1.07:type=='lob'?1.08:1,fire:rnd(1,3),sp:type=='shield'?1.5:type=='lob'?1.9:rnd(2.5,3.2),lean:0,cell:type=='lob',...o} as Husk;h.maxHP=h.hp;h.scale*=rnd(.95,1.05);h.wd=rnd(.94,1.13);h.sk=rnd(.70,1.10);this.L.push(h);this.pose(h,0);return h}
   // ---- locomotion: feet are planted in the world and the body travels over them ----
-  pose(h: Husk,dt: number){if(dt>0)this.settle?.(h,dt);const s=h.scale,P=h.pts,b=h.p,c=Math.cos(h.yaw),n=Math.sin(h.yaw),v=h.v,cr=h.cr,a=h.aim,TAU=6.2832,W=(o: Vec,x: number,y: number,z: number)=>o.set(b.x+(c*x+n*z)*s,b.y+y*s,b.z+(-n*x+c*z)*s),gr=(x: number,z: number)=>h.guard&&!h.ally?b.y:height(x,z);
+  pose(h: Husk,dt: number){if(dt>0)this.settle?.(h,dt);const s=h.scale,P=h.pts,b=h.p,c=Math.cos(h.yaw),n=Math.sin(h.yaw),v=h.v,cr=h.cr,a=h.aim,TAU=6.2832,W=(o: Vec,x: number,y: number,z: number)=>o.set(b.x+(c*x+n*z)*s,b.y+y*s,b.z+(-n*x+c*z)*s),gr=(x: number,z: number)=>h.boat||h.guard&&!h.ally?b.y:height(x,z);
     const mv=sstep(.08,.6,v),jog=sstep(1.9,2.9,v),fq=(.60+.25*v)/Math.sqrt(s),st=lerp(.63,.37,jog);const rest=(i: number,o: Vec)=>{const d=i?-1:1;W(o,d*(.115+cr*.07+a*.03),0,d*(.05+.13*a+.17*cr));o.y=gr(o.x,o.z);return o};
     if(!h.f||Math.hypot(h.f[0].p.x-b.x,h.f[0].p.z-b.z)>1.3||Math.hypot(h.f[1].p.x-b.x,h.f[1].p.z-b.z)>1.3){h.f=[0,1].map(i=>({p:rest(i,V()),a:V(),to:V(),sw:0,q:0,pt:0}));h.hy=0}
     if(v>.08)h.ph=(h.ph+fq*dt)%1;
@@ -72,11 +75,13 @@ export class Husks{
     const ay=h.aimP||0,dr=h.draw||0,L=[lerp(.30,.27,jog),lerp(-.10,.17,jog),lerp(.05,.17,jog)-lerp(.10,.17,jog)*tw],Rr=[lerp(-.30,-.27,jog),lerp(-.10,.17,jog),lerp(.04,.15,jog)+lerp(.17,.23,jog)*tw];const mix=(o: number[],x: number,y: number,z: number,k: number)=>{o[0]=lerp(o[0],x,k);o[1]=lerp(o[1],y,k);o[2]=lerp(o[2],z,k)};
     if(h.type=='standard'){const up=h.st=='sign'?.10+.09*Math.sin(h.t*4.2):0;mix(Rr,-.27,.34+up,.30,1)}
     else if(h.type=='shield'&&!h.broken){mix(L,.17,.29,.38,1);mix(Rr,-.15,.33,.36,1)}else if(h.type=='sling'){const w=h.t*13;mix(L,.10,.20,.30,1);mix(Rr,-.12,.20,.20,1);mix(L,.05,.52+ay*.4,.50,a);mix(Rr,-.14+Math.cos(w)*.06,.80+Math.sin(w)*.05,.12,a)}else if(h.type=='glint'){mix(L,.12,.17,.34,1);mix(Rr,-.10,.17,.17,1);mix(L,-.02,.55+ay*.3,.48,a);mix(Rr,-.08,.54,.14,a)}else{mix(L,.05,.56+ay*.5,.55,a);mix(Rr,lerp(.02,-.07,dr),lerp(.55,.62,dr)+ay*.5*(1-dr),lerp(.38,.02,dr),a)}
-    if(h.st==='crew'){
+    if(h.st==='crew'&&!h.boat){
       const reach=h.machine==='ram'?.42:0,work=Math.sin(h.t*2.7)*.13;
       mix(L,.18-Math.sign(h.dx)*reach,.26+work,.44,1);
       mix(Rr,-.18-Math.sign(h.dx)*reach,.22+work,.44,1)
     }
+    if(h.duty==='row'){const k=Math.cos(h.oar||0),e=.10*Math.max(0,Math.sin(h.oar||0));mix(L,.24,.20+e,.36-.17*k,1);mix(Rr,-.24,.20+e,.36-.17*k,1);h.ln=lerp(h.ln||0,.12-.26*k,.2)}
+    else if(h.duty==='helm'){const k=.05*Math.sin(h.t*.9);mix(L,.10+k,.20,.36,1);mix(Rr,-.14+k,.26,.30,1)}
     // Village work. Tools are drawn between the hands, see game/villagers.ts.
     if(h.job)toil(h,mix,L,Rr);
     if(h.hill&&!h.blade){const q=h.aim*sstep(0,.7,h.draw||0);mix(Rr,-.27,.20+.52*q,.16-.38*q,1);mix(L,.16,.10+.34*q,.24+.24*q,1)}
@@ -92,9 +97,9 @@ export class Husks{
     const tower=h.tower;
     // A crew rides its deck down when the tower buckles.
     const deck=!tower||tower.down>=1?0:tower.hp>0?h.p.y:tower.y+(h.p.y-tower.y)*tower.m.scale.y;
-    const floor=(x: number,z: number)=>deck&&Math.abs(x-tower!.x)<1.5&&Math.abs(z-tower!.z)<1.5?Math.max(deck,height(x,z)):h.mound?mound(x,z):height(x,z);
+    const wet=SHIP&&!!this.deck,floor=(x: number,z: number,y=99)=>wet?this.deck!(x,z,y)??height(x,z):deck&&Math.abs(x-tower!.x)<1.5&&Math.abs(z-tower!.z)<1.5?Math.max(deck,height(x,z)):h.mound?mound(x,z):height(x,z);
     h.acc=Math.min(h.acc+dt,.05);const s=h.scale,st=1/120;while(h.acc>=st){h.acc-=st;h.dt+=st;if(h.still>.5)continue;const P=h.pts,O=h.old,tone=Math.max(0,1-h.dt/.30);let mvt=0;
-      const k0=h.ps||1/60,kk=st/k0;h.ps=st;for(let i=0;i<13;i++){const p=P[i],o=O![i],vx=clamp((p.x-o.x)*kk*.997,-.09,.09),vy=clamp((p.y-o.y)*kk*.997,-.09,.09),vz=clamp((p.z-o.z)*kk*.997,-.09,.09);o.copy(p);p.x+=vx;p.y+=vy-9.8*st*st;p.z+=vz;mvt=Math.max(mvt,Math.abs(vx)+Math.abs(vy)+Math.abs(vz))}
+      const k0=h.ps||1/60,kk=st/k0;h.ps=st;for(let i=0;i<13;i++){const p=P[i],o=O![i],vx=clamp((p.x-o.x)*kk*.997,-.09,.09),vy=clamp((p.y-o.y)*kk*.997,-.09,.09),vz=clamp((p.z-o.z)*kk*.997,-.09,.09);o.copy(p);p.x+=vx;p.y+=wet&&p.y<-.05?vy*.93-1.4*st*st:vy-9.8*st*st;p.z+=vz;mvt=Math.max(mvt,Math.abs(vx)+Math.abs(vy)+Math.abs(vz))}
       // Nobody falls through a wagon, a pier or an engine.
       if(!tower)for(const list of [near(P[0].x,P[0].z),this.moving?.()||[]])for(const q of list)if(!(q.mound&&h.mound))for(let i=0;i<13;i++){const p=P[i],d=depth(q,p.x,p.z,.07*s);if(d>0&&p.y<height(p.x,p.z)+q.top!){const k=Math.min(d,.03);p.x+=OUT.x*k;p.z+=OUT.z*k;O![i].x+=OUT.x*k;O![i].z+=OUT.z*k}}
       const pull=(a: number,b: number,l: number,k: number)=>{tA.subVectors(P[b],P[a]);const d=tA.length()||1e-4,f=(d-l)/d*.5*k;P[a].addScaledVector(tA,f);P[b].addScaledVector(tA,-f)};
@@ -104,10 +109,11 @@ export class Husks{
         if(tone>0){pull(HL,FL,.80*s,.05*tone);pull(HR,FR,.80*s,.05*tone);pull(SL,KL,.92*s,.04*tone);pull(SR,KR,.92*s,.04*tone)}
         Y.addVectors(P[SL],P[SR]).sub(P[HL]).sub(P[HR]).normalize();X.subVectors(P[HL],P[HR]).normalize();Z.crossVectors(X,Y).normalize();
         for(const[a,b,c,g]of[[HL,KL,FL,1],[HR,KR,FR,1],[SL,EL,AL,-1],[SR,ER,AR,-1]]){tB.addVectors(P[a],P[c]).multiplyScalar(.5);const e=tC.subVectors(P[b],tB).dot(Z)*g;if(e<.012){const q=(.012-e)*.5*g;P[b].addScaledVector(Z,q);P[a].addScaledVector(Z,-q*.5);P[c].addScaledVector(Z,-q*.5)}}
-        for(let i=0;i<13;i++){const p=P[i],r=(i<4?.115:i==4?.11:i<7?.065:i<9?.055:.045)*s,g=floor(p.x,p.z)+r;if(p.y<g){p.y=g;const o=O![i],m=h.dt<1.1?(i<7?.055:.035):i<7?.30:.16;if(h.dt>.12&&h.dt<4){const vx=(p.x-o.x)/st,vz=(p.z-o.z)/st,v=Math.hypot(vx,(p.y-o.y)/st,vz);if(i>3&&i<7&&!h.thump[i]&&v>1){h.thump[i]=1;this.onThump?.(p,v,h)}if(i<5&&h.dt>h.skid&&Math.hypot(vx,vz)>.9){h.skid=h.dt+.045;this.onSkid?.(p,vx,vz,h)}}if(i<4&&!h.hit0&&h.dt>.12){h.hit0=1;this.onFall?.(p,Math.hypot(p.x-o.x,p.y-o.y,p.z-o.z)/st,h)}o.x=lerp(o.x,p.x,m);o.z=lerp(o.z,p.z,m);if(o.y<p.y-.004)o.y=p.y-.004}}}
+        for(let i=0;i<13;i++){const p=P[i],r=(i<4?.115:i==4?.11:i<7?.065:i<9?.055:.045)*s,g=floor(p.x,p.z,p.y)+r;if(p.y<g){p.y=g;const o=O![i],m=h.dt<1.1?(i<7?.055:.035):i<7?.30:.16;if(h.dt>.12&&h.dt<4){const vx=(p.x-o.x)/st,vz=(p.z-o.z)/st,v=Math.hypot(vx,(p.y-o.y)/st,vz);if(i>3&&i<7&&!h.thump[i]&&v>1){h.thump[i]=1;this.onThump?.(p,v,h)}if(i<5&&h.dt>h.skid&&Math.hypot(vx,vz)>.9){h.skid=h.dt+.045;this.onSkid?.(p,vx,vz,h)}}if(i<4&&!h.hit0&&h.dt>.12){h.hit0=1;this.onFall?.(p,Math.hypot(p.x-o.x,p.y-o.y,p.z-o.z)/st,h)}o.x=lerp(o.x,p.x,m);o.z=lerp(o.z,p.z,m);if(o.y<p.y-.004)o.y=p.y-.004}}}
       steady(P,O,st);
+      if(wet&&!h.wet&&P[0].y<0&&height(P[0].x,P[0].z)<-.3){h.wet=true;this.onSplash?.(P[0])}
       h.still=h.dt>1.3&&mvt<.0035?h.still+st:0;if(h.dt>6)h.still=1;
-      h.gv.y-=9.8*st;h.gun.addScaledVector(h.gv,st);const g=floor(h.gun.x,h.gun.z)+.03;if(h.gun.y<g){if(h.gv.y<-1.6)this.onDrop?.(h.gun,-h.gv.y,h);h.gun.y=g;h.gv.multiplyScalar(.35);h.gv.y*=-.4}else h.gr+=st*2.2}}
+      h.gv.y-=9.8*st;h.gun.addScaledVector(h.gv,st);const g=floor(h.gun.x,h.gun.z,h.gun.y)+.03;if(h.gun.y<g){if(h.gv.y<-1.6)this.onDrop?.(h.gun,-h.gv.y,h);h.gun.y=g;h.gv.multiplyScalar(.35);h.gv.y*=-.4}else h.gr+=st*2.2}}
   draw(){
     for(const n in this.m)this.m[n].count=0;
     for(const n in this.C)this.C[n].n=0;
@@ -258,7 +264,7 @@ export class Husks{
       X.crossVectors(Y,FW).normalize();Z.crossVectors(X,Y);
       this.put('signum',M.makeBasis(X,Y,Z).setPosition(P[AR]));return
     }
-    if(shield&&!h.bow||h.st==='crew')return;
+    if(shield&&!h.bow||h.st==='crew'||h.duty==='helm'||h.duty==='gun')return;
     const xb=h.type==='glint',name=h.ally?'sword':xb?'xb':'gun';
     if(!alive){this.put(name,M.makeRotationFromEuler(EU.set(h.gr*.3,h.gr,1.5,'XYZ')).setPosition(h.gun));return}
     const aimed=h.aim>.35,hand=this.held(h,xb?1:0,HOLD);

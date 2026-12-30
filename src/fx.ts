@@ -1,10 +1,13 @@
 import * as T from 'three';
+import {SHIP} from './place.ts';
 import {V,U,SKY,rnd,clamp,pass} from './core.ts';
 import {height} from './world.ts';
 import {LIGHT,sparks} from './light.ts';
 import type {Vec, XYZ} from './types.ts';
 const MAX=LIGHT?700:2200;
 // How a particle behaves beyond the plain ones. d drag, g fall, w wind, hug the ground, b another look.
+// Over the sea everything stays on its surface.
+const floor=(x: number,z: number)=>SHIP?Math.max(height(x,z),0):height(x,z);
 interface Drift{d?:number;g?:number;w?:number;hug?:number;b?:number;own?:(a:number,b:number)=>number}
 interface Particle{t:number;x:number;y:number;z:number;vx:number;vy:number;vz:number;life:number;age:number;s0:number;s1:number;r:number;g:number;b:number;a:number;rot:number;vr:number;u:number;v:number;gr:number;dr:number;w:number;hug:number;d:number;bounced:boolean}
 interface Blaze{o:Vec;s:number;t:number;a:number;lone?:number}
@@ -120,7 +123,7 @@ export class FX{
   bake(r: T.WebGLRenderer){if(LIGHT)return;pass(r,cloud,this.sheet);r.setRenderTarget(null)}
   // t: 0 smoke 1 flame 2 spark. Heavy smoke is grit (3). `b` names the other looks: 4 fireball, 5 sand sheet, 6 splinter.
   // `w` is the wind it settles into, `hug` keeps it on the terrain.
-  p(t: number,x: number,y: number,z: number,vx: number,vy: number,vz: number,life: number,s0: number,s1: number,r: number,g: number,b: number,a: number,o?: Drift){const R=o?.own||rnd;if(o?.b)t=o.b;else if(t===0&&o?.g!>5)t=3;if(this.l.length>=MAX)this.l.splice(0,20);this.l.push({t,x,y,z,vx,vy,vz,life,age:0,s0,s1,r,g,b,a,rot:R(0,6.28),vr:R(-.5,.5)*(t===3||t===6?14:t===5?0:1),u:R(0,1),v:R(0,1),gr:o?.g||0,dr:o?.d??1,w:o?.w||0,hug:o?.hug?y-height(x,z):0,d:0,bounced:false})}
+  p(t: number,x: number,y: number,z: number,vx: number,vy: number,vz: number,life: number,s0: number,s1: number,r: number,g: number,b: number,a: number,o?: Drift){const R=o?.own||rnd;if(o?.b)t=o.b;else if(t===0&&o?.g!>5)t=3;if(this.l.length>=MAX)this.l.splice(0,20);this.l.push({t,x,y,z,vx,vy,vz,life,age:0,s0,s1,r,g,b,a,rot:R(0,6.28),vr:R(-.5,.5)*(t===3||t===6?14:t===5?0:1),u:R(0,1),v:R(0,1),gr:o?.g||0,dr:o?.d??1,w:o?.w||0,hug:o?.hug?y-floor(x,z):0,d:0,bounced:false})}
   debris(p: T.Vector3,d: T.Vector3,force: number,wood: boolean){
     const k=clamp(force,.2,1.5);
     for(let i=0;i<3+5*k;i++){
@@ -174,12 +177,12 @@ export class FX{
   // A smoke screen: broad low rolls at the rim, taller ones behind, all inside the radius that blinds the towers.
   bank(p: T.Vector3){
     const a=rnd(6.28),r=5.6*Math.sqrt(rnd()),c=Math.cos(a),s=Math.sin(a),x=p.x+c*r,z=p.z+s*r,u=r/5.6,lift=rnd(.2,1);rnd();rnd();rnd();
-    this.p(0,x,height(x,z)+.7+lift*1.1,z,c*.7*u,own(.5,1.3)*(1.3-u),s*.7*u,own(2.8,3.4),1.9,own(3.2,4.2)*(1.12-.25*u),.52,.48,.43,1,HAZE);
+    this.p(0,x,floor(x,z)+.7+lift*1.1,z,c*.7*u,own(.5,1.3)*(1.3-u),s*.7*u,own(2.8,3.4),1.9,own(3.2,4.2)*(1.12-.25*u),.52,.48,.43,1,HAZE);
     const e=own(0,6.28),h=own(1,5),X=p.x+Math.cos(e)*h,Z=p.z+Math.sin(e)*h;
-    this.p(0,X,height(X,Z)+1.1,Z,own(-.4,.4),own(.2,.7),own(-.4,.4),own(2.8,3.4),2.6,own(4,4.6),.44,.41,.37,1,HAZE)
+    this.p(0,X,floor(X,Z)+1.1,Z,own(-.4,.4),own(.2,.7),own(-.4,.4),own(2.8,3.4),2.6,own(4,4.6),.44,.41,.37,1,HAZE)
   }
   // Sand running in the wind, close to the ground.
-  gust(x: number,z: number,v: number){if(LIGHT)return;for(let i=0;i<3;i++){const a=x+own(-9,9),b=z+own(-5,5);this.p(0,a,height(a,b)+.03,b,v*own(1,1.5),0,v*.17,own(2.2,4),own(2.4,3.6),own(4.5,7.5),.90,.68,.46,own(.75,1),SHEET)}}
+  gust(x: number,z: number,v: number){if(LIGHT)return;for(let i=0;i<3;i++){const a=x+own(-9,9),b=z+own(-5,5);this.p(0,a,floor(a,b)+.03,b,v*own(1,1.5),0,v*.17,own(2.2,4),own(2.4,3.6),own(4.5,7.5),.90,.68,.46,own(.75,1),SHEET)}}
   // What a hit throws up depends on what it hit.
   // Water throws no sand: what a hit has just kicked up turns into a crown of drops and some spray.
   splash(p: T.Vector3,from: number,k=1){for(let i=Math.min(from,this.l.length);i<this.l.length;i++){const q=this.l[i],a=own(0,6.28),v=own(.3,1.7)*k,mist=i%5===0;
@@ -203,7 +206,7 @@ export class FX{
   wheels(p: T.Vector3,s: number){for(const e of [-1.2,1.2])for(let i=0;i<2;i++)this.p(0,p.x+e+own(-.3,.3),p.y+.15,p.z+own(-1.2,.6),own(-.2,.5),own(.15,.5),own(-.5,.1),own(1.9,3.6),.28,own(1.2,2.2)*s,.94,.74,.54,own(.6,.9),HAZE)}
   // A stone from the onager: a tall jet of sand, a skirt of dust and lumps that trail it.
   slam(p: T.Vector3){
-    const g=height(p.x,p.z);
+    const g=floor(p.x,p.z);
     for(let i=0;i<14;i++){const u=i/13;this.p(0,p.x+own(-.4,.4),g+.2,p.z+own(-.4,.4),own(-3,3)*(1.2-u),1.2+8.5*u,own(-3,3)*(1.2-u),own(1.4,2.8),.4,own(1.5,2.2)*(1.2-.6*u),.80,.58,.39,own(.8,1),SPOUT)}
     this.skirt(p,g,1.1,16);
     for(let i=0;i<22;i++){const a=own(0,6.28),v=own(1,6);this.p(0,p.x,g+.1,p.z,Math.cos(a)*v,own(3,9),Math.sin(a)*v,own(.9,1.7),own(.03,.12),.03,.52,.36,.25,1,CLOD)}
@@ -219,13 +222,13 @@ export class FX{
     else if(e<.75)this.p(0,p.x,p.y,p.z,v.x*.05,.5,v.z*.05,own(.7,1.5),.05,own(.24,.42),.20,.17,.15,.26,HAZE)
   }
   sparks(p: T.Vector3,n=14,c: RGB=[6,3,1],s=1){for(let i=0;i<n;i++)this.p(2,p.x,p.y,p.z,rnd(-6,6)*s,rnd(-1,8)*s,rnd(-6,6)*s,rnd(.25,.9),.09*s,.02,...c,1,{g:14,d:.6});this.p(2,p.x,p.y,p.z,0,0,0,.1,.9*s,.5*s,...c,.8)}
-  mark(p: T.Vector3,r: number){const m=new T.Matrix4(),e=.8,n=V(height(p.x-e,p.z)-height(p.x+e,p.z),2*e,height(p.x,p.z-e)-height(p.x,p.z+e)).normalize(),i=this.sc++%24;m.compose(V(p.x,height(p.x,p.z)+.06,p.z),new T.Quaternion().setFromUnitVectors(V(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),own(0,6.28))),V(r,1,r));this.scorch.setMatrixAt(i,m);this.born.array[i]=U.time.value;this.born.needsUpdate=true;this.scorch.count=Math.min(24,this.sc);this.scorch.instanceMatrix.needsUpdate=true}
+  mark(p: T.Vector3,r: number){const m=new T.Matrix4(),e=.8,n=V(floor(p.x-e,p.z)-floor(p.x+e,p.z),2*e,floor(p.x,p.z-e)-floor(p.x,p.z+e)).normalize(),i=this.sc++%24;m.compose(V(p.x,floor(p.x,p.z)+.06,p.z),new T.Quaternion().setFromUnitVectors(V(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),own(0,6.28))),V(r,1,r));this.scorch.setMatrixAt(i,m);this.born.array[i]=U.time.value;this.born.needsUpdate=true;this.scorch.count=Math.min(24,this.sc);this.scorch.instanceMatrix.needsUpdate=true}
   // An oil jar goes up: a flash, a rolling ball that chokes on its own soot, dust along the
   // ground, burning spills, and lumps that trail smoke.
   burst(p: T.Vector3){
     // The shared generator has always moved this far on a burst, and the battle depends on it.
     for(let i=234;i--;)rnd();
-    const g=height(p.x,p.z),y=Math.max(p.y,g+.5);this.mark(p,2.5);
+    const g=floor(p.x,p.z),y=Math.max(p.y,g+.5);this.mark(p,2.5);
     this.p(2,p.x,y+.3,p.z,0,0,0,.11,3.4,2.0,7,4.6,2.2,1,CORE);
     for(let i=0;i<13;i++){const a=i*2.4+own(-.4,.4),v=own(.6,5),e=own(.7,1.35);this.p(1,p.x+Math.cos(a)*.35,y+own(-.1,.6),p.z+Math.sin(a)*.35,Math.cos(a)*v,own(.4,4.6),Math.sin(a)*v,own(1.4,2.3),.62*e,own(1.7,2.2)*e,.036,.029,.026,1,BALL)}
     for(let i=0;i<5;i++)this.p(1,p.x+own(-.3,.3),y+.4,p.z+own(-.3,.3),own(-1.1,1.1),3+i*1.25,own(-1.1,1.1),own(1.9,2.8),.6,own(1.8,2.5)-i*.16,.036,.029,.026,1,BALL);
@@ -246,8 +249,8 @@ export class FX{
     this.frags=this.frags.filter(q=>{q.t+=dt;q.a+=dt;q.vy-=9.8*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;
       while(q.a>.028){q.a-=.028;if(q.oil)this.p(1,q.x,q.y-.1,q.z,q.vx*.4,q.vy*.4,q.vz*.4,own(.16,.36),.14,.05,1,1,1,1,LICK);
         this.p(0,q.x,q.y,q.z,q.vx*.1,.2,q.vz*.1,own(.5,1.7),.09,own(.35,.75),...(q.oil?[.09,.075,.068]:[.80,.58,.40]) as RGB,own(.12,.42),HAZE)}
-      if(q.y>height(q.x,q.z)&&q.t<2.5)return true;
-      if(q.oil)this.fire(V(q.x,height(q.x,q.z),q.z),own(.12,.24),own(1.6,4.5),1);return false});
+      if(q.y>floor(q.x,q.z)&&q.t<2.5)return true;
+      if(q.oil)this.fire(V(q.x,floor(q.x,q.z),q.z),own(.12,.24),own(1.6,4.5),1);return false});
     this.fires=this.fires.filter(f=>{f.t-=dt;f.a+=dt;while(f.a>.07){f.a-=.07;const R=f.lone?own:rnd,s=f.s*clamp(f.t/6,f.lone?.6:.3,1),o=f.o;this.p(1,o.x+R(-.9,.9)*s,o.y+R(.2,.8)*(f.s>.5?.3:.1),o.z+R(-.9,.9)*s,.4,R(1.6,3.4)*s*.6,.2,R(.5,1.1),.62*s,.34*s,1,1,1,.95,f.lone?LICK:{d:.4});
         if(R()<.55&&!(f.lone&&own(0,1)<.5))this.p(0,o.x+R(-.5,.5)*s,o.y+1.8*s,o.z,R(.8,1.8)*.5,R(2.2,3.8)*s,R(-.3,.5),R(5,9)*(f.lone?.3:1),.62*s,R(4,6.5)*s*.8,.052,.044,.042,.86,f.lone?{d:.12,own,w:1.7}:{d:.12,w:1.7});
         if(f.lone)continue;
@@ -261,8 +264,8 @@ export class FX{
     for(let i=this.fires.length;i--&&b<BLAZES;){const f=this.fires[i];if(f.s>.3)this.blaze[b++].set(f.o.x,f.o.y+.8*f.s,f.o.z,f.s*clamp(f.t/3)*(.85+.15*Math.sin(f.t*19+i)))}
     while(b<BLAZES)this.blaze[b++].w=0;
     const L=this.l,e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],fx=-e[8],fy=-e[9],fz=-e[10];let n=0;
-    for(const q of L){q.age+=dt;if(q.age>=q.life)continue;const k=Math.exp(-q.dr*dt),w=q.w&&q.w*(1-Math.exp(-dt*.9));q.vx=q.vx*k+w;q.vz=q.vz*k+w*.17;q.vy=q.vy*k-q.gr*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.hug)q.y=height(q.x,q.z)+q.hug+q.age*.12;else if(q.gr>0&&q.vy<0){
-        const ground=height(q.x,q.z)+.012;
+    for(const q of L){q.age+=dt;if(q.age>=q.life)continue;const k=Math.exp(-q.dr*dt),w=q.w&&q.w*(1-Math.exp(-dt*.9));q.vx=q.vx*k+w;q.vz=q.vz*k+w*.17;q.vy=q.vy*k-q.gr*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.hug)q.y=floor(q.x,q.z)+q.hug+q.age*.12;else if(q.gr>0&&q.vy<0){
+        const ground=floor(q.x,q.z)+.012;
         if(q.y<ground){if(q.vy>-.65||q.bounced)continue;
           q.bounced=true;q.y=ground;q.vy*=-.32;q.vx*=.62;q.vz*=.62}
       }

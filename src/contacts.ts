@@ -63,7 +63,7 @@ export function contactShadows(scene: T.Scene){
   }
   function feet(list: Husk[]){
     for(const h of list){
-      if(h.gone||h.st==='dead'||h.tower||!h.f)continue;
+      if(h.gone||h.st==='dead'||h.tower||h.boat||!h.f)continue;
       const c=Math.cos(h.yaw),s=Math.sin(h.yaw);
       for(const foot of h.f){
         const p=foot.p;

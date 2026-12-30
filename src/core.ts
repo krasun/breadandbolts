@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loosen,roundedBox} from './fast.ts';
 import {LIGHT,SHARP,hull} from './light.ts';
-import {GATES} from './place.ts';
+import {GATES,SHIP} from './place.ts';
 import type {Geometry, PartOptions, Uniforms, XYZ} from './types.ts';
 export const V=(x=0,y=0,z=0):T.Vector3=>new T.Vector3(x,y,z);
 export const clamp=(x:number,a=0,b=1):number=>x<a?a:x>b?b:x, lerp=(a:number,b:number,t:number):number=>a+(b-a)*t;
@@ -22,18 +22,19 @@ export const SUN=V(-.74,.61,-.36).normalize();
 export const PH: Record<TextureKey,T.IUniform>={pFaces:{value:null},pS:{value:null},pR:{value:null},pP:{value:null},pL:{value:null},nR:{value:null},nS:{value:null},nP:{value:null},sky:{value:null},pQuill:{value:null}};
 export const U: Record<'time'|'tN'|'tM'|'tG'|'tR'|'sun'|'fogD'|'depth',T.IUniform>={time:{value:0},tN:{value:null},tM:{value:null},tG:{value:null},tR:{value:null},sun:{value:SUN},fogD:{value:.00125},depth:{value:null}};
 // Air colour and depth, shared by the sky dome, the fog and the particles.
-export const SKY=`${GATES?`// Dusk at the Gates: a last glow low by the sun, and blue night coming from the other side.
+export const SKY=`${SHIP?`// Midday by the sea: the same sky without its morning gold.
+vec3 noon(float y,float k){float w=.5+.5*k;return mix(mix(vec3(.86,1.04,1.22),vec3(.74,.96,1.26),w),vec3(.62,.96,1.34),smoothstep(0.,.45,y));}`:GATES?`// Dusk at the Gates: a last glow low by the sun, and blue night coming from the other side.
 vec3 dusk(float y,float k){float w=.5+.5*k;return mix(mix(vec3(.30,.36,.60),vec3(1.02,.56,.42),w*w),mix(vec3(.17,.23,.46),vec3(.42,.36,.50),w*w),smoothstep(0.,.55,y));}`:''}
 vec3 skyBase(vec3 d,vec3 sun){float y=max(d.y,0.),k=dot(d,sun),s=max(k,0.),h=.5+.5*k,w=h*h*(.8+.2*h),q=s*s*s*s*s*s;
  vec3 c=mix(mix(vec3(.56,.61,.68),vec3(1.26,.92,.60),w),mix(vec3(.34,.50,.73),vec3(.70,.70,.68),w),smoothstep(0.,.24,y));c=mix(c,vec3(.10,.23,.47),smoothstep(.12,.8,y));
- c+=vec3(1.,.76,.46)*(q*.18+q*q*q*q*q*q*s*s*s*s*.34);return c${GATES?'*dusk(y,k)':''};}
+ c+=vec3(1.,.76,.46)*(q*.18+q*q*q*q*q*q*s*s*s*s*.34);return c${GATES?'*dusk(y,k)':SHIP?'*noon(y,k)':''};}
 // Two airs: thin blue air that grows with distance alone, and warm dust that settles.
 // Rims stay clear and cool while the foot of every ridge sinks into the dust before the next.
 vec4 air(vec3 fv,float dist,float density,vec3 sun){float dy=fv.y*dist/24.;dy=abs(dy)<.01?.01:clamp(dy,-6.,30.);
  float low=min(exp(-clamp(cameraPosition.y/24.,-1.,4.))*(1.-exp(-dy))/dy,1.6);
- float thin=dist*density*.54,dust=dist*density*${GATES?'.80':'1.30'}*low*smoothstep(70.,420.,dist),sum=thin+dust;
- float k=.5+.5*dot(fv,sun);vec3 cool=mix(vec3(.40,.53,.74),vec3(1.02,.82,.62),k*k*k)${GATES?'*vec3(.42,.47,.62)':''};
- vec3 warm=${GATES?'vec3(.86,.96,1.12)*':''}skyBase(normalize(vec3(fv.x,max(fv.y,.015),fv.z)),sun)*mix(vec3(1.16,.92,.68),vec3(1.10,.98,.82),k);
+ float thin=dist*density*${SHIP?'.27':'.54'},dust=dist*density*${SHIP?'.20':GATES?'.80':'1.30'}*low*smoothstep(70.,420.,dist),sum=thin+dust;
+ float k=.5+.5*dot(fv,sun);vec3 cool=mix(vec3(.40,.53,.74),vec3(1.02,.82,.62),k*k*k)${SHIP?'*vec3(.74,1.02,1.40)':GATES?'*vec3(.42,.47,.62)':''};
+ vec3 warm=${SHIP?'vec3(.70,.98,1.28)*':GATES?'vec3(.86,.96,1.12)*':''}skyBase(normalize(vec3(fv.x,max(fv.y,.015),fv.z)),sun)*mix(vec3(1.16,.92,.68),vec3(1.10,.98,.82),k);
  return vec4(mix(cool,warm,dust/max(sum,1e-5))*.95,1.-exp(-sum*sqrt(sqrt(sum))));}`;
 // Shadows of the drifting clouds. They cross the far basin and stop short of the fight.
 // They are far wider than a triangle, so the vertices carry them: x on the ground, y for the
@@ -332,7 +333,7 @@ export function makeSky(fill=false){return new T.Mesh(new T.SphereGeometry(2400,
   // Tiled noise frays the photograph finer than its pixels and lets the edges churn.
   vec2 fu=su*vec2(31.,9.)+time*.0009;su+=(vec2(textureLod(tN,fu,2.).r,textureLod(tN,fu.yx+.4,2.).r)-.5)*vec2(.0014,.0050)*(1.-fill);
   vec3 q=textureLod(sky,su,0.).rgb;q*=q;q=q/max(1.-q,vec3(.02));q=min(q,vec3(9.))*vec3(1.40,1.33,1.27);
-  ${GATES?'q*=dusk(max(n.y,0.),dot(n,sun))*.9;':''}float hz=smoothstep(.0,.16,n.y);c=mix(c,q,hz*.94);if(fill>.5)c=min(c,vec3(1.5))*vec3(.84,1.,1.28);
+  ${SHIP?'q*=noon(max(n.y,0.),dot(n,sun));':GATES?'q*=dusk(max(n.y,0.),dot(n,sun))*.9;':''}float hz=smoothstep(.0,.16,n.y);c=mix(c,q,hz*.94);if(fill>.5)c=min(c,vec3(1.5))*vec3(.84,1.,1.28);
   gl_FragColor=vec4(c,1.);}`}))}
 
 const tone=new T.Color();
@@ -392,7 +393,7 @@ export class Post{
     // Gaps in the clouds break the light into beams that all lean the way of the sun.
     vec2 b=p.xz-sun.xz/sun.y*p.y;b=vec2(dot(b,vec2(.8,-.6)),dot(b,vec2(.6,.8)))-time*vec2(.22,.05);float gap=texture2D(tN,b*vec2(.0042,.0016)).r*.70+texture2D(tN,b*vec2(.013,.006)+.3).r*.30;s*=.06+2.6*smoothstep(.465,.575,gap);
     lit+=w*s;all+=w;}
-   float g=dot(r,sun),ph=.06+.40*pow(.5+.5*g,2.5)+.55*pow(max(g,0.),12.);gl_FragColor=vec4(lit*ph,all-lit,0.,1.);}`.replace('void main','#include <packing>\n   bool all3(vec3 q){return q.x>0.&&q.y>0.&&q.z>0.&&q.x<1.&&q.y<1.&&q.z<1.;}\n   void main'),{sm:S(null),rim:S(null),tN:U.tN,smat:S(new T.Matrix4()),eye:S(new T.Matrix4()),k:S(new T.Vector2()),sun:U.sun,time:U.time,near:S(1),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())},{defines:{STEPS:matchMedia('(pointer: coarse)').matches&&!SHARP?9:14}});
+   float g=dot(r,sun),ph=.06+.40*pow(.5+.5*g,2.5)+.55*pow(max(g,0.),12.);gl_FragColor=vec4(lit*ph,all-lit,0.,1.)${SHIP?'*.22':''};}`.replace('void main','#include <packing>\n   bool all3(vec3 q){return q.x>0.&&q.y>0.&&q.z>0.&&q.x<1.&&q.y<1.&&q.z<1.;}\n   void main'),{sm:S(null),rim:S(null),tN:U.tN,smat:S(new T.Matrix4()),eye:S(new T.Matrix4()),k:S(new T.Vector2()),sun:U.sun,time:U.time,near:S(1),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())},{defines:{STEPS:matchMedia('(pointer: coarse)').matches&&!SHARP?9:14}});
   this.calm=fsm(`varying vec2 v;uniform sampler2D t;uniform vec2 hp;${LZ}void main(){float c=lz(v),w=0.;vec2 s=vec2(0.);for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(abs(x)+abs(y)>2)continue;vec2 u=v+vec2(x,y)*hp*1.3;float k=exp(-abs(lz(u)-c)/(c*.06+.05));s+=texture2D(t,u).xy*k;w+=k;}gl_FragColor=vec4(s/w,0.,1.);}`,{t:S(null),hp:S(new T.Vector2()),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())});
   // A wide aperture. The first pass keeps the size of the blur in alpha, below zero in front of the focus.
   // lens: focus in metres, blur behind it, blur before it, blur of the weapon.

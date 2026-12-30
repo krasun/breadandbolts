@@ -3,6 +3,7 @@
 import type * as T from 'three';
 import type {Tower} from './towers.ts';
 import type {Pile} from './game/logs.ts';
+import type {Duty,Vessel} from './game/boats.ts';
 
 export type Vec = T.Vector3;
 // A point on the ground, [x, z], or a point in space, [x, y, z].
@@ -68,8 +69,10 @@ export type RaiderType =
   | 'chief'
   | 'standard';
 export type EngineType = 'onager' | 'ballista' | 'ram';
-export type WaveType = RaiderType | EngineType | 'wall' | 'hill' | 'knife';
-export type Activity = 'run' | 'cover' | 'sap' | 'crew' | 'rank' | 'sign' | 'post' | 'dead';
+export type WaveType = RaiderType | EngineType | 'wall' | 'hill' | 'knife' | BoatType;
+// What rows out at the Crossing, see game/boats.ts.
+export type BoatType = 'skiff' | 'bowmen' | 'javelins' | 'landing' | 'fireship' | 'galley';
+export type Activity = 'run' | 'cover' | 'sap' | 'crew' | 'rank' | 'sign' | 'post' | 'sea' | 'dead';
 // Who shot: the player, a guard or an enemy. Kills also come from the player's own bolt (x) and by hand (m).
 export type Side = 'p' | 'g' | 'e';
 export type Killer = Side | 'x' | 'm';
@@ -84,7 +87,8 @@ export type HitPart =
   | 'wall'
   | 'board'
   | 'wood'
-  | 'ground';
+  | 'ground'
+  | 'water';
 // One group of a wave: how many, what, how many seconds into the wave, and on which side.
 export type Group = [count: number, type: WaveType, delay: number, side?: number];
 export type Origin = 'west' | 'northwest' | 'northeast' | 'east';
@@ -234,6 +238,17 @@ export interface Husk {
   prey?: Husk | null;
   // An archer who stands where he has a clear shot at the villagers.
   keen?: boolean;
+  // Aboard a vessel at the Crossing: which, where on its deck, how high above it and as what.
+  boat?: Vessel | null;
+  u?: number;
+  w?: number;
+  rise?: number;
+  duty?: Duty;
+  climb?: number;
+  rope?: Vessel;
+  oar?: number;
+  busy?: Vessel | null;
+  wet?: boolean;
 }
 // Everyone on the field: raiders and Romans.
 export interface Actors {
@@ -310,6 +325,10 @@ export interface Hit {
   convoy?: boolean;
   stone?: boolean;
   pile?: Pile;
+  // Afloat: the hull it struck, a hook on the ship's rail, or the jars of a fire ship.
+  vessel?: Vessel;
+  hook?: Vessel;
+  jar?: Vessel;
 }
 export type HitExtras = Partial<Omit<Hit, 't' | 'part'>>;
 export type Accept = (t: number | null, part: HitPart, other?: HitExtras | null) => void;
@@ -348,6 +367,8 @@ export interface Stuck {
   p: Vec;
   d: Vec;
   m?: T.Matrix4;
+  // On a hull m is its place aboard.
+  on?: Vessel;
   tw?: Tower;
   h?: Husk;
   part?: HitPart;

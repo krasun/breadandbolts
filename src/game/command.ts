@@ -5,7 +5,7 @@ import {V, clamp} from '../core.ts';
 import {resetMotion} from '../feel.ts';
 import type {Tower} from '../towers.ts';
 import {MOUND, height} from '../world.ts';
-import {GATES, PERCHES} from '../place.ts';
+import {GREEN, SHIP, PERCHES} from '../place.ts';
 import {respawn, takeMound, takeLedge} from './death.ts';
 import {build, buildWait, markM, pads, select} from './garrison.ts';
 import {cut} from './graphics.ts';
@@ -118,8 +118,9 @@ export function cmdClick(x: number, y: number) {
       const px = cam.position.x + v.x * s,
         py = cam.position.y + v.y * s,
         pz = cam.position.z + v.z * s;
-      if (py < height(px, pz)) {
-        tw.pt = V(px, height(px, pz), pz);
+      const ground = SHIP ? Math.max(0, height(px, pz)) : height(px, pz);
+      if (py < ground) {
+        tw.pt = V(px, ground, pz);
         tw.focus = null;
         play('tick');
         return;
@@ -138,16 +139,16 @@ function padCenter(p: Pad) {
 }
 // The mound's marker floats just above it, and waits at the edge of the screen when the mound is out of view.
 // The Mountain Gates have several, one for each crag.
-const MOUNDS = GATES ? PERCHES.map((_, i) => i) : [0];
+const MOUNDS = GREEN ? PERCHES.map((_, i) => i) : [0];
 function moundAt(i = 0) {
-  const o = GATES ? mine(cb, i) : mine();
+  const o = GREEN ? mine(cb, i) : mine();
   o.y += 1.6;
   scr(o, cc);
   // Behind the camera, which looks down from the south.
-  if (cc.z > 1) cc.set(innerWidth / 2 + ((GATES ? PERCHES[i].x : MOUND.x) < S.cx ? -innerWidth : innerWidth), innerHeight * 2, 0);
+  if (cc.z > 1) cc.set(innerWidth / 2 + ((GREEN ? PERCHES[i].x : MOUND.x) < S.cx ? -innerWidth : innerWidth), innerHeight * 2, 0);
   const low = innerHeight <= 500 ? 60 : 100;
   // Clear of the roster and the buttons.
-  if (GATES) return cc.set(clamp(cc.x, Math.min(210, innerWidth * 0.24) + safe.l, innerWidth - 60 - safe.r), clamp(cc.y, Math.min(116, innerHeight * 0.27), innerHeight - low - safe.b), 0);
+  if (GREEN) return cc.set(clamp(cc.x, Math.min(210, innerWidth * 0.24) + safe.l, innerWidth - 60 - safe.r), clamp(cc.y, Math.min(116, innerHeight * 0.27) + (SHIP && (i === 0 || i === 3) ? 62 : 0), innerHeight - low - safe.b), 0);
   return cc.set(clamp(cc.x, 34 + safe.l, innerWidth - 34 - safe.r), clamp(cc.y, 60, innerHeight - low - safe.b), 0);
 }
 const nearMound = (x: number, y: number, i = 0) => {

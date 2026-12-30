@@ -10,23 +10,26 @@ import {grain} from './wagons.ts';
 import {LIGHT,SHARP,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
-import {GATES,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
+import {GATES,GREEN,SHIP,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
 import {buildVillage,CRACKS,FIELD} from './village.ts';
+import {buildCoast,SHORE} from './coast.ts';
+import {coast,ship} from './strait.ts';
 import {SCANS} from './scans.ts';
 import type {Water} from './water.ts';
 // Dressing draws from its own generator. The shared rnd() also drives the fight.
 let dice=11;export const lr=(a=0,b=1)=>{dice=Math.imul(dice^dice>>>15,dice|1);dice^=dice+Math.imul(dice^dice>>>7,dice|61);return a+(b-a)*(((dice^dice>>>14)>>>0)/4294967296)};
 // x,z,radius,height
 // At the Mountain Gates only the ledge, a crag beside the village and the rocks that hide newcomers. Its ridges are in pass().
-const MESAS=GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
+const MESAS=SHIP?[[0,6,30,15]]:GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
  [78,-300,9,19],[-74,-268,8,15],[-14,-455,14,25],[130,-470,11,30],[-150,-440,12,22]];
 // lone towers on the skyline: drawn, but no part of height()
-const SKYLINE=GATES?MESAS:[...MESAS,[-128,-400,14,54],[-101,-418,9,37],[46,-505,13,60],[-300,-250,15,64],[292,-138,13,62],[150,-560,11,66]];
-export const STATION=V(4,0,-62);
+const SKYLINE=GREEN?MESAS:[...MESAS,[-128,-400,14,54],[-101,-418,9,37],[46,-505,13,60],[-300,-250,15,64],[292,-138,13,62],[150,-560,11,66]];
+// At the Crossing it moves along with the ship, see game/ship.ts.
+export const STATION=SHIP?V(...ship(0).p):V(4,0,-62);
 // The mound by the entrance of the salt mine, a second post to shoot from. half: how far you may step from
 // its middle, foot: how far it reaches, top: how high it stands.
 // At the Mountain Gates it stands for the crag you chose last.
-export const MOUND=GATES?{x:PERCHES[0].x,z:PERCHES[0].z,half:2.7,foot:4,top:1.1}:{x:-23.5,z:-60,half:1.25,foot:4,top:1.1};
+export const MOUND=GREEN?{x:PERCHES[0].x,z:PERCHES[0].z,half:2.7,foot:4,top:1.1}:{x:-23.5,z:-60,half:1.25,foot:4,top:1.1};
 // Which rocks can reach each 40 m square, in their own order. Most of the desert has none.
 const NEAR=new Map<number[][],(number[][] | undefined)[]>();
 function reaching(x: number,z: number,mesas: number[][]){
@@ -54,11 +57,11 @@ function pass(x: number,z: number){
   const bed=1-sstep(RIVER[0],RIVER[1],ds);return bed?h+(-.42+.12*noise(x*.4,z*.4)-h)*bed:h
 }
 function terrain(x: number,z: number,mesas=MESAS){const e=(x-4)*(x-4)+(z+62)*(z+62),far=e>8101?1:e<255.9?0:sstep(16,90,Math.hypot(x-4,z+62));
-  let h=GATES?pass(x,z):(far?(fbm(x*.006+7,z*.006+3,3)-.5)*7*far:0)+(noise(x*.09,z*.09)-.5)*.25,w=-1;
+  let h=SHIP?coast(x,z):GATES?pass(x,z):(far?(fbm(x*.006+7,z*.006+3,3)-.5)*7*far:0)+(noise(x*.09,z*.09)-.5)*.25,w=-1;
   mesas=reaching(x,z,mesas);
   for(let i=0;i<mesas.length;i++){const m=mesas[i],r=m[2],H=m[3],dx=x-m[0],dz=z-m[1];if(dx*dx+dz*dz>r*r*4.5)continue;if(w<0)w=noise(x*.034+5,z*.034)*.5+noise(x*.11,z*.11+8)*.16+noise(x*.3,z*.3)*.05;const d=Math.sqrt(dx*dx+dz*dz)/(r*(.72+w*.8));if(d>1.6)continue;
     h=Math.max(h,h*.3+H*(sstep(1.6,.98,d)*.26+sstep(1.0,.94,d)*.34+sstep(.88,.83,d)*.24+sstep(.80,.76,d)*.16)+(noise(x*.2,z*.2)-.5)*.5)}
-  if(GATES)return h;
+  if(GREEN)return h;
   const D=x*x+(z+150)*(z+150)>270399?Math.hypot(x,z+150):0;if(D>520){const k=sstep(520,720,D),m=fbm(x*.008,z*.008+40,4);h+=k*(40+150*Math.floor(m*7+sstep(.35,.65,m*7%1))/7)}
   return h}
 // Feet, bolts, bodies and dust ask for the ground thousands of times a second. Corners of
@@ -78,7 +81,7 @@ export function height(x: number,z: number){
 }
 // The ground with the mound on it. Only you and your body stand on it, everyone else walks around.
 export function mound(x: number,z: number){
-  if(GATES)return height(x,z);
+  if(GREEN)return height(x,z);
   const u=x-MOUND.x,v=z-MOUND.z,g=height(x,z),d=Math.hypot(u,v)*(.9+.24*noise(u*.6+40,v*.6+7)),k=1-sstep(1.3,MOUND.foot,d);
   return k?g+(height(MOUND.x,MOUND.z)+MOUND.top-g+(noise(u*1.4+9,v*1.4+3)-.5)*.14)*k:g
 }
@@ -91,7 +94,7 @@ export const COL: Collider[]=[];  // bullet colliders: vertical cylinders {x,z,r
 
 const smooth=(g: T.BufferGeometry | T.IcosahedronGeometry)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);g.computeVertexNormals();return g};
 export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
-  m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);if(GATES)Object.assign(s.uniforms,SCANS);
+  m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);if(GREEN)Object.assign(s.uniforms,SCANS);
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aOcc;attribute vec3 aCl;varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
      #ifdef USE_INSTANCING
@@ -105,7 +108,7 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      #else
      vI=0.;
      #endif`);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float driftTime;uniform sampler2D tN,tM,tG,tR,pS,pR,pP,nR,nS,nP;'+(GATES?'uniform sampler2D gC,gT,gP;':'')+'varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float driftTime;uniform sampler2D tN,tM,tG,tR,pS,pR,pP,nR,nS,nP;'+(GREEN?'uniform sampler2D gC,gT,gP;':'')+'varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <color_fragment>',`
      vec3 gn=normalize(vNw);vec2 p=vW.xz;float vd=length(vViewPosition);
      // cliff skin: vCl is distance along the wall, cavity, and the tone of the bed
@@ -121,12 +124,12 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      // crust here and there. Sand lies in the seams first and leaves the curled rims for last.
      vec2 pr=mat2(.8,-.6,.6,.8)*p;vec4 mq=texture2D(tN,pr*.0041+.13);
      float crust=smoothstep(.36,.47,mq.g*.12+a.r*.3+b.r*.5),drift=clamp(-vOc,0.,1.);
-     ${GATES?'float snowy=0.;':''}float bank=.5+(.535-a.r*.75-b.r*.28)*9.+(c.r-.5)*.55+(c.a-.5)*.30+smoothstep(.10,.55,drift+(c.r-.5)*.7+(b.r-.5)*.7)*smoothstep(0.,.05,drift)*2.6;
+     ${GREEN?'float snowy=0.;':''}float bank=.5+(.535-a.r*.75-b.r*.28)*9.+(c.r-.5)*.55+(c.a-.5)*.30+smoothstep(.10,.55,drift+(c.r-.5)*.7+(b.r-.5)*.7)*smoothstep(0.,.05,drift)*2.6;
      // Each lookup is skipped where its weight is nil, so the undefined mip at the border never shows.
      bool open0=wall<.999,near0=open0&&vd<60.;vec4 pl=vec4(.5,.5,.66,.5);
      if(open0&&bank<1.15&&vW.y<6.5){float tw=smoothstep(.45,.55,b.r*.45+a.b*.1+mq.r*.5);if(tw<1.)pl=texture2D(tG,p*.111);if(tw>0.)pl=mix(pl,texture2D(tG,pr*.037),tw);}
      float ph=mix(.66,pl.b,mix(.22,1.,crust));
-     float pan=smoothstep(-.09,.11,ph-max(bank,.10+.55*(b.r-.32)))*smoothstep(6.5,2.5,vW.y);${GATES?'pan=0.;':''}
+     float pan=smoothstep(-.09,.11,ph-max(bank,.10+.55*(b.r-.32)))*smoothstep(6.5,2.5,vW.y);${GREEN?'pan=0.;':''}
      float salty=smoothstep(.40,.62,mq.r+(c.r-.5)*.3);
      vec3 salt=mix(vec3(.64,.46,.34),vec3(.88,.76,.65),salty*.86+.14*pl.a)*(.90+.16*pl.a)*(.82+.32*c.r);
      salt=mix(salt,vec3(.95,.90,.85),smoothstep(.70,.92,ph)*(.25+.5*salty));
@@ -161,7 +164,7 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      float veil=0.;if(vd<130.&&pan<1.)veil=smoothstep(.55,.81,texture2D(tN,sweep).r)*(1.-smoothstep(40.,130.,vd));
      col=mix(col,vec3(.93,.70,.48),veil*.18*(1.-pan));
      // wheel-worn track through the basin
-     float rx=p.x-(4.+22.*sin((p.y+62.)*.017)),rm=smoothstep(-36.,-44.,p.y)*(1.-wall)*smoothstep(560.,500.,-p.y);float rz=p.y;
+     float rx=p.x-(4.+22.*sin((p.y+62.)*.017)),rm=${SHIP?'0.*':''}smoothstep(-36.,-44.,p.y)*(1.-wall)*smoothstep(560.,500.,-p.y);float rz=p.y;
      vec2 rq=vec2(rx,p.y)*.21;vec3 phP=vec3(0.);vec2 phN=vec2(0.);float pv=0.,slab=0.,rr=abs(rx+(b.a-.5)*.12)-.74,rut=exp(-rr*rr*42.);
      // paving between the kerbs, polished along two ruts and crossed by tongues of blown sand
      if(open0&&rm>0.&&abs(rx)<3.6){
@@ -192,21 +195,21 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
       col=mix(col,phR*vec3(1.35,.95,.8)*(.35+1.1*texture2D(tN,vec2(dot(p,vec2(.02)),vW.y*.31)).r),crop*scree*.75);}
      col=mix(col,rock,wall);
      // spilled salt around the mine mouth
-     float ms=smoothstep(15.,4.,length((p-vec2(-37.,-57.))*vec2(1.,1.25))+(b.r-.5)*9.)${GATES?'*0.':''};col=mix(col,vec3(.90,.87,.83)*(.72+.45*c.r),ms*.85*(1.-wall));
+     float ms=smoothstep(15.,4.,length((p-vec2(-37.,-57.))*vec2(1.,1.25))+(b.r-.5)*9.)${GREEN?'*0.':''};col=mix(col,vec3(.90,.87,.83)*(.72+.45*c.r),ms*.85*(1.-wall));
      // grains and grit underfoot
      if(vd<16.)col*=mix(1.,.42+5.2*dot(texture2D(pS,p*1.45).rgb,vec3(.34)),smoothstep(16.,3.,vd)*.75*(1.-wall));
      float wet=0.;${BANK}
-     ${GATES?FIELD:''}diffuseColor.rgb=col;`)
+     ${SHIP?SHORE:GATES?FIELD:''}diffuseColor.rgb=col;`)
     .replace('#include <normal_fragment_maps>',`
      vec4 n1=texture2D(tM,p*.061)-.5,n2=texture2D(tM,p*.37)-.5;float nf=1./(1.+vd*.0016);
-     float rk=open_*(1.-pv)*(1.-wash)*mix(.38,1.,smoothstep(.46,.58,a.r*.30+b.r*.40+mq.r*.30))*smoothstep(.94,.985,gn.y);${GATES?'rk*=.12;':''}
+     float rk=open_*(1.-pv)*(1.-wash)*mix(.38,1.,smoothstep(.46,.58,a.r*.30+b.r*.40+mq.r*.30))*smoothstep(.94,.985,gn.y);${GREEN?'rk*=.12;':''}
      vec2 dn=(pl.xy-.5)*2.6*pan*mix(.25,1.,crust)+n1.zw*.8+n2.zw*.55+(rb.xy-.5)*.90*rk*smoothstep(330.,60.,vd)+(rs.xy-.5)*.85*rk*(1.-trod)*smoothstep(26.,7.,vd);if(open0&&vd<90.)dn+=(texture2D(nS,p*.31).xy-.5)*vec2(1.,-1.)*.9*(1.-pan)*(1.-pv)*smoothstep(90.,50.,vd);dn+=phN*2.*pv*(1.-.6*rut);
      dn+=SH*((rs.b-es.x)*2.6*grit*(1.-pv)-(rs.a-es.y)*2.2*trod);
      dn.x+=tr*sign(tt)*track*9.;
      if(scree>.01)dn+=smoothstep(360.,150.,vd)*(texture2D(nR,p*.13).xy-.5)*2.4*scree;
      dn*=(1.-wall)*nf;
      vec4 w1=texture2D(tM,wu*vec2(.045,.09))-.5,w2=texture2D(tM,wu*vec2(.21,.5))-.5;vec2 wn=vec2(0.);if(wall>0.)wn=(w1.zw*1.9+w1.xy*1.1+w2.zw*1.1+(texture2D(nR,ru).xy-.5)*3.2+(sk>.5&&vd<130.?((texture2D(nR,wu.yx*.23+.3).yx-.5)*2.6+(texture2D(nR,wu*.83).xy-.5)*2.2)*smoothstep(130.,12.,vd):vec2(0.)))*wall;
-     ${GATES?CRACKS:''}vec3 tx=normalize(vec3(gn.z,0.,-gn.x)+vec3(1e-4,0.,0.));
+     ${GREEN?CRACKS:''}vec3 tx=normalize(vec3(gn.z,0.,-gn.x)+vec3(1e-4,0.,0.));
      vec3 nw=normalize(gn+vec3(dn.x,0.,dn.y)*1.25+tx*wn.x+vec3(0.,1.,0.)*wn.y);normal=normalize((viewMatrix*vec4(nw,0.)).xyz);`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.95,.62,pan*(1.-wall)*salty),.30,wet);')
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nfloat lit=1.-clamp(vOc,0.,1.);reflectedLight.directDiffuse*=lit;reflectedLight.directSpecular*=lit;')};
@@ -274,9 +277,9 @@ export class Masonry{
 
 // Two-sided only so that the pinhole where joints meet shows dark stone, not sky.
 export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,head:'attribute vec3 aSt;',tint:'col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(1.22,1.,.70),.55)*.80*aSt.z;col=mix(col,vec3(.60,.42,.28),.55*smoothstep(1.3,0.,aSt.x));'});const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,metalness:0,envMapIntensity:.8,normalMap:PH.nS.value});
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tN:U.tN,tM:U.tM,pS:PH.pS,pR:PH.pR,nR:PH.nR,...(GATES&&{gC:SCANS.gC})});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tN:U.tN,tM:U.tM,pS:PH.pS,pR:PH.pR,nR:PH.nR,...(GREEN&&{gC:SCANS.gC})});
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aSt;varying vec3 vSt;varying vec3 vW,vNw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSt=aSt;vW=position;vNw=normal;');
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,tM,pS,pR,nR;'+(GATES?'uniform sampler2D gC;':'')+'varying vec3 vSt;varying vec3 vW,vNw;')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,tM,pS,pR,nR;'+(GREEN?'uniform sampler2D gC;':'')+'varying vec3 vSt;varying vec3 vW,vNw;')
     .replace('#include <color_fragment>',`#include <color_fragment>
      float vd=length(vViewPosition);vec3 gn=normalize(vNw);
      // Drums carry their own unwrapping. Blocks are mapped by the plane each facet lies in, so worn
@@ -290,15 +293,15 @@ export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,hea
      vec3 col=diffuseColor.rgb*(.30+5.4*grain+2.6*bed);
      col*=mix(1.,.45,pit*.75)*(.80+.4*c.a)*(.84+.32*a.r);
      col=mix(col,col*vec3(1.08,.90,.74),smoothstep(.52,.68,big.r)*.3);
-     col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(${GATES?'1.04,1.,.92':'1.22,1.,.70'}),${GATES?'.85':'.55'});
+     col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(${GREEN?'1.04,1.,.92':'1.22,1.,.70'}),${GREEN?'.85':'.55'});
      // soot and lichen run down from ledges, lime bleeds out beside them
      float drip=texture2D(tN,vec2(run*.23,vW.y*.021)).r*.65+texture2D(tN,vec2(run*.9,vW.y*.05)).r*.35;
      float side=1.-abs(gn.y);col=mix(col,col*vec3(.36,.33,.32),smoothstep(.47,.60,drip)*vSt.y*side*.85);
-     col=mix(col,vec3(${GATES?'.56,.55,.50':'.72,.58,.41'})*(.7+.5*b.r),smoothstep(.49,.27,drip)*(.05+.32*vSt.y)*side);
+     col=mix(col,vec3(${GREEN?'.56,.55,.50':'.72,.58,.41'})*(.7+.5*b.r),smoothstep(.49,.27,drip)*(.05+.32*vSt.y)*side);
      // sand blasts the foot of the wall and settles on every ledge
      float foot=smoothstep(1.3,.0,vSt.x+(b.r-.5)*1.8),top=smoothstep(.45,.9,gn.y)*smoothstep(.28,.55,b.r*.7+a.r*.3);
-     col=mix(col,vec3(${GATES?'.50,.43,.32':'.60,.42,.28'})*(.62+2.6*grain),max(foot*.55,top*.5));
-     ${GATES?`{vec3 k1=texture2D(gC,q*.31).rgb,k2=texture2D(gC,q.yx*.09+.4).rgb;float tone=dot(diffuseColor.rgb,vec3(.3,.55,.15)),k=k1.r*.6+k2.r*.5;
+     col=mix(col,vec3(${GREEN?'.50,.43,.32':'.60,.42,.28'})*(.62+2.6*grain),max(foot*.55,top*.5));
+     ${GREEN?`{vec3 k1=texture2D(gC,q*.31).rgb,k2=texture2D(gC,q.yx*.09+.4).rgb;float tone=dot(diffuseColor.rgb,vec3(.3,.55,.15)),k=k1.r*.6+k2.r*.5;
       col=tone*mix(vec3(.62,.60,.56),vec3(1.02,.97,.87),k)*(.42+1.15*k)*(.86+.28*a.r);
       // moss on what lies level, earth at the foot
       col=mix(col,vec3(.13,.16,.06)*(.5+1.1*k),smoothstep(.55,.95,gn.y)*smoothstep(.46,.60,b.r*.6+a.r*.4)*.75);
@@ -561,6 +564,8 @@ const DRAWS=189,LOT=850554907; // how often the convoy draws from rnd(), and whe
 export const mark=(scene: T.Scene,kind: string)=>{const o=new T.Object3D();o.userData.mark=kind;scene.add(o)};
 export interface Built{rim: T.DataTexture; cover: T.Vector3[]; mine: T.Vector3; brazier: T.Vector3; ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]; water: Water; solid: { x: number; z: number; r: number; }[]}
 export type World=Built;
+// How far the fine ground reaches to either side.
+const WIDE=SHIP?128:92;
 export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: T.DataTexture}){
   const R=1500,N=440,ras=new Float32Array(N*N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++)ras[j*N+i]=terrain((i/(N-1)-.5)*R,(j/(N-1)-.5)*R-150,SKYLINE);
@@ -572,7 +577,7 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
     const t=out.rim=new T.DataTexture(a,n,n,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true}
   const grid=(n: number,fx: (u: number) => number,fz: (u: number) => number,sink?: boolean,skin?: { P: number[]; O: number[]; C: number[]; I: number[]; })=>{const P=new Float32Array(n*n*3),O=new Float32Array(n*n),I=new Uint32Array((n-1)*(n-1)*6);
     for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1),y=terrain(x,z,SKYLINE);P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
-    const buried=(a: number)=>Math.abs(P[a*3])<86&&Math.abs(P[a*3+2]+20)<86;
+    const buried=(a: number)=>Math.abs(P[a*3])<WIDE-6&&Math.abs(P[a*3+2]+20)<86;
     for(let j=0,q=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;if(sink&&buried(a)&&buried(a+n+1))continue;I[q++]=a;I[q++]=a+n;I[q++]=a+1;I[q++]=a+1;I[q++]=a+n;I[q++]=a+n+1}
     let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('aOcc',new T.BufferAttribute(O,1));g.setIndex(new T.BufferAttribute(I,1));
     // the skin goes first, so that depth rejects the drums behind it before they are shaded
@@ -582,11 +587,12 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
   // A phone's picture is too small to show the difference, and it opens sooner.
   const wide=LIGHT?(110/COARSE**.5|0):mobile&&!SHARP?270:380,close=LIGHT?(100/COARSE**.5|0):mobile&&!SHARP?280:400;
   const wp=(u: number)=>Math.sign(u)*(.42*Math.abs(u)+.58*Math.abs(u)**2.4)*735;
-  const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*92,(u: number)=>u*92-20);near.castShadow=true;
+  const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*WIDE,(u: number)=>u*92-20);near.castShadow=true;
   return {vast,near}
 }
 
 export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number,yaw: number,ox?: boolean)=>void},part?: Part): Built{
+  if(SHIP)return buildCoast(scene,contacts,part);
   if(GATES)return buildVillage(scene,contacts,part);
   const out={} as Built,mat=skin('rock') as T.MeshStandardMaterial,{vast,near}=part?{} as Partial<ReturnType<typeof layGround>>:layGround(scene,mat,out);
   const loose=LIGHT&&ground(true),d=new T.Object3D(),scatter=(n: number,f: (o: T.Object3D,c: number)=>boolean | void)=>{const a: T.Matrix4[]=[];for(let t=0;t<n*12&&a.length<n;t++){if(f(d,a.length)===false)continue;d.updateMatrix();a.push(d.matrix.clone())}return a},

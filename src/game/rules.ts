@@ -2,7 +2,7 @@
 // everything takes is set here. The attack itself, wave by wave, is in ../waves.js.
 // Distances are metres, times seconds, speeds metres a second, angles radians.
 import type {Group, RaiderType, WaveType, XZ} from '../types.ts';
-import {GATES} from '../place.ts';
+import {GATES, SHIP} from '../place.ts';
 import {WAVES} from '../waves.ts';
 
 // ---------- the round ----------
@@ -28,13 +28,16 @@ export const G = 9.8;
 export const BOLTS = 100; // For the whole round.
 export const SPEED = 112; // A bolt as it leaves the arbalest.
 export const RELOAD = 1.8;
-export const OWN_BOLT = 8; // What the caravan loses when you hit a wagon.
+export const OWN_BOLT = SHIP ? 4 : 8; // What the caravan loses when you hit a wagon.
+export const OWN_SOUL = 10; // What the ship loses when you hit one of the people on her.
 export const RESPAWN = 5; // Down for this long, then you choose a post.
 
 // ---------- towers ----------
 // Foundations. The first two start with old watchtowers.
 // The Mountain Gates have fewer.
-export const PADS: XZ[] = GATES
+export const PADS: XZ[] = SHIP
+  ? [[-3, -74], [24, -75], [-32, -71], [54, -72], [-58, -73], [82, -79], [104, -93]]
+  : GATES
   ? [[-13, -75], [15, -74], [-27, -67], [-13, -98], [18, -101]]
   : [
       [-13, -75],
@@ -135,6 +138,15 @@ export const SHOOTERS: RaiderType[] = ['husk', 'glint', 'sling', 'lob', 'chief']
 // Knife runners, only at the Mountain Gates: health, metres a second, and what a cut takes off a guard and
 // off a villager. Others take 0.5 and 1.
 export const KNIFE = {life: 0.5, pace: 6.6, guard: 0.25, villager: 0.5};
+
+// ---------- the Crossing ----------
+// Boats: metres a second for a skiff with all its rowers, a fire ship and the galley. veer: how long a boat runs wild
+// without a steersman. climb: seconds from one man over the rail to the next. again: how long a boat that was cut loose
+// falls back before it tries again. hook: how close a bolt has to pass. blast: what a fire ship takes off the ship.
+export const BOAT = {pace: 4.3, fire: 2.7, galley: 3.5, veer: 6, climb: 2.1, again: 9, hook: 0.6, blast: 10};
+// On the ship's deck: what each raider with nobody to fight takes from her a second, up to `looters` of them, and how
+// much more every wave; what each fire takes; seconds to douse one, and to hack through a rope.
+export const DECK = {loot: 0.27, wave: 0.05, looters: 3, fire: 0.25, douse: 4, cut: 5};
 
 // ---------- wagon guards ----------
 // Where the five stand, around the caravan.
