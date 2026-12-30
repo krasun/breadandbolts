@@ -5,6 +5,7 @@ import {LIGHT, SHARP, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
 import {STATION, height} from '../world.ts';
 import {ARENA, SHIP} from '../place.ts';
 import {gun} from './gun.ts';
+import {shadeHands} from '../weapons.ts';
 import {say} from './notices.ts';
 import {F, R, UP, W, ca, cam, gc, gs, gsun, post, safe, scene, sun} from './stage.ts';
 import {INTRO} from './rules.ts';
@@ -328,6 +329,7 @@ export function draw() {
   if (!gun || gun.visible) {
     gun?.updateMatrixWorld();
     const q = cam.quaternion.clone().invert();
+    shadeHands(cam, sun);
     gsun.position.copy(SUN).applyQuaternion(q).multiplyScalar(5);
     gs.environmentRotation.setFromQuaternion(q);
     R.autoClear = false;

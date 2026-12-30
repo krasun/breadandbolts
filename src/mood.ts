@@ -6,19 +6,21 @@ import type {XYZ} from './types.ts';
 // The Gates: ahead and to the left, so it rakes down the valley through the pass and rims whoever comes. Any lower or
 // further to the side, and the west wall puts the field in its shadow. The Crossing: lower than in the desert and
 // further ahead, so the water glitters and every wave and rock has a dark side.
-export const TOSUN: XYZ=ARENA?[-.62,.76,-.26]:GATES?[-.50,.56,-.67]:SHIP?[-.72,.50,-.52]:[-.74,.61,-.36];
+export const TOSUN: XYZ=ARENA?[-.79,.41,-.53]:GATES?[-.50,.56,-.67]:SHIP?[-.72,.50,-.52]:[-.74,.61,-.36];
 // The sky without clouds: at the horizon, a hand above it and overhead, each away from the sun and toward it.
 const vault=(far: string,near: string,mid: string,warm: string,top: string,halo: string)=>`
 vec3 skyBase(vec3 d,vec3 sun){float y=max(d.y,0.),k=dot(d,sun),s=max(k,0.),h=.5+.5*k,w=h*h*(.8+.2*h),q=s*s*s*s*s*s;
  vec3 c=mix(mix(${far},${near},w),mix(${mid},${warm},w),smoothstep(0.,.26,y));c=mix(c,${top},smoothstep(.10,.80,y));
  c+=${halo}*(q*.16+q*q*q*q*q*q*s*s*s*s*.34);return c;}`;
 export const VAULT=GATES?vault('vec3(.42,.56,.76)','vec3(1.42,.96,.52)','vec3(.15,.30,.58)','vec3(.60,.58,.56)','vec3(.035,.115,.330)','vec3(1.,.70,.38)')
- :SHIP||ARENA?vault('vec3(.42,.62,.84)','vec3(1.02,.98,.88)','vec3(.16,.36,.70)','vec3(.44,.60,.80)','vec3(.030,.130,.400)','vec3(1.,.84,.60)'):'';
+ :ARENA?vault('vec3(.56,.69,.85)','vec3(1.26,.96,.65)','vec3(.11,.34,.65)','vec3(.43,.59,.75)','vec3(.027,.127,.295)','vec3(1.,.76,.46)')
+ :SHIP?vault('vec3(.42,.62,.84)','vec3(1.02,.98,.88)','vec3(.16,.36,.70)','vec3(.44,.60,.80)','vec3(.030,.130,.400)','vec3(1.,.84,.60)'):'';
 // Colours and strengths of the last pass, and of the light itself.
 export const GRADE=GATES?{occlusion:'.20,.21,.24',rays:'7.4,5.4,3.3',mist:'+vec3(.30,.42,.60)*(1.-exp(-ry.y*.5))',bloom:'.20',edge:'.25',shade:'.95,1.,1.08',light:'1.035,1.,.95',curve:'1.62',colour:'1.24',exposure:2.0}
- :SHIP||ARENA?{occlusion:'.18,.20,.25',rays:'8.6,7.9,6.9',mist:'',bloom:'.18',edge:'.25',shade:'.94,.99,1.08',light:'1.045,1.,.93',curve:'1.58',colour:'1.36',exposure:1.95}
+ :ARENA?{occlusion:'.275,.255,.235',rays:'9.5,8.1,5.8',mist:'',bloom:'.15',edge:'.26',shade:'.95,1.,1.035',light:'1.035,1.,.955',curve:'1.61',colour:'1.23',exposure:1.92}
+ :SHIP?{occlusion:'.18,.20,.25',rays:'8.6,7.9,6.9',mist:'',bloom:'.18',edge:'.25',shade:'.94,.99,1.08',light:'1.045,1.,.93',curve:'1.58',colour:'1.36',exposure:1.95}
  :{occlusion:'.24,.19,.20',rays:'10.8,8.2,5.4',mist:'',bloom:'.20',edge:'.25',shade:'.93,.99,1.09',light:'1.05,1.,.92',curve:'1.50',colour:'1.30',exposure:2.05};
-export const LAMPS=GATES?{sun:0xffc78a,power:7.7,gun:0xffcf98,gunPower:3.4}:SHIP||ARENA?{sun:0xffe6c0,power:5.9,gun:0xffe8c8,gunPower:4}:{sun:0xffdcb0,power:5.6,gun:0xffdfba,gunPower:4};
+export const LAMPS=GATES?{sun:0xffc78a,power:7.7,gun:0xffcf98,gunPower:3.4}:ARENA?{sun:0xffd39d,power:7.6,gun:0xffdeae,gunPower:4.3}:SHIP?{sun:0xffe6c0,power:5.9,gun:0xffe8c8,gunPower:4}:{sun:0xffdcb0,power:5.6,gun:0xffdfba,gunPower:4};
 
 // ---------- clouds ----------
 // The desert has a photograph of its sky. The other places get cumulus worked out once, while the game loads: the ray goes
@@ -31,10 +33,10 @@ export const CLOUDS=!GREEN&&!ARENA?'':`varying vec2 v;uniform sampler2D tN;unifo
  // Always the same size of the noise: in a loop the graphics card cannot tell which one fits.
  float cover(vec2 p){return textureLod(tN,p,1.).r;}
  float puff(vec3 p){return abs(n3(p)*2.-1.);}
- const float LOW=${GATES?'1.5':'1.1'},DEEP=${GATES?'2.6':'4.6'};
+ const float LOW=${GATES?'1.5':'1.1'},DEEP=${GATES?'2.6':ARENA?'3.1':'4.6'};
  float front(vec2 q){${SHIP?`// A storm stands far out over the sea, ahead and to the right.
   vec2 e=q-vec2(9.,-14.);e=vec2(e.x*.86+e.y*.5,e.y*.86-e.x*.5)/vec2(10.,5.);return exp(-dot(e,e));`:'return 0.;'}}
- float heap(vec2 q){float s=front(q);return sqrt(smoothstep(0.,1.,(cover(q*${GATES?'.0150+.37':'.0115+.12'})*.62+cover(q.yx*.041+.2)*.38-${GATES?'.515':'.545'})*${GATES?'7.':'8.5'}+s*1.5))*${SHIP?'(.80+.45*s)':'.86'};}
+ float heap(vec2 q){float s=front(q);return sqrt(smoothstep(0.,1.,(cover(q*${GATES?'.0150+.37':'.0115+.12'})*.62+cover(q.yx*.041+.2)*.38-${GATES?'.515':ARENA?'.568':'.545'})*${GATES?'7.':'8.5'}+s*1.5))*${SHIP?'(.80+.45*s)':'.86'};}
  // Above zero inside a cloud, below it a rough distance outside, in heights of the layer. Creases finer than a pixel at
  // distance t are left out, or they would turn to grain.
  float body(vec3 p,float t){float h=(p.y-LOW)/DEEP,e=heap(p.xz)-h;if(e<-.58)return e+.52;
@@ -50,7 +52,9 @@ export const CLOUDS=!GREEN&&!ARENA?'':`varying vec2 v;uniform sampler2D tN;unifo
    if(e>0.){float k=min(e*7.,1.)*(6.+22.*front(p.xz)),dark=0.;
     float r=.10;for(int j=0;j<4;j++){dark+=max(body(p+sun*r,-1.),0.)*r*13.;r*=2.1;}
     float open=clamp((p.y-LOW)/DEEP,0.,1.),through=exp(-dark*2.2)+.22*exp(-dark*.45);
-    vec3 c=glow*through*(1.-.55*exp(-e*22.)*step(g,.6))+air*(.26+.86*open)*(1.-.62*front(p.xz)*(1.-open));
+    // Roll the silver lining off gradually. A hard cutoff draws a circle across
+    // any bank of cloud which straddles the edge of the sun's halo.
+    vec3 c=glow*through*(1.-.55*exp(-e*22.)*(1.-smoothstep(.42,.78,g)))+air*(.26+.86*open)*(1.-.62*front(p.xz)*(1.-open));
     // far clouds sink into the colour of the sky behind them
     c=mix(${GATES?'vec3(.70,.70,.72)':'vec3(.56,.72,.90)'},c,exp(-t*.013));
     float gone=1.-exp(-k*step_);sum+=c*gone*clear;clear*=1.-gone;}

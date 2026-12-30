@@ -10,7 +10,9 @@ import {grain} from './wagons.ts';
 import {LIGHT,SHARP,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
+import {arenaSand} from './sand.ts';
 import {buildArena} from './pula.ts';
+import {adriatic,limestone} from './pula-coast.ts';
 import {ARENA,GATES,GREEN,SHIP,ISLANDS,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
 import {buildVillage,CRACKS,FIELD,GLOW,LAID} from './village.ts';
 import {fallMat,relief,RUINED} from './gates.ts';
@@ -116,7 +118,7 @@ MESAS.slice(1).forEach(([x,z,r])=>OBST.push({x,z,r:r*1.42}));
 export const COL: Collider[]=[];  // bullet colliders: vertical cylinders {x,z,r,y0,y1}
 
 const smooth=(g: T.BufferGeometry | T.IcosahedronGeometry)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);g.computeVertexNormals();return g};
-export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
+export function rockMat(){if(ARENA)return arenaSand();const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
   m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;if(GATES)s.uniforms.sun=U.sun;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);if(GREEN)Object.assign(s.uniforms,SCANS);
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aOcc;attribute vec3 aCl;varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -222,12 +224,7 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      // grains and grit underfoot
      if(vd<16.)col*=mix(1.,.42+5.2*dot(texture2D(pS,p*1.45).rgb,vec3(.34)),smoothstep(16.,3.,vd)*.75*(1.-wall));
      float wet=0.;${BANK}
-     ${ARENA?`// Tracks of the chariot, scuffs and raked sand on the floor.
-     float dist=length(p/vec2(26.,36.)),wheel=abs(dist-1.)*30.,furrow=abs(wheel-.92+(c.r-.5)*.16);
-     col=mix(vec3(.39,.244,.121),vec3(.76,.575,.344),b.r*.7+a.r*.3)*(.55+3.4*phS)*(.80+.41*c.r);
-     col*=1.-.39*exp(-furrow*furrow*28.)-.23*exp(-wheel*wheel*.19);
-     col*=.97+.03*sin(dist*995.+b.r*3.)*smoothstep(32.,12.,vd);
-     col*=1.-.28*smoothstep(.91,1.,length(p/vec2(36.,46.)));pan=pv=wet=0.;`:SHIP?SHORE:GATES?FIELD:''}diffuseColor.rgb=col;`)
+     ${SHIP?SHORE:GATES?FIELD:''}diffuseColor.rgb=col;`)
     .replace('#include <normal_fragment_maps>',`
      vec4 n1=texture2D(tM,p*.061)-.5,n2=texture2D(tM,p*.37)-.5;float nf=1./(1.+vd*.0016);
      float rk=open_*(1.-pv)*(1.-wash)*mix(.38,1.,smoothstep(.46,.58,a.r*.30+b.r*.40+mq.r*.30))*smoothstep(.94,.985,gn.y);${GREEN?'rk*=.12;':''}
@@ -305,7 +302,20 @@ export class Masonry{
   geometry(){const g=new T.BufferGeometry();for(const[k,a,n]of[['position',this.P,3],['normal',this.N,3],['color',this.C,3],['aSt',this.S,3],['uv',this.U,2]] as [string,number[],number][])g.setAttribute(k,new T.Float32BufferAttribute(a,n));g.setIndex(this.I);return g}}
 
 // Two-sided only so that the pinhole where joints meet shows dark stone, not sky.
-export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,head:'attribute vec3 aSt;',tint:'col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(1.22,1.,.70),.55)*.80*aSt.z;col=mix(col,vec3(.60,.42,.28),.55*smoothstep(1.3,0.,aSt.x));'});const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,metalness:0,envMapIntensity:.8,normalMap:PH.nS.value});
+// A single texture read for the pale beds and chips of close stonework on light graphics.
+function lightStone(){
+  const m=lit({side:T.DoubleSide,mats:false,head:'attribute vec3 aSt; varying vec2 face;',tint:`
+    col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(${GREEN||ARENA?'1.07,1.,.89':'1.22,1.,.70'}),.55)*.80*aSt.z;
+    col*=.6+.4*smoothstep(0.,1.35,aSt.x);
+    vec3 side=abs(n);
+    face=(side.y>max(side.x,side.z)?position.xz:side.x>side.z?position.zy:position.xy)*vec2(.32,.49);
+    face+=vec2(floor(vColor.r*59.)*.17);`});
+  m.uniforms.pR=PH.pR;
+  m.fragmentShader=`varying vec3 c; varying vec2 face; uniform sampler2D pR;
+  void main(){float k=dot(texture2D(pR,face).rgb,vec3(.333));gl_FragColor=vec4(c*clamp(.82+k*1.56,.78,1.23),1.);}`;
+  return m;
+}
+export function stoneMat(){if(LIGHT)return lightStone();const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,metalness:0,envMapIntensity:.8,normalMap:PH.nS.value});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tN:U.tN,tM:U.tM,pS:PH.pS,pR:PH.pR,nR:PH.nR,...(GREEN&&{gC:SCANS.gC})});
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aSt;varying vec3 vSt;varying vec3 vW,vNw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSt=aSt;vW=position;vNw=normal;');
    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,tM,pS,pR,nR;'+(GREEN?'uniform sampler2D gC;':'')+'varying vec3 vSt;varying vec3 vW,vNw;')
@@ -336,12 +346,17 @@ export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,hea
       col=mix(col,vec3(.13,.16,.06)*(.5+1.1*k),smoothstep(.55,.95,gn.y)*smoothstep(.46,.60,b.r*.6+a.r*.4)*.75);
       col=mix(col,vec3(.21,.18,.13)*(.5+k),smoothstep(.7,.0,vSt.x+(b.r-.5)*1.2)*.6);}`:''}
      ${GATES?RUINED:''}
-     ${ARENA?'col=mix(col,dot(col,vec3(.32,.55,.13))*vec3(1.10,1.02,.90),.82);':''}
+     ${ARENA?`// Soft white Istrian limestone, with honey-coloured inclusions and grey deposits where the wall meets the soil.
+     float chalk=dot(col,vec3(.31,.53,.16));
+     float seam=smoothstep(.40,.69,.4*a.r+.35*b.r+.25*big.r);
+     col=chalk*mix(vec3(.94,.91,.83),vec3(1.12,1.02,.84),seam);
+     col*=1.-.46*foot*side-.14*pit-.14*smoothstep(.42,.61,drip)*side;
+     col=mix(col,col*vec3(.49,.58,.29),foot*smoothstep(.46,.66,b.r*.7+c.r*.3)*.8);`:''}
      diffuseColor.rgb=col*(gl_FrontFacing?vSt.z:.1);`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\ntbn=getTangentFrame(-vViewPosition,normal,q);')
     .replace('#include <normal_fragment_maps>',`
      vec2 dn=(texture2D(normalMap,q*.9).xy-.5)*vec2(1.,-1.)*2.4+(texture2D(nR,q*.21).xy-.5)*3.4+(texture2D(tM,q*.47)-.5).zw*1.5+(texture2D(tM,q*1.9)-.5).zw*(.8+1.6*soft)+(texture2D(tM,q*5.3)-.5).zw*pit*2.;
-     normal=normalize(tbn*normalize(vec3(dn/(1.+vd*.012),1.)));`)
+     ${ARENA?'dn*=.43/(1.+vd*.016);':''}normal=normalize(tbn*normalize(vec3(dn/(1.+vd*.012),1.)));`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=.95-.12*b.a;')};
   return m}
 
@@ -642,7 +657,7 @@ export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
 // Materials by name, so that a worker can shape the world and the page can dress it.
 const wear=(m: T.Material,name: string)=>{m.userData.skin=name;return m};
 const PALM='float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));';
-const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,fall:fallMat,sprig:()=>sprigMat(PALM),awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
+const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{adriatic,limestone,rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,fall:fallMat,sprig:()=>sprigMat(PALM),awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
 export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
 // Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
 export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}

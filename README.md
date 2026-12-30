@@ -223,6 +223,8 @@ Shallow brine stands in two hollows of the salt pan, one east of the road betwee
 
 Golden eagles circle over the basin, one of them close above the ledge, and their shadows cross the sand. Their wings and tails are made from photographs of real golden eagle feathers. Your camp behind the ledge has a striped awning on guyed poles that gives real shade, a bed on a woven mat, wine jars, crates and a brazier.
 
+In all four places, full graphics carry the shadows of the world across your hands and arbalest. Watch the light move along the stock as you step under an awning. Light graphics keep the grain of the wood, the inlay and the glint along the metal edges.
+
 In Focus the arbalest and anything within a few steps go softly out of focus while every raider stays sharp. The bolt camera and the view after a fall blur what lies behind the bolt or the body. Bolts kick up sand, stone chips, splinters or sparks depending on what they hit.
 
 Raiders can be told apart by outline: arbalesters wear tall felt caps and long black cloaks, slingers a headband and stone bag, shield bearers fleece, and fire carriers and sappers hide aprons. Tacfarinas has a red plume, muscled bronze armor and a crimson cloak.
@@ -528,6 +530,8 @@ The masons have left Pula's amphitheatre half built. A gate slams behind you. Yo
 
 [![The unfinished arena from the sand](src/shots/arena.webp)](https://breadandbolts.dmytrokrasun.com/arena)
 
+The low sun throws long shadows from the fluted columns. Boot prints lead out of the passages and hoofprints run between the two wheel ruts. Red linen hangs from lashed spars. Beyond the low western wall you can see sails on the Adriatic, and on the other side timber frames still hold up the unfinished arches.
+
 The fight starts on the sand at once. Use the columns to break a bowman's line of sight. Press **Tab** or tap **Gallery** to move to the wooden platform over the south passage. Press **Tab** again or tap **Sand** to return. Each move starts an eight-second wait before you can switch again. The runners below the gallery draw bows when they cannot reach you with a blade. Amber arrows point to raiders outside your view. They turn red when a blade gets close or an archer is about to loose.
 
 There is no training period, tower building or garrison. The next wave restores 25 health, up to 100. Some groups come a few seconds early or late according to your health and recent accuracy. Raiders still standing carry over between waves.
@@ -540,7 +544,7 @@ There is no training period, tower building or garrison. The next wave restores 
 | 2:51 | No quarter | Shield bearers close in while slingers and marksmen fire from several sides. |
 | 4:06 | Tacfarinas | The chief rides through the north arch and circles the sand in a chariot. Dodge the horses and wheels. You can win with the chief still alive. |
 
-The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the low limestone courses, half-finished seating, cranes, scaffolds and coast. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls the two positions, warnings and raiders.
+The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the limestone courses, seating, cranes and scaffolds. [The sand](src/sand.ts) stores the marks left by boots and hooves in one texture made at load time. [The coast](src/pula-coast.ts) draws the water, cliffs and trading ships. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls the two positions, warnings and raiders.
 
 ## Built with AI
 

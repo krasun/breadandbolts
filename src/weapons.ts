@@ -323,16 +323,57 @@ float sunlit(vec3 p,vec3 l){
   if(boltR>0.)s=min(s,cap(p,l,boltA,boltB,boltR));
   s=min(s,cap(p,l,palm,wristP,.027));return min(s,cap(p,l,wristP,elbow,.043));
 }`;
-export function gunMat(){if(LIGHT)return {mat:lit({side:T.DoubleSide,frame:hands,head:'attribute vec4 aQ;',tint:'col*=mix(.5,1.,aQ.w);'}),update(){}};
+// The hands have their own camera. Carry the world's shadow map into that camera
+// so passing under an awning or behind a tower cuts the same sunlight off the stock.
+const shade={
+  shadeMap:{value:null as T.Texture|null},
+  toShade:{value:new T.Matrix4()},
+  shadeTexel:{value:0}
+};
+export function shadeHands(cam:T.Camera,sun:T.DirectionalLight){
+  shade.shadeMap.value=sun.shadow.map?.texture??null;
+  shade.shadeTexel.value=shade.shadeMap.value?1/sun.shadow.mapSize.x:0;
+  shade.toShade.value.multiplyMatrices(sun.shadow.matrix,cam.matrixWorld);
+}
+// On the light path, retain the highlights of the polished edges, wood grain
+// and antler inlay with one texture lookup. No reflection or shadow pass.
+function lightWeapon(){
+  const mat=lit({side:T.DoubleSide,frame:hands,head:'attribute vec4 aQ; varying vec3 grain; varying vec2 edge;',tint:`
+    col*=mix(.32,1.,aQ.w);
+    vec3 halfLight=normalize(key-normalize((M*vec4(transformed,1.)).xyz));
+    glow+=pow(max(dot(n,halfLight),0.),20.)*(.12+.86*aMat.y);
+    grain=position;edge=vec2(aMat.w,aQ.z);`});
+  mat.uniforms.tN=U.tN;
+  mat.fragmentShader=`varying vec3 c,grain; varying vec2 edge; uniform sampler2D tN;
+  void main(){
+    vec3 col=c;
+    vec2 p=vec2(grain.x+grain.y,grain.z);
+    if(abs(edge.x-${ID.wood}.)<.5){
+      float line=texture2D(tN,p*vec2(48.,2.4)).r;
+      col*=.71+.50*line;
+      float d=length(vec2(grain.x,mod(grain.z,.0125)-.00625));
+      float raised=1.-smoothstep(.0003,.0006+fwidth(d),abs(d-.0023));
+      col=mix(col,vec3(.96,.84,.61),raised*step(-.25,grain.z)*step(grain.z,-.0875)*.76);
+    }else{
+      vec4 q=texture2D(tN,p*33.);
+      col*=.87+q.r*.23;
+      if(abs(edge.x-${ID.steel}.)<.5||abs(edge.x-${ID.brass}.)<.5)
+        col+=vec3(.18,.155,.132)*(1.-smoothstep(0.,.0016,edge.y));
+    }
+    gl_FragColor=vec4(col,1.);
+  }`;
+  return mat;
+}
+export function gunMat(){if(LIGHT)return {mat:lightWeapon(),update(){}};
   const u={tN:U.tN,gi:{value:new T.Matrix4()},tipX:{value:.36},tipZ:{value:-.36},boltR:{value:0},boltA:{value:V()},boltB:{value:V()},palm:{value:V()},wristP:{value:V()},elbow:{value:V()}};
   const mat=new T.MeshStandardMaterial({vertexColors:true,envMapIntensity:1,side:T.DoubleSide});
   mat.customProgramCacheKey=()=>'arbalest';
   mat.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u);
+    Object.assign(s.uniforms,u,shade);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMat,aQ;uniform mat4 gi;varying vec4 vM,vQ;varying vec3 vO,vNo,vP;')
       .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvM=aMat;vQ=aQ;vO=position;vNo=normal;')
       .replace('#include <project_vertex>','#include <project_vertex>\nvP=(gi*mvPosition).xyz;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN;uniform mat4 gi;uniform float tipX,tipZ,boltR;uniform vec3 boltA,boltB,palm,wristP,elbow;varying vec4 vM,vQ;varying vec3 vO,vNo,vP;'+SURF)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,shadeMap;uniform mat4 gi,toShade;uniform float shadeTexel;uniform float tipX,tipZ,boltR;uniform vec3 boltA,boltB,palm,wristP,elbow;varying vec4 vM,vQ;varying vec3 vO,vNo,vP;'+SURF)
       .replace('#include <color_fragment>','#include <color_fragment>\ngA=diffuseColor.rgb;surf();diffuseColor.rgb=gA;')
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;')
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=gM;')
@@ -341,6 +382,17 @@ export function gunMat(){if(LIGHT)return {mat:lit({side:T.DoubleSide,frame:hands
       .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>
       #if NUM_DIR_LIGHTS>0
       {vec3 l=directionalLights[0].direction;float sh=sunlit(vP,normalize(mat3(gi)*l)),nl=dot(normal,l);
+       vec3 q=(toShade*vec4(-vViewPosition,1.)).xyz;
+       if(shadeTexel>0.&&all(greaterThan(q,vec3(0.)))&&all(lessThan(q,vec3(1.)))){
+         // Bilinear filtering of the four comparisons keeps the penumbra stable in motion.
+         vec2 px=q.xy/shadeTexel-.5,f=fract(px),base=(floor(px)+.5)*shadeTexel;
+         vec4 depths=vec4(unpackRGBAToDepth(texture2D(shadeMap,base)),
+           unpackRGBAToDepth(texture2D(shadeMap,base+vec2(shadeTexel,0.))),
+           unpackRGBAToDepth(texture2D(shadeMap,base+vec2(0.,shadeTexel))),
+           unpackRGBAToDepth(texture2D(shadeMap,base+shadeTexel)));
+         vec4 light=step(vec4(q.z-.00007),depths);
+         sh*=mix(mix(light.x,light.y,f.x),mix(light.z,light.w,f.x),f.y);
+       }
        reflectedLight.directDiffuse*=sh;reflectedLight.directSpecular*=sh*vQ.w;
        // Light bleeds red through skin where it turns away from the sun.
        if(vM.w>6.5&&vM.w<8.5)reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(.044,.015,.007)*exp(-pow((nl+.04)/.30,2.))*mix(.35,1.,sh)*vQ.w;}

@@ -3,12 +3,13 @@ import * as T from 'three';
 import {BAYS, COLUMNS, GALLERY, RIM, RZ, angle, courses, oval, wallTop} from './arena.ts';
 import {pennant, vexillum} from './banners.ts';
 import {solid} from './bodies.ts';
-import {V, clamp, fbm, noise} from './core.ts';
-import {grown} from './coast.ts';
+import {V, noise} from './core.ts';
+import {coast} from './pula-coast.ts';
 import {crane} from './monuments.ts';
 import {LIGHT} from './light.ts';
-import {Timber, coil, crate, paint, sheet} from './wagons.ts';
-import {Masonry, aside, halfway, joinStill, lr, mark, skin, tussock} from './world.ts';
+import {Timber, coil, crate} from './wagons.ts';
+import {indexed} from './weld.ts';
+import {Masonry, aside, halfway, joinStill, lr, mark, skin} from './world.ts';
 import type {Built, Part} from './world.ts';
 
 const limestone = [0xd9cbb1, 0xe5d9c0, 0xcfc4b2, 0xd5c6ab, 0xe0d2b8].map(c => new T.Color(c));
@@ -16,7 +17,9 @@ const lime = () => limestone[Math.floor(lr(0, limestone.length))];
 const wood = {c:0x805436, m:0, ro:0.86, w:0.16};
 const scarlet = 0xa72419;
 function add(scene: T.Scene, g: T.BufferGeometry, kind: string) {
-  const mesh = new T.Mesh(g, skin(kind));
+  // The carpenters build loose triangles. Weld matching corners once, before the
+  // worker hands the meshes to the renderer. The masonry already has indices.
+  const mesh = new T.Mesh(indexed(g), skin(kind));
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.userData.sheer = kind === 'awning';
   scene.add(mesh);
@@ -42,46 +45,80 @@ export function sand(scene: T.Scene) {
   return {ground:[mesh],rim};
 }
 // Shape a curved course. Neighbours share the same end planes, even at the ends of the oval.
-function block(m: Masonry, a: number, b: number, y: number, h: number, from: number, to: number, shade=1) {
+function block(m: Masonry, a: number, b: number, y: number, h: number, from: number, to: number, shade=1, vis=63) {
+  const worn=from>=-0.08 && h>0.3, bevel=worn?lr(0.025,0.042):Math.min(h*0.15,0.026);
   m.hexa(Array.from({length:8},(_,i)=>{
     const [x,z] = oval(i&1?b:a,i&4?from:to);
     return [x,i&2?y+h:y,z];
-  }),{tint:lime(),b:0.024,chip:0.35,out:0.006,shade:shade*lr(0.86,1.02),stain:0.22,floor:0});
+  }),{tint:lime(),b:bevel,chip:worn?1.08:0.54,out:bevel*0.43,ero:LIGHT?0:worn?0.039:0.009,
+    shade:shade*lr(0.84,1.07),stain:worn?lr(0.26,0.64):0.32,floor:0,vis});
 }
-// Map a rectangular arch onto the oval. Wedge stones are cut radially around the
-// springing line. The second course fills the haunches to a level cornice.
-function arcade(m: Masonry, bay: number, out: number, base: number, h: number, gate=false) {
-  const [x,z] = oval(bay-0.5,out), [u,v] = oval(bay+0.5,out);
-  const span = Math.hypot(x-u,z-v), r = span*(gate?0.375:0.35), top = h-0.57, spring = top-r-0.6;
-  const to = out + (gate?3:1.65);
-  for (const side of [-1,1]) {
-    const a = bay + side * r/span, b = bay + side*0.5;
-    for(let i=0;i<4;i++) block(m,Math.min(a,b),Math.max(a,b),base+i*spring/4,spring/4,out,to);
-    const at = bay+side*0.5;
-    block(m,at-0.096,at+0.096,base,0.35,out-0.33,to);
-    block(m,at-0.081,at+0.081,base+0.35,spring-0.35,out-0.24,out+0.15);
-    block(m,at-0.18,at+0.18,base+spring-0.25,0.24,out-0.34,to);
-  }
-  const n = gate?11:13;
-  for(let j=0;j<n;j++) {
-    const key = j===(n-1)/2;
-    for(const fill of [false,true]){
-      const pts = Array.from({length:8},(_,i)=>{
-        const a = Math.PI*((j+(i&1))/n-0.5), d = r+((i&2)||fill?0.53:0);
-        const pos = bay+Math.sin(a)*d/span;
-        const [x,z] = oval(pos,i&4?out-(fill?0:key?0.29:0.15):to);
-        return [x,base+(fill&&(i&2)?top:spring+Math.cos(a)*d),z];
-      });
-      m.hexa(pts,{b:0.025,out:0.006,tint:lime(),floor:0,shade:fill?0.83:key?1.1:lr(0.88,1.04)});
+// The voussoirs are cut radially. The mason builds the haunch around them
+// in horizontal beds, projecting the keystone and the last course of coping.
+function arcade(m:Masonry,bay:number,out:number,h:number,gate=false,stopped=0) {
+  const [x,z]=oval(bay-0.5,out),[u,v]=oval(bay+0.5,out);
+  const span=Math.hypot(x-u,z-v), r=span*(gate?0.375:0.35), top=h-0.57, spring=top-r-0.6;
+  const to=out+(gate?3:1.65);
+  for(const side of [-1,1]) {
+    const a=bay+side*r/span,at=bay+side*0.5;
+    const n=gate?4:7;
+    for(let i=0;i<n;i++) block(m,Math.min(a,at),Math.max(a,at),i*spring/n,spring/n,out,to,0.95);
+    // A pair of neighbouring arches shares the projecting pilaster.
+    const shared=stopped ? side===stopped : side<0&&spans.includes(bay-1);
+    if(gate||!shared){
+      block(m,at-0.097,at+0.097,0,0.3,out-0.38,to);
+      block(m,at-0.084,at+0.084,0.3,0.13,out-0.32,out+0.2,0.79);
+      const n=gate?2:4,step=(spring-0.75)/n;
+      for(let i=0;i<n;i++)block(m,at-0.068,at+0.068,0.43+i*step,step,out-0.27,out+0.18,0.98);
+      block(m,at-0.081,at+0.081,spring-0.32,0.16,out-0.34,out+0.13,0.69);
+      block(m,at-0.117,at+0.117,spring-0.16,0.16,out-0.47,to,1.03);
     }
   }
-  const end = (r+0.53)/span;
-  for(const s of [-1,1]){
-    const a = bay+s*end, b = bay+s*0.5;
-    block(m,Math.min(a,b),Math.max(a,b),base+spring,top-spring,out,to,0.85);
+  const n=gate?11:15;
+  for(let j=0;j<n;j++){
+    // On the working faces one side is a little further along than the other.
+    if(stopped && (stopped>0?j>=3&&j<n-5:j>=5&&j<n-3))continue;
+    const key=j===(n-1)/2;
+    const points=Array.from({length:8},(_,i)=>{
+      const a = Math.PI*((j+(i&1))/n-0.5), d = r+(i&2?0.53:0);
+      const [x,z]=oval(bay+Math.sin(a)*d/span,i&4?out-(key?0.32:0.15):to);
+      return [x,spring+Math.cos(a)*d,z];
+    });
+    m.hexa(points,{b:0.032,out:0.013,tint:lime(),floor:0,shade:key?1.15:lr(0.88,1.05),stain:0.34});
   }
-  block(m,bay-0.5,bay+0.5,base+top,0.3,out-0.18,to,0.8);
-  block(m,bay-0.5,bay+0.5,base+h-0.27,0.27,out-0.49,to+0.25);
+  for(const side of [-1,1]){
+    const n=gate?5:6, rows=stopped?side===stopped?3:2:n;
+    const at=(y:number)=>Math.sqrt(Math.max(0,(r+0.52)**2-(y-spring)**2))/span;
+    for(let i=0;i<rows;i++){
+      const y=spring+i*(top-spring)/n,upper=spring+(i+1)*(top-spring)/n;
+      const count=at(y)<0.18?2:1;
+      for(let j=0;j<count;j++){
+        const points=Array.from({length:8},(_,k)=>{
+          const h=k&2?upper:y;
+          const q=(j+(side>0?k&1:1-(k&1)))/count;
+          const [x,z]=oval(bay+side*((1-q)*at(h)+q*0.5),k&4?out:to);
+          return [x,h,z];
+        });
+        m.hexa(points,{b:0.034,out:0.014,chip:0.8,tint:lime(),floor:0,shade:lr(0.74,0.94),stain:0.56});
+      }
+    }
+  }
+  if(stopped)return;
+  block(m,bay-0.5,bay+0.5,top,0.12,out-0.09,to,0.57);
+  for(let i=0;i<3;i++){
+    const u=bay-0.5+i/3;
+    block(m,u,u+1/3,top+0.12,0.19,out-0.22,to,0.86);
+    block(m,u,u+1/3,h-0.26,0.26,out-0.46,to+0.22);
+  }
+  // Projecting stones cast a band of shade under the cornice.
+  if(!LIGHT){
+    m.plain=true;
+    for(let i=-5;i<=5;i++){
+      const u=bay+i*0.09;
+      block(m,u-0.022,u+0.022,top+0.13,0.18,out-0.38,out-0.2,0.9,47);
+    }
+    m.plain=false;
+  }
 }
 // Only the eastern end has enough masonry to carry benches. Elsewhere there are
 // isolated spans, piers waiting for a keystone, and open views down to the water.
@@ -93,21 +130,51 @@ export function stands(scene: T.Scene) {
       const m = new Masonry();
       for(let j=0;j<6;j++) {
         const b = sector*6+j;
-        if(!j) arcade(m,b,0,0,RIM,true);
-        else for(let i=0;i<courses[b];i++) {
+        if(!j) arcade(m,b,0,RIM,true);
+        else {
           const a=b-0.5;
-          for(const [lo,hi] of i%2?[[a,a+0.5],[a+0.5,a+1]]:[[a,a+0.27],[a+0.27,a+0.77],[a+0.77,a+1]])
-            block(m,lo,hi,i*0.57,0.57,0,2.65,0.93);
+          // Offset headers and stretchers. Work has stopped at different
+          // heights. A few heavy quoins are still proud of the face.
+          for(let i=0;i<courses[b];i++) {
+            const n=i%2?3:4;
+            let lo=a;
+            for(let j=1;j<=n;j++){
+              const next=j===n?a+1:a+(j+lr(-0.18,0.18)-(n===4?0.36:0))/n;
+              const face=lr(-0.075,0.024);
+              const vis=LIGHT?63:32|16|(i===courses[b]-1?8:0)|(lo===a?1:0)|(j===n?2:0);
+              block(m,lo,next,i*0.57,0.57,face,2.65,0.9,vis);
+              if(!LIGHT&&lr()<0.13){
+                const mid=(lo+next)/2;
+                block(m,mid-0.035,mid+0.035,i*0.57+0.13,0.23,face-0.16,face+0.02,0.82);
+              }
+              lo=next;
+            }
+          }
+          if(seats(b)){
+            block(m,a,a+1,wallTop(b)-0.27,0.1,-0.12,0.15,0.67);
+            block(m,a,a+1,wallTop(b)-0.17,0.17,-0.24,0.32);
+          }
         }
-        if(seats(b))for(let i=0;i<5;i++) {
-          const y=wallTop(b)+0.44*i, out=2.45+i*0.83;
-          block(m,b-0.5,b+0.5,0,y+0.44,out,out+0.84,0.89);
+        if(seats(b)){
+          // Broad limestone tiers flank an aisle of half-height steps.
+          const aisle=b===8||b===20||b===25;
+          for(let i=0;i<5;i++) {
+            const y=wallTop(b)+0.44*i, out=2.45+i*0.83;
+            m.plain=true;
+            block(m,b-0.5,b+0.5,0,y+0.44,out,out+0.85,0.79,43);
+            m.plain=LIGHT;
+            for(let j=0;j<4;j++){
+              const a=b-0.5+j*0.25;
+              block(m,a,a+0.25,y,0.44,out-0.08,out+0.8,0.91,43);
+            }
+            if(aisle)block(m,b-0.114,b+0.114,y,0.22,out-0.48,out,0.95,43);
+          }
         }
-        if(spans.includes(b)) arcade(m,b,8,0,7.8);
+        if(spans.includes(b)) arcade(m,b,8,7.8);
+        else if([4,14,17,28,45].includes(b))arcade(m,b,8,7.8,false,spans.includes(b+1)?1:-1);
         else if(spans.includes(b-1)||spans.includes(b+1)) {
-          const at=b+(spans.includes(b-1)?0.5:-0.5);
-          const n=2+(b*7)%6;
-          for(let i=0;i<n;i++)block(m,at-0.14,at+0.14,i*0.73,0.73,7.8,9.7);
+          const at=b+(spans.includes(b-1)?-0.5:0.5),n=2+(b*7)%5;
+          for(let i=0;i<n;i++)block(m,at-0.14,at+0.14,i*0.69,0.69,7.8,9.7);
         }
       }
       add(scene,m.geometry(),'stone');
@@ -117,25 +184,48 @@ export function stands(scene: T.Scene) {
 function scaffold(k:Timber,b:number) {
   const at=(x:number,y:number,d:number)=>{const [u,v]=oval(b+x,d);return [u,y,v]};
   const levels=b%2?2:3;
+  // Curved timber centring under the unfinished arches. The radial struts
+  // carry the voussoirs until the last stone locks the two flanks together.
+  if(b!==34) {
+    const u=oval(b-0.5,8),v=oval(b+0.5,8);
+    const r=Math.hypot(u[0]-v[0],u[1]-v[1])*0.35,spring=6.63-r;
+    const foot=at(0,spring,8.3), dark={...wood,c:0x583c26};
+    const hoop=(i:number)=>at(Math.sin(i*Math.PI/12)*0.337,spring+Math.cos(i*Math.PI/12)*(r-0.11),8.3);
+    k.bar(hoop(-6),hoop(6),0.125,dark);
+    for(let i=-6;i<6;i++){
+      k.bar(hoop(i),hoop(i+1),0.128,dark,6);
+      if(i%2===0&&i!==-6)k.bar(foot,hoop(i),0.075,wood,5);
+    }
+    for(const u of [-0.29,0,0.29]) k.bar(at(u,0,8.3),at(u,spring,8.3),0.107,dark,6);
+  }
   for(let j=0;j<=2;j++){
     const u=j*0.65-0.65;
-    for(const d of [4,5.8])k.bar(at(u,0,d),at(u,levels*2.05+lr(0.4,1.6),d),0.085,wood);
+    for(const d of [4,5.8])k.bar(at(u,0,d),at(u,levels*2.05+lr(0.4,1.6),d),0.108,{...wood,c:j%2?0x5e402a:0x735436,r2:0.073});
     for(let i=1;i<=levels;i++){
       const y=i*2.05;
       k.bar(at(u,y-0.15,3.7),at(u,y-0.15,6.1),0.09,wood);
+      if(!LIGHT)coil(k,at(u,y-0.29,4),at(u,y-0.05,4),0.146,0.032,3,{c:0xbaa37b},6,3);
       if(!j)continue;
+      if(i===levels){
+        k.bar(at(u-0.68,y+0.66,4),at(u+0.05,y+0.59,4),0.047,wood);
+        if(j===1 && b%2){
+          const rope={c:0x9b845a,m:0,w:0.115};
+          k.tube([at(u-0.49,y+0.64,4),at(u-0.47,y-0.84,3.82),at(u-0.31,y-1.16,3.77),at(u-0.23,y+0.62,4)],0.032,rope,10);
+        }
+      }
       const from=at(u-0.65,y-2.05,4),to=at(u,y,4);
-      k.bar(from,to,0.068,wood);
+      k.bar(from,to,0.083,{...wood,c:0x65432a});
       k.bar([from[0],y,from[2]],[to[0],y-2.05,to[2]],0.068,wood);
       for(let p=0;p<5;p++){
         const d=4.08+p*0.4;
         const a=at(u-0.7,y,d),z=at(u+0.05,y,d);
-        k.box(Math.hypot(z[0]-a[0],z[2]-a[2]),0.14,0.385,{...wood,p:at(u-0.325,y,d),r:[0,-Math.atan2(z[2]-a[2],z[0]-a[0]),0],c:p%2?0x91623e:0x795138});
+        k.add(new T.BoxGeometry(Math.hypot(z[0]-a[0],z[2]-a[2])+lr(-0.16,0.31),0.14,0.385),
+          {...wood,p:at(u-0.325,y,d),r:[0,-Math.atan2(z[2]-a[2],z[0]-a[0]),0],c:p%2?0x91623e:0x795138});
       }
     }
   }
   // The top of a ladder projects a little above the working platform.
-  const h=levels*2.05+0.8;
+  const h=levels*2.05+0.84;
   for(const x of [-0.07,0.07])k.bar(at(x,0,2.8),at(x,h,4),0.054,wood);
   for(let y=0.28;y<h;y+=0.34)k.bar(at(-0.07,y,2.8+y*1.2/h),at(0.07,y,2.8+y*1.2/h),0.044,wood);
   const mast=at(0.65,h+1.15,4);
@@ -157,6 +247,13 @@ function carpentry(scene:T.Scene) {
         platform.bar([u,0,v],[a,3.4,c],0.15,wood);
         platform.bar([u,3.3,v],[a,3.3,c],0.18,wood);
       }
+      const [left,near]=oval(b-0.56,3.7),[right,far]=oval(b+0.56,3.7);
+      for(const side of [-1,1]){
+        const x=side<0?left:right,z=side<0?near:far;
+        const u=side<0?right:left,v=side<0?far:near;
+        platform.bar([x,0.4,z],[u,3.36,v],0.112,wood);
+        if(!LIGHT)coil(platform,[x,2.94,z],[x,3.4,z],0.218,0.048,4);
+      }
       for(let i=0;i<11;i++){
         const [u,v]=oval(b,3.6+i*0.43);
         platform.box(7.55,0.22,0.42,{...wood,p:[u,3.59,v],r:[0,-angle(b),0]});
@@ -172,13 +269,24 @@ function carpentry(scene:T.Scene) {
       const b=sector*6+j, a=angle(b);
       if([4,14,17,28,34,45].includes(b))scaffold(k,b);
       if(seats(b))for(let i=0;i<5;i++){
-        const out=2.72+i*0.83, [x,z]=oval(b,out),y=wallTop(b)+0.44*(i+1);
-        const [u,v]=oval(b-0.48,out),[p,q]=oval(b+0.48,out);
-        k.box(Math.hypot(p-u,q-v),0.14,0.53,{p:[x,y+0.05,z],r:[0,-Math.atan2(q-v,p-u),0],...wood,c:[0x976748,0x815034,0x754027][(i+j)%3]});
+        const out=2.71+i*0.83, y=wallTop(b)+0.44*(i+1);
+        const gap=b===8||b===20||b===25?0.135:0.013;
+        for(const s of [-1,1]){
+          if(i>2&&((b+i)*3+s)%7===0)continue;
+          const [x,z]=oval(b+s*gap,out),[u,v]=oval(b+s*0.486,out);
+          const w=Math.hypot(x-u,z-v);
+          const c=[0x885737,0x68452e,0x583b2a,0x955d33][(b+i*3+s)%4];
+          k.add(new T.BoxGeometry(w,0.12,0.5),{p:[(x+u)/2,y+0.056,(z+v)/2],r:[0,-Math.atan2(v-z,u-x),0],...wood,c});
+        }
       }
       if(!j){
         const [x,z]=oval(b,5);
-        if(b)k.box(6.6,4.5,0.28,{p:[x,2,z],r:[0,-a,0],c:0x211610,m:0});
+        if(b){
+          // Binding timbers and broad, dark boards still close the passage.
+          for(let i=-5;i<=5;i++) k.add(new T.BoxGeometry(0.56,4.34,0.27),
+            {p:[x+i*0.57*Math.cos(a),2,z+i*0.57*Math.sin(a)],r:[0,-a,0],...wood,c:i%2?0x211610:0x281b10});
+          for(const y of [0.48,2.54])k.box(5.7,0.19,0.21,{...wood,c:0x392319,p:[x-0.19*Math.sin(a),y,z+0.19*Math.cos(a)],r:[0,-a,0]});
+        }
         k.box(5.6,0.4,4,{p:[x,4.1,z],r:[0,-a,0],...wood});
         if(b===24)continue;
         for(const s of [-1,1]){
@@ -194,7 +302,7 @@ function carpentry(scene:T.Scene) {
         }
         for(let i=0;i<6;i++){
           const [x,z]=oval(b,3.34+i%2*0.36);
-          k.box(4.3,0.19,0.34,{p:[x,0.095+Math.floor(i/2)*0.19,z],r:[0,-a+lr(-0.09,0.09),0],...wood});
+          k.add(new T.BoxGeometry(4.3,0.19,0.34),{p:[x,0.095+Math.floor(i/2)*0.19,z],r:[0,-a+lr(-0.09,0.09),0],...wood});
         }
       }
     }
@@ -202,99 +310,105 @@ function carpentry(scene:T.Scene) {
     add(scene,m.geometry(),'stone');
   }
 }
-// The site sits on a low headland. Small limestone islands and crossing sails break
-// the horizon on the exposed, western side.
-function coast(scene:T.Scene) {
-  const k=new Timber();
-  k.add(sheet((u,v)=>[(u-0.5)*780,-5+lr(-0.26,0.26),(0.5-v)*780],130,145),{c:0x298296,m:0,ro:0.35,w:0.02});
-  paint(k,(c,x,_,z)=>c.multiplyScalar(0.86+0.33*noise(x*0.27,z*0.63)));
-  for(const [cx,cz,w,d,h] of [[-225,-80,64,95,17],[-204,108,44,55,12],[40,-214,155,74,27],[170,-4,85,210,53],[26,202,154,53,22]]){
-    k.add(sheet((u,v)=>{
-      const x=(u-0.5)*2,z=1-2*v;
-      return [cx+w*x+lr(-1,1),-8+h*(1-x*x-z*z)*(0.55+0.9*fbm(u*7,v*5)),cz+d*z+lr(-1,1)];
-    },48,36),{c:0x687547,m:0,w:0.07});
-    paint(k,(c,x,y,z)=>c.lerp(new T.Color(0xb5a891),clamp(0.6-y*0.18+0.5*noise(x,z))).multiplyScalar(lr(0.75,1.15)));
-  }
-  for(const [x,z,s] of [[-106,-34,1],[-131,29,0.75],[-145,43,0.58],[-68,-123,0.74]]){
-    k.ball(1,{p:[x,-4.6,z],s:[2*s,1*s,7*s],...wood});
-    k.bar([x,-5,z],[x,14*s-4,z],0.14,wood);
-    k.add(sheet((u,v)=>[x+s*Math.sin(u*Math.PI)*2,(12-v*9)*s-4,z+(u-0.5)*s*(8+v)],9,7),{c:0xffebbf,m:0,w:0.1});
-  }
-  add(scene,k.done(),'awning').castShadow=false;
-  const plant=(g:T.BufferGeometry,kind:string,places:number[][])=>{
-    const mesh=new T.InstancedMesh(g,skin(kind),places.length);
-    places.forEach(([x,z,s],i)=>mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(i*2.41).scale(V(s,s,s)).setPosition(x,-0.05,z)));
-    mesh.computeBoundingSphere();
-    mesh.castShadow=mesh.receiveShadow=true;
-    scene.add(mesh);
-  };
-  for(const kind of ['pine','cypress','olive'] as const){
-    const places=[];
-    for(const b of [0,5,9,12,13,16,20,23,27,32,38,43,46]){
-      for(let i=0;i<(kind==='cypress'?3:1);i++){
-        const [x,z]=oval(b+lr(-0.9,0.9),lr(10.5,14));
-        places.push([x,z,lr(0.75,1.8)]);
-      }
-    }
-    plant(grown(kind,false),LIGHT?'palm':'sprig',places);
-  }
-  const grass=[];
-  for(let i=0;i<460;i++){
-    const b=lr(0,BAYS);
-    if(Math.abs(b-6*Math.round(b/6))<0.5)continue;
-    const [x,z]=oval(b,-lr(0.1,2.6));
-    grass.push([x,z,lr(0.7,2.25)]);
-  }
-  for(const {x,z} of COLUMNS)for(let i=0;i<9;i++)grass.push([x+1.2*Math.cos(i),z+1.2*Math.sin(i),lr(0.6,1.35)]);
-  plant(tussock(Array.from({length:104},()=>lr()),0x737433,0xbaab58),'tussock',grass);
-}
 function furniture(scene:T.Scene) {
   const m=new Masonry(), k=new Timber();
+  const rope={c:0xb3986f,m:0,w:0.115};
   for(const {x,z,r,top} of COLUMNS){
     solid({x,z,r,top});
-    m.drum(1.18,1.14,0.32,{p:[x,0,z],tint:lime()});
-    m.drum(1.08,0.92,0.22,{p:[x,0.32,z],tint:lime()});
-    const n=Math.ceil((top-0.54)/1.5), h=(top-0.54)/n;
-    for(let i=0;i<n;i++)m.drum(0.93-i*0.03,0.90-i*0.03,h,{p:[x,0.54+i*h,z],tint:lime(),flute:0.055,seg:48});
-    if(top>2){
-      m.drum(0.85,1.04,0.24,{p:[x,top-0.32,z],tint:lime()});
-      m.box(2.14,0.25,2.14,{p:[x,top,z],rough:0.016,tint:lime()});
-      for(const y of [0.73,top-0.6])k.cyl(0.968,0.968,0.18,{p:[x,y,z],c:0x956125,m:0.65,w:0.28},32);
+    // Each drum came off the same shaft. Cut twenty concave flutes through
+    // the assembled column, so the arrises run straight across its joints.
+    const tint=lime(),broken=top<2, foot={rows:1,seg:32,cap:false,tint};
+    m.drum(1.18,1.15,0.22,{p:[x,0,z],tint,rows:1});
+    m.drum(1.10,0.98,0.15,{p:[x,0.22,z],...foot,shade:0.63});
+    m.drum(1.04,0.96,0.15,{p:[x,0.37,z],...foot});
+    const n=broken?1:2, h=(top-0.52-(broken?0:0.48))/n;
+    const start=m.P.length;
+    for(let i=0;i<n;i++)m.drum(0.946-i*0.02,0.926-i*0.02,h,
+      {p:[x,0.52+i*h,z],tint,seg:100,cap:broken,shade:lr(0.91,1.03)});
+    for(let i=start;i<m.P.length;i+=3){
+      const u=m.P[i]-x,v=m.P[i+2]-z,d=Math.hypot(u,v),y=m.P[i+1];
+      if(broken && y>0.98)m.P[i+1]-=Math.max(0,0.22*u-0.1*v+noise(u*3,v*3)*0.13);
+      if(d<0.7)continue;
+      // In light mode a single drum has only ten sides. Edge shading
+      // carries the worn profile there, with no additional geometry.
+      const ph=Math.atan2(v,u)*(LIGHT?5:20),cut=0.033*(1-Math.cos(ph)),slope=0.66*Math.sin(ph);
+      m.P[i]-=u*cut;m.P[i+2]-=v*cut;
+      if(Math.abs(m.N[i+1])<0.8){
+        m.N[i]=(u-v*slope)/d;m.N[i+2]=(v+u*slope)/d;
+        for(let c=0;c<3;c++)m.C[i+c]*=1-cut*2.7;
+      }
     }
-    if(x&&top>2){
-      // The lifting slings are still on two of the drums.
-      if(x*z<0)coil(k,[x,1.1,z],[x,1.47,z],0.94,0.042,4,{c:0xb48e5d},28,5);
+    if(!broken){
+      // A fillet and a flared echinus beneath the abacus.
+      m.drum(0.92,0.92,0.09,{p:[x,top-0.48,z],...foot,shade:0.65});
+      m.drum(0.89,1.035,0.19,{p:[x,top-0.39,z],...foot});
+      m.drum(1.04,1.04,0.095,{p:[x,top-0.20,z],...foot,shade:0.75});
+      m.box(2.14,0.25,2.14,{p:[x,top,z],r:[0,lr(-0.038,0.038),0],rough:0.02,tint,stain:0.55});
+      if(x*z<0){
+        // Packing boards keep the slings from crushing a newly cut edge.
+        for(let j=0;j<6;j++){
+          const a=j*Math.PI/3;
+          k.box(0.19,0.62,0.082,{p:[x+Math.sin(a)*0.975,1.25,z+Math.cos(a)*0.975],r:[0,a,0.06],...wood});
+        }
+        // A six-sided helix would cut right through the shaft in light mode.
+        if(LIGHT){
+          for(const y of [1.12,1.25,1.38])k.tor(1.008,0.06,{...rope,p:[x,y,z],r:[Math.PI/2,0,0]},18);
+        }else coil(k,[x,1.1,z],[x,1.41,z],1.005,0.04,4,rope,28,5);
+        k.tube([[x-0.31,1.36,z+0.96],[x-0.13,1.39,z+1.07],[x-0.19,1.12,z+1.05],[x+0.04,0.89,z+1.02],[x+0.26,0.23,z+1.16],[x+0.5,0.034,z+1.31],[x+0.84,0.025,z+1.25]],0.034,rope,20);
+      }
       for(let i=0;i<4;i++){
         const s=Math.sign(x),a=lr(-0.64,0.64);
         k.box(lr(1.2,2.9),0.08,lr(0.13,0.31),{...wood,p:[x+s*(1.7+i*0.35),0.025+i*0.016,z-0.8+i*0.43],r:[0,a,0]});
       }
     }
-    for(let i=0;i<28;i++){
+    // Small chips need a broken outline but no extra bevel faces.
+    m.plain=true;
+    for(let i=0;i<(LIGHT?12:24);i++){
       const a=lr(0,Math.PI*2),d=lr(1.2,3.15),s=lr(0.04,0.19);
-      m.box(s*1.5,s,s,{p:[x+d*Math.cos(a),0.012,z+d*Math.sin(a)],r:[lr(),a,lr()],rough:0.018,tint:lime()});
+      m.box(s*1.5,s,s,{p:[x+d*Math.cos(a),0.012,z+d*Math.sin(a)],r:[lr(),a,lr()],rough:s*0.25,tint:lime()});
     }
+    m.plain=LIGHT;
   }
   // Chips from the stonecutters and loose boards around the edge. Keep the track clear.
+  m.plain=true;
   for(let b=1;b<BAYS;b++){
     if(b%6===0)continue;
     const [x,z]=oval(b,-0.56);
     if(b%3===1)for(let j=0;j<3;j++){
-      k.box(3.5,0.18,0.27,{...wood,p:[x,j*0.17+0.08,z],r:[0,-angle(b)+lr(-0.14,0.14),0]});
+      k.add(new T.BoxGeometry(3.5,0.18,0.27),{...wood,p:[x,j*0.17+0.08,z],r:[0,-angle(b)+lr(-0.14,0.14),0]});
     }
     for(let j=0;j<(LIGHT?3:10);j++){
       const [u,v]=oval(b+lr(-0.45,0.45),lr(-4,0)),s=lr(0.035,0.24);
-      m.box(s*1.7,s,s,{p:[u,0.015,v],r:[lr(),lr(0,6),lr()],rough:0.04,tint:lime()});
+      m.box(s*1.7,s,s,{p:[u,0.015,v],r:[lr(),lr(0,6),lr()],rough:s*0.28,tint:lime()});
     }
   }
   // The gallery projects clear of the benches, so even a low shot clears the front edge.
   const {y,z}=GALLERY;
-  for(let i=0;i<20;i++)k.box(10,0.18,0.39,{p:[0,y-0.09,z-1+i*0.4],...wood,c:i%2?0x8e6040:0x744629});
+  for(let i=0;i<20;i++)k.box(lr(9.96,10.23),0.18,0.39,{p:[0,y-0.09,z-1+i*0.4],...wood,c:[0x8e6040,0x70523c,0x70452a,0x976d46][i%4]});
   for(const x of [-4.7,-2.4,2.4,4.7]){
+    // Splayed braces run all the way back to the masonry.
     k.bar([x,0,RZ+0.4],[x,y,RZ+0.4],0.19,wood);
+    k.bar([x,0,z+6],[x,y,z+6],0.18,wood);
+    if(!LIGHT)coil(k,[x,y-0.95,RZ+0.4],[x,y-0.54,RZ+0.4],0.209,0.045,4,rope);
+    k.bar([x,1,z+6],[x,y-0.25,z+2.5],0.14,wood);
     k.bar([x,RIM+1,RZ+0.4],[x,y-0.25,z-0.8],0.16,wood);
     k.box(0.32,0.35,8.2,{p:[x,y-0.3,z+2.7],...wood});
   }
+  // Cross-braced timber fascia beneath the shooting edge, held with iron dogs.
+  for(const h of [0.54,1.24])k.box(10.14,0.2,0.26,{p:[0,y-h,z-0.86],...wood,c:0x543923});
+  for(let i=0;i<=8;i++){
+    const x=-4.8+i*1.2;
+    k.box(0.17,0.94,0.18,{p:[x,y-0.89,z-1],...wood,c:0x5d422e});
+    if(!LIGHT)for(const h of [0.54,1.24])k.bar([x,y-h,z-1.08],[x,y-h,z-1.12],0.06,{c:0x473a2d,m:0.62},6);
+    if(i)for(const s of [-1,1])k.bar([x-1.2,y-0.89+s*0.31,z-0.86+s*0.05],[x,y-0.89-s*0.31,z-0.86+s*0.05],0.062,wood,5);
+  }
   for(const s of [-1,1]){
+    k.bar([s*4.6,y-0.4,z-0.77],[s*4.6,1.82,z+1.91],0.17,wood);
+    k.bar([s*4.8,y-0.05,z-0.65],[s*4.8,y+1.04,z-0.65],0.11,wood);
+    k.bar([s*4.8,y,z+6.65],[s*4.8,y+1.35,z+6.65],0.11,wood);
+    k.tube([[s*4.8,y+0.91,z-0.65],[s*4.8,y+0.61,z+2.6],[s*4.8,y+1.05,z+6.65]],0.047,rope,12);
+    k.bar([s*4.8,y+1.05,z+6.65],[0,y+1.05,z+6.65],0.08,wood);
+    if(!LIGHT)coil(k,[s*4.8,y+0.74,z-0.65],[s*4.8,y+0.98,z-0.65],0.124,0.034,3,rope);
     vexillum(k,{at:[s*4.8,y,z],tall:4.8,w:1.3,h:2.3,r:0.055,mark:'eagle',discs:2});
     crate(k,1.3,1,1.25,[s*3,y+0.5,z+4],s*0.2,1);
   }
@@ -307,6 +421,7 @@ export function buildArena(scene:T.Scene,part?:Part): Built {
   if(part)mark(scene,'batch');
   else stands(scene);
   halfway.run();
-  aside(17,()=>{carpentry(scene); furniture(scene); coast(scene)});
+  aside(17,()=>{carpentry(scene); furniture(scene)});
+  aside(103,()=>coast(scene));
   return {...floor,cover:[],brazier:V(),mine:V(),solid:COLUMNS};
 }
