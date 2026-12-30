@@ -1,10 +1,12 @@
 // What happens when a shot lands.
 import {play} from '../audio.ts';
+import {GATES, SAY} from '../place.ts';
 import {V, clamp} from '../core.ts';
 import {award, impact, shake, slowmo} from '../feel.ts';
 import {form} from '../waves.ts';
 import {depthAt} from '../water.ts';
 import {STATION, height} from '../world.ts';
+import {release} from './logs.ts';
 import {sight, stick} from './bolts.ts';
 import {camReady, follow} from './cameras.ts';
 import {damageConvoy} from './caravan.ts';
@@ -21,6 +23,7 @@ import {cry, protest, snd} from './sound.ts';
 import {cb, dOf2, fx} from './stage.ts';
 import {S} from './state.ts';
 import {popBal, practise} from './targets.ts';
+import {crush, hurtVillager} from './villagers.ts';
 import type {Hit, HitPart, Husk, Shot, Side, Vec} from '../types.ts';
 
 // Your own hits stand out. Everyone else's are part of the battle around you.
@@ -101,6 +104,22 @@ function hitGuard(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
     protest(q!);
   }
 }
+// Villagers can be hit by raiders and by you. Yours hurt them as much as they would a guard.
+function hitVillager(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
+  const p = a.p,
+    oldHP = q!.hp;
+  fx.debris(p, a.d, force, false);
+  fx.impact(p, a.d, force, 'cloth');
+  snd('stick', p, {g: 0.54 + 0.46 * force, rank: a.who === 'p' ? 'key' : 'near'});
+  hurtVillager(q!, a.heavy ? 3 : a.spear ? 1.6 : part === 'head' ? 2 : part === 'body' ? 1 : 0.5, n, a.who === 'p');
+  if (a.who === 'p') {
+    sight.hit(q, oldHP);
+    buzz(10);
+    S.ttl = S.chain = 0;
+    impact(S, 0.45 * force);
+    if (q!.st !== 'dead') feed('Your bolt hit ' + q!.name);
+  }
+}
 // A shield takes one bolt. After that one to the head or body kills, and an arm or leg takes two.
 // Tacfarinas alone takes more, see killHusk. Whoever survives your bolt turns on you.
 function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
@@ -159,7 +178,9 @@ function hitPerson(a: Shot, h: Hit, force: number, n: Vec) {
   if (q!.st !== 'dead') {
     q!.flinch = force;
     q!.sideHit = clamp(n.x * Math.cos(q!.yaw) - n.z * Math.sin(q!.yaw), -1, 1);
-    if (!q!.guard) return hitRaider(a, h, force, n);
+    if (q!.job !== undefined) hitVillager(a, h, force, n);
+    else if (!q!.guard) return hitRaider(a, h, force, n);
+    else
     hitGuard(a, h, force, n);
   } else hitFallen(a, h, force, n);
   stick(a, h);
@@ -173,7 +194,7 @@ function hitThing(a: Shot, h: Hit, force: number) {
     damageConvoy(OWN_BOLT, true);
     S.ttl = S.chain = 0;
     impact(S, 0.45 * force);
-    feed('Your bolt hit the caravan');
+    feed(SAY.hit);
   }
   if (h.tw && a.who === 'e') {
     if (a.fire && !h.tw.burn) {
@@ -183,8 +204,9 @@ function hitThing(a: Shot, h: Hit, force: number) {
     }
     hurtTower(h.tw, TOWER_HIT[a.fire ? 'fire' : a.heavy ? 'heavy' : a.stone ? 'stone' : 'bolt']);
   }
+  if (h.pile) release(h.pile);
   // Bolts stay in the timber, and go when the tower does.
-  if (!h.engine) {
+  if (!h.engine && !h.pile) {
     const s = stick(a);
     if (s && h.tw) s.tw = h.tw;
   }
@@ -201,7 +223,8 @@ function hitThing(a: Shot, h: Hit, force: number) {
   if (ground && depthAt(p.x, p.z)) fx.splash(p, before, 0.6 + 0.4 * force);
   if (a.fire) {
     fx.fire(p.clone(), 0.32, 5);
-    if (a.at === 'c' && p.distanceTo(cb.copy(STATION).setY(p.y)) < 11) {
+    if (GATES) crush(p, 2, 0.6);
+    else if (a.at === 'c' && p.distanceTo(cb.copy(STATION).setY(p.y)) < 11) {
       damageConvoy(CARAVAN_HIT.fire);
       S.heat = clamp(S.heat + 0.26);
     }

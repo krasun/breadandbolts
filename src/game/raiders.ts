@@ -1,6 +1,7 @@
 // Raiders: how they arrive, choose where to go, take fright, turn on you and fall. Their every step is in brains.js.
 import {free, near} from '../bodies.ts';
 import {V, clamp, rnd} from '../core.ts';
+import {GATES, PERCHES} from '../place.ts';
 import {PACE, arrival, entry, flank, hideout, openGround, origin, takeCover, wallLane} from '../tactics.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, STATION, height} from '../world.ts';
@@ -11,10 +12,11 @@ import {towers} from './garrison.ts';
 import {feed, say, saying} from './notices.ts';
 import {husks} from './people.ts';
 import {eyeP} from './player.ts';
-import {ENGINES, NEAR, RAIDER_SHOT, REACH, ROAM, SCARE, SHOOTERS, TALL} from './rules.ts';
+import {ENGINES, KNIFE, NEAR, RAIDER_SHOT, REACH, ROAM, SCARE, SHOOTERS, TALL} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {W, fx} from './stage.ts';
 import {S} from './state.ts';
+import {vantage, victim} from './villagers.ts';
 import type {EngineType, HitPart, Husk, Killer, Origin, RaiderType, Shot, Vec, WaveType} from '../types.ts';
 
 export let boss: Husk | null = null;
@@ -45,9 +47,14 @@ export function spawn(type: WaveType, side = 0, near = false, from = origin(side
     }
     return;
   }
-  const {start, route} = entry(side, husks.L, near ? null : from),
+  const hill = type === 'hill',
+    {start, route} = entry(side, husks.L, near ? null : from, hill),
     gate = route.shift();
-  const h = husks.spawn(type as RaiderType, start);
+  const knife = type === 'knife',
+    h = husks.spawn((hill || knife ? 'husk' : type) as RaiderType, start);
+  if (hill) h.hill = true;
+  // Half the life of others, and never a bow.
+  if (knife) Object.assign(h, {knife, blade: 1, swg: -1, hp: KNIFE.life, maxHP: KNIFE.life});
   if (type === 'smoke') h.cell = true;
   if (type === 'sapper') {
     h.blade = 1;
@@ -88,6 +95,27 @@ export function advance(h: Husk, metres: number) {
     return;
   }
 }
+// Which side a group comes from at the Mountain Gates: mostly the one you do not watch from your crag.
+export function sly(side: number): number {
+  if (!GATES || !side || !S.mound) return side;
+  const away = PERCHES[S.perch || 0].x < 0 ? 1 : -1;
+  return rnd() < 0.65 ? away : side;
+}
+// Someone who runs in the open and sees your arbalest on him does not run straight.
+const gaze = V();
+export function weave(h: Husk) {
+  if (h.dodge > 0 || h.gate || S.dead || S.view !== 'archer' || !S.want || h.type === 'shield') return;
+  gaze.set(h.p.x - S.p.x, h.p.y + 1 - eyeP(aside).y, h.p.z - S.p.z);
+  const far = gaze.length();
+  if (far > 170 || far < 12) return;
+  gaze.divideScalar(far);
+  const c = Math.cos(S.pitch),
+    on = -Math.sin(S.yaw) * c * gaze.x + Math.sin(S.pitch) * gaze.y - Math.cos(S.yaw) * c * gaze.z;
+  if (on < 0.9992) return; // About two degrees.
+  h.side = rnd() < 0.5 ? 1 : -1;
+  h.dodge = rnd(0.45, 0.8);
+}
+const aside = V();
 // Decide where to go next: his task, then cover to cover, and finally the wagons.
 export function plan(h: Husk, reroute = false) {
   h.st = 'run';
@@ -118,9 +146,32 @@ export function plan(h: Husk, reroute = false) {
     h.sp = 4.4;
     return;
   }
+  // Knife runners stop for nothing on their way to the houses.
+  if (h.knife) h.sap = 1;
+  // Hillmen run straight at the village and throw from close by.
+  if (h.hill && !h.sap) {
+    const prey = victim(h);
+    h.prey = prey;
+    if (prey && (h.stage || 0) < 3) {
+      if (!reroute) h.stage = (h.stage || 0) + 1;
+      const a = Math.atan2(h.p.x - prey.p.x, h.p.z - prey.p.z) + rnd(-0.5, 0.5);
+      h.tgt = V(prey.p.x + Math.sin(a) * 17, 0, prey.p.z + Math.cos(a) * 17);
+      h.sp = 4.9;
+      if (free(h.tgt.x, h.tgt.z, 0.5)) return;
+    }
+  }
   if (!reroute) h.stage = (h.stage || 0) + 1;
   h.sp = h.type === 'shield' ? 2.65 : h.type === 'lob' ? 3.1 : rnd(3.35, 4.1);
   const stages = h.type === 'shield' ? 1 : h.type === 'glint' ? 4 : h.type === 'sling' ? 3 : 2;
+  // At the Mountain Gates archers do not walk into the houses. They go from one clear shot to the next.
+  if (GATES && !h.sap && !h.knife && h.stage! <= 7 && ['husk', 'glint', 'sling'].includes(h.type)) {
+    const site = vantage(h, W.cover);
+    h.keen = !!site;
+    if (site) {
+      h.tgt = site;
+      return;
+    }
+  }
   if (h.stage! <= stages && !h.sap) {
     const site = takeCover(h, W.cover, husks.L, towers);
     if (site) {
@@ -129,6 +180,7 @@ export function plan(h: Husk, reroute = false) {
     }
   }
   h.sap = 1;
+  if (h.knife) h.sp = KNIFE.pace;
   const a = clamp(Math.atan2(h.p.z - STATION.z, h.p.x - STATION.x) + rnd(-0.4, 0.4), -2.85, -0.3);
   h.tgt = V(STATION.x + Math.cos(a) * 9.2, 0, STATION.z + Math.sin(a) * 9.2);
   for (let i = 1; i < 9 && !free(h.tgt.x, h.tgt.z, 0.5); i++) {
@@ -141,7 +193,7 @@ export function clearRaiders() {
   boss = null;
 }
 // Out for your blood: you wounded him or nearly did, and he can reach you.
-export const angry = (h: Husk) => (h.grudge || h.scare > 0) && !S.dead && h.p.distanceTo(S.p) < REACH;
+export const angry = (h: Husk) => !h.knife && (h.grudge || h.scare > 0) && !S.dead && h.p.distanceTo(S.p) < REACH;
 // Run to another place to shoot from, forgetting everything else.
 function dash(h: Husk, site: Vec, sp: number) {
   Object.assign(h, {
@@ -207,7 +259,8 @@ export function stand(h: Husk) {
   });
 }
 const armed = (h: Husk) =>
-  SHOOTERS.includes(h.type) || h.bow || (h.type === 'sapper' && !h.site && !h.blade) || (h.type === 'smoke' && h.spent);
+  !h.knife &&
+  (SHOOTERS.includes(h.type) || h.bow || (h.type === 'sapper' && !h.site && !h.blade) || (h.type === 'smoke' && h.spent));
 // A bolt struck or passed him at p.
 function startle(h: Husk, p: Vec) {
   h.stag = Math.max(h.stag, 0.25);

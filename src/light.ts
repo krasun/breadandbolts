@@ -3,7 +3,10 @@
 // material, shadows included, and everything else is lit at its vertices.
 import * as T from 'three';
 import {U,PH,SKY,pass} from './core.ts';
+import {GATES} from './place.ts';
 import type {Geometry, Vec, XYZ} from './types.ts';
+// Sunlight, and the light from below and above. Dusk at the Mountain Gates has less of each.
+const [SUNLIT,LOW,HIGH]=GATES?['vec3(1.10,.62,.34)','vec3(.13,.11,.10)','vec3(.19,.24,.38)']:['vec3(1.78,1.27,.77)','vec3(.26,.18,.12)','vec3(.30,.36,.48)'];
 
 const KEY='bread-and-bolts-graphics',SLOW='bread-and-bolts-slow';
 export const recall=(k: string)=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -40,7 +43,7 @@ export const FILM=`vec3 film(vec3 c){c=c*.94+vec3(.035,.036,.036);c=mat3(.842479
 interface Lamp{key:T.IUniform<Vec>;up:T.IUniform<Vec>}
 export const world: Lamp={key:{value:new T.Vector3(-.74,.61,-.36).normalize()},up:{value:new T.Vector3(0,1,0)}},hands: Lamp={key:{value:new T.Vector3(-.74,.61,-.36).normalize()},up:{value:new T.Vector3(0,1,0)}};
 const LAMP=`uniform vec3 key,up,sun;uniform float fogD;
-vec3 lamp(vec3 n){float h=.5+.5*dot(n,up);return vec3(1.78,1.27,.77)*max(dot(n,key),0.)+mix(vec3(.26,.18,.12),vec3(.30,.36,.48),h);}
+vec3 lamp(vec3 n){float h=.5+.5*dot(n,up);return ${SUNLIT}*max(dot(n,key),0.)+mix(${LOW},${HIGH},h);}
 `;
 const base=(o?: Lamp)=>({sun:U.sun,fogD:U.fogD,time:U.time,...(o||world)});
 const PLACE=`mat4 M=modelMatrix;
@@ -102,7 +105,7 @@ void main(){
  k=${rock?'1.':'max(skin,smoothstep(.80,.66,n.y))'};
  vec3 tone=mix(${rock?'vec3(.62,.60,.56)':'vec3(1.35,.86,.66)'},mix(vec3(.80,.60,.54),vec3(1.40,1.16,1.02),smoothstep(.1,.95,aCl.z))*(1.-.78*clamp(aCl.y,0.,1.)),skin);
  float open=1.-clamp(aOcc,0.,1.);
- l=tone*(vec3(1.78,1.27,.77)*max(dot(n,key),0.)*open+mix(vec3(.26,.18,.12),vec3(.30,.36,.48),.5+.5*n.y));l=film(l*vec3(.165,.060,.024));
+ l=tone*(${SUNLIT}*max(dot(n,key),0.)*open+mix(${LOW},${HIGH},.5+.5*n.y));l=film(l*vec3(${GATES?'.105,.110,.112':'.165,.060,.024'}));
  ${HAZE}h=vec4(film(a.rgb),pow(a.a,.75));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`,
     fragmentShader:`varying vec3 p,l;varying vec4 h;varying float k,s;uniform sampler2D near,far,pR;

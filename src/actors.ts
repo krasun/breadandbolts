@@ -8,6 +8,7 @@ import {outfits,spend,Crowd,DIM,J as RJ,aimLimb,roll} from './body.ts';
 import {parts} from './parts.ts';
 import {BUILT} from './built.ts';
 import {indexed} from './weld.ts';
+import {GATES} from './place.ts';
 import type {Foot, Hit, HitPart, Husk, RaiderType, Solid, Vec, XYZ} from './types.ts';
 const RP=V(0,RJ.hipL.y,RJ.hipL.z),RC=V(0,RJ.shL.y,RJ.shL.z),RH=V(0,1.647,.05);
 const MAXH=140,X=V(),Y=V(),Z=V(),M=new T.Matrix4(),tA=V(),tB=V(),tC=V(),tD=V();
@@ -30,6 +31,7 @@ const STICK=[...[[HL,HR],[SL,SR],[HL,SL],[HR,SR],[HL,SR],[HR,SL],[HD,SL],[HD,SR]
 export class Husks{
   declare L: Husk[];
   declare G: Husk[];
+  declare V: Husk[]; // Villagers, only at the Mountain Gates.
   declare hm: T.Material;
   declare lm: T.MeshBasicMaterial;
   declare m: Record<string, T.InstancedMesh>;
@@ -43,7 +45,7 @@ export class Husks{
   declare onSkid?: (p: Vec, vx: number, vz: number, h: Husk) => void;
   declare onDrop?: (p: Vec, v: number, h: Husk) => void;
   declare onStep?: (p: Vec, h: Husk, i: number) => void;
-  constructor(scene: T.Scene){this.L=[];this.G=[];this.hm=hullMat({side:T.DoubleSide});this.lm=new T.MeshBasicMaterial({color:new T.Color(0xd8781c).multiplyScalar(.7),fog:false});this.m={};const P: Record<string,T.BufferGeometry>=BUILT.parts??parts(),mul: Record<string,number>={str:2};const OF: Record<string,T.BufferGeometry>=BUILT.outfits??outfits();spend();this.C={};for(const n in OF)this.C[n]=new Crowd(scene,OF[n],n=='gA'?24:n=='gT'?40:MAXH);
+  constructor(scene: T.Scene){this.L=[];this.G=[];this.V=[];this.hm=hullMat({side:T.DoubleSide});this.lm=new T.MeshBasicMaterial({color:new T.Color(0xd8781c).multiplyScalar(.7),fog:false});this.m={};const P: Record<string,T.BufferGeometry>=BUILT.parts??parts(),mul: Record<string,number>={str:2};const OF: Record<string,T.BufferGeometry>=BUILT.outfits??outfits(GATES);spend();this.C={};for(const n in OF)this.C[n]=new Crowd(scene,OF[n],n=='gA'?24:n=='gT'?40:n[0]=='v'?16:MAXH);
    for(const n in P){const glow=n=='cell';const q=new T.InstancedMesh(LIGHT?simplify(P[n],.035):indexed(P[n]),glow?this.lm:this.hm,MAXH*(mul[n]||1));q.frustumCulled=false;q.castShadow=!glow;q.receiveShadow=!glow;q.count=0;scene.add(q);this.m[n]=q}}
   spawn(type: RaiderType,p: Vec,o: Partial<Husk>={}): Husk{const h: Husk={type,p:p.clone(),yaw:0,v:0,ph:rnd(1),hp:type==='chief'?8:1,st:'run',cr:0,aim:0,t:rnd(2),tgt:null,pts:Array.from({length:13},()=>V()),old:null,stag:0,scale:type=='shield'?1.04:type=='chief'?1.07:type=='lob'?1.08:1,fire:rnd(1,3),sp:type=='shield'?1.5:type=='lob'?1.9:rnd(2.5,3.2),lean:0,cell:type=='lob',...o} as Husk;h.maxHP=h.hp;h.scale*=rnd(.95,1.05);h.wd=rnd(.94,1.13);h.sk=rnd(.70,1.10);this.L.push(h);this.pose(h,0);return h}
   // ---- locomotion: feet are planted in the world and the body travels over them ----
@@ -75,6 +77,9 @@ export class Husks{
       mix(L,.18-Math.sign(h.dx)*reach,.26+work,.44,1);
       mix(Rr,-.18-Math.sign(h.dx)*reach,.22+work,.44,1)
     }
+    // Village work. Tools are drawn between the hands, see game/villagers.ts.
+    if(h.job)toil(h,mix,L,Rr);
+    if(h.hill&&!h.blade){const q=h.aim*sstep(0,.7,h.draw||0);mix(Rr,-.27,.20+.52*q,.16-.38*q,1);mix(L,.16,.10+.34*q,.24+.24*q,1)}
     if(h.st=='sap'){const k=Math.sin(h.t*5.2),q=k>0?k:k*.4;mix(L,.08,.34+q*.30,.42-q*.10,1);mix(Rr,-.06,.30+q*.34,.44-q*.12,1)}
     // sword work: guard, wind up over the shoulder, cut down and through, recover
     if(h.blade){const q=h.swg>=0?h.swg:-1,w=q<0?0:q<.40?sstep(0,.40,q):1-sstep(.40,.56,q),k=q<.40?0:q<.56?sstep(.40,.56,q):1-sstep(.62,1,q);h.lunge=k;h.bp=lerp(lerp(.85,2.15,w),-.12,k);mix(Rr,-.23,.27,.27,1);mix(Rr,-.27,.74,-.08,w);mix(Rr,.05,.24,.56,k);if(h.type!='shield')h.ally?mix(L,.13,.33+(h.blk||0)*.18,.36,1):mix(L,.27,.14,.14-k*.2,1)}else h.lunge=0;
@@ -108,6 +113,7 @@ export class Husks{
     for(const n in this.C)this.C[n].n=0;
     for(const h of this.L)if(!h.gone)this.drawOne(h);
     for(const h of this.G)if(!h.gone)this.drawOne(h);
+    for(const h of this.V)if(!h.gone)this.drawOne(h);
     for(const n in this.C)this.C[n].end();
     for(const n in this.m)upload(this.m[n])
   }
@@ -169,13 +175,14 @@ export class Husks{
       (h.cellP??=V()).copy(tA).addScaledVector(UPV,.42*s).addScaledVector(FW,-.30*s);
       this.put('cell',M.setPosition(h.cellP))
     }
-    const crowd=this.C[h.ally?'gA':h.guard?'gT':h.type!=='chief'&&h.id%5<3?'rB':'rA'];
+    const crowd=this.C[h.job!==undefined?h.woman?'vW':'vM':h.ally?'gA':h.guard?'gT':h.type!=='chief'&&h.id%5<3?'rB':'rA'];
     if(crowd.n<crowd.max)this.skin(crowd,h,alive);
     this.gear(h,alive)
   }
   // Which way each palm faces, and how firmly the hand is rolled to it.
   palms(h: Husk){
     const g=GRIP;g.l=g.r=null;g.kl=g.kr=0;
+    if(h.job!==undefined&&h.job!=='hunt'||h.hill&&!h.blade)return g;
     if(h.blade){
       const a=h.bp||0;g.r=GR.copy(FW).multiplyScalar(-Math.cos(a)).addScaledVector(UPV,-Math.sin(a));g.kr=1;
       if(h.ally){g.l=GL.copy(UPV).negate();g.kl=1}
@@ -217,6 +224,9 @@ export class Husks{
   }
   // Shields, blades, slings, bows and crossbows.
   gear(h: Husk,alive: boolean){
+    if(h.job!==undefined&&(h.job!=='hunt'||!alive))return;
+    // A hillman's javelin is drawn with the villagers' tools.
+    if(h.hill&&!h.blade){(h.muz??=V()).copy(h.pts[AR]);return}
     const P=h.pts,s=h.scale,shield=h.type==='shield';
     if(shield&&!h.broken){
       if(alive)M.makeBasis(RT,UPV,FW).setPosition((h.shP??=V()).copy(tA).addScaledVector(FW,.55*s).addScaledVector(UPV,.12));
@@ -227,8 +237,9 @@ export class Husks{
       const a=h.bp||0;
       Z.copy(FW).multiplyScalar(Math.cos(a)).addScaledVector(UPV,Math.sin(a)).normalize();
       Y.crossVectors(Z,RT).normalize();X.crossVectors(Y,Z);
-      this.put('sword',M.makeBasis(Y,X,Z).setPosition(this.held(h,1,HOLD)));
+      M.makeBasis(Y,X,Z);if(h.knife)M.scale(tD.set(.8,.8,.5));this.put('sword',M.setPosition(this.held(h,1,HOLD)));
       M.makeBasis(RT,UPV,FW);
+      if(h.knife)return;
       if(h.ally)this.put('buck',M.setPosition(tC.copy(P[AL]).addScaledVector(FW,.07)));
       else if(!shield)this.put('gun',M.multiply(SLUNG).setPosition(tC.copy(tA).addScaledVector(UPV,.36).addScaledVector(FW,-.20)));
       return
@@ -265,16 +276,31 @@ export class Husks{
     this.put('arr',M.makeBasis(X,Y,Z).setPosition(NOCK))
   }
   guard(p: Vec){const h=this.spawn('husk',p,{guard:1,st:'post',sp:0,hp:3});this.L.pop();this.G.push(h);return h}
+  villager(p: Vec){const h=this.spawn('husk',p,{st:'post',sp:0,job:'',hp:3});this.L.pop();this.V.push(h);return h}
   // returns nearest hit along ray segment. The dead stop bolts too, wherever they lie.
   hit(o: Vec,d: Vec,max: number,who='p'){
     let best: Hit | null=null;
     // Player bolts can strike either side. AI shots only test opponents.
-    const raiders=who==='e'?0:this.L.length,total=raiders+(who==='g'?0:this.G.length);
+    const raiders=who==='e'?0:this.L.length,romans=raiders+(who==='g'?0:this.G.length),total=romans+(who==='g'?0:this.V.length);
     for(let i=0;i<total;i++){
-      const h=i<raiders?this.L[i]:this.G[i-raiders];
+      const h=i<raiders?this.L[i]:i<romans?this.G[i-raiders]:this.V[i-romans];
       if(h.gone)continue;const dead=h.st==='dead';tA.copy(dead?h.pts[HL]:h.p).sub(o);const t=tA.dot(d);if(t<-3||t>max+3)continue;if(tA.addScaledVector(d,-t).lengthSq()>9)continue;const P=h.pts,s=h.scale;const T_=(a: T.Vector3,b: T.Vector3,r: number,part: HitPart,seg?: number[])=>{const q=capsule(o,d,a,b,r*s);if(q!==null&&q>=0&&q<=max&&(!best||q<best.t))best={t:q,h,part,seg}};
       if(h.shP&&!dead){tA.set(Math.sin(h.yaw),0,Math.cos(h.yaw));const dn=d.dot(tA);if(dn<-.05){const q=tB.copy(h.shP).sub(o).dot(tA)/dn;if(q>0&&q<=max){tC.copy(o).addScaledVector(d,q).sub(h.shP);const lx=tC.x*tA.z-tC.z*tA.x;if(Math.abs(lx)<.48&&Math.abs(tC.y)<.68&&(!best||q<best.t))best={t:q,h,part:'shield'}}}}
       T_(P[HD],P[HD],.17,'head');if(h.cell&&h.cellP&&!dead)T_(h.cellP,h.cellP,.24,'cell');tA.addVectors(P[HL],P[HR]).multiplyScalar(.5);tB.addVectors(P[SL],P[SR]).multiplyScalar(.5);T_(tA,tB,.22,'body');for(const g of SHINS)T_(P[g[0]],P[g[1]],.10,'leg',g);for(const g of SLEEVES)T_(P[g[0]],P[g[1]],.08,'arm',g)}return best}}
+
+type Mix=(o: number[],x: number,y: number,z: number,k: number)=>void;
+// Where the hands go at work: x to the left, y above the hips, z ahead.
+function toil(h: Husk,mix: Mix,L: number[],R: number[]){
+  const t=h.t,j=h.job;
+  if(j==='knead'){const k=Math.sin(t*4.1);mix(L,.13,.12+.05*k,.42+.08*k,1);mix(R,-.13,.12-.05*k,.42-.08*k,1)}
+  else if(j==='wash'){const k=Math.sin(t*2.6);mix(L,.10,.20+.16*k,.40,1);mix(R,-.08,.20-.16*k,.42,1)}
+  else if(j==='sweep'||j==='hoe'){const k=j==='hoe'?Math.max(0,Math.sin(t*2.3))**.7:0,s=j==='sweep'?Math.sin(t*2.7)*.16:0;mix(L,.10+s,.06+.40*k,.40+.10*k,1);mix(R,-.16-s*.2,.40+.34*k,.20-.02*k,1)}
+  else if(j==='chop'){const q=t*.55%1,up=q<.55?sstep(.05,.5,q):1-sstep(.55,.68,q);mix(L,.06,.02+.72*up,.46-.30*up,1);mix(R,-.05,.10+.86*up,.52-.44*up,1)}
+  else if(j==='talk'){const k=Math.sin(t*1.9+(h.id||0)),b=Math.sin(t*.43+(h.id||0)*2);mix(L,.20,.18+.10*k,.26,clamp(b*3));mix(R,-.20,.22+.12*Math.sin(t*2.3),.30,clamp(-b*3))}
+  else if(j==='jar'){mix(R,-.24,.74,.10,1)}
+  else if(j==='sack'){mix(R,-.20,.66,.16,1);mix(L,.02,.50,.26,1)}
+  else if(j==='staff')mix(R,-.30,.26,.24,1)
+}
 
 // The joint limits can wind a falling body up like a top. Take out any turn about the vertical
 // faster than SPIN radians a second, so he goes down the way he was hit.

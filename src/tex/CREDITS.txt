@@ -11,3 +11,5 @@ Voices: ../voices.m4a, AI-generated shouts, also used in the trailer.
 Eagle feathers (QUILL.webp): primaries, secondaries and tail of an adult golden eagle, cut out and straightened from scans BRD 901 in The Feather Atlas, U.S. Fish and Wildlife Service Forensics Laboratory (wwwcf.fws.gov/lab/featheratlas). Its FAQ says all images are freely available to the public and need no permission.
 
 Menu map (../way-home.svg): coastlines from Natural Earth (naturalearthdata.com), public domain, smoothed. The empire's borders and the road are drawn by hand.
+
+Mountain Gates (FIR.webp, CRAG.jpg, TURF.jpg, BED.jpg, village.webp, ../shots/gates.webp): boughs composed from the twig scans of Fir Tree 01, grass from Grass Medium 01, rock from Marble Cliff 03, turf from Forrest Ground 01 and pebbles from Ganges River Pebbles, all Poly Haven (polyhaven.com), CC0. The two pictures are taken in the game.

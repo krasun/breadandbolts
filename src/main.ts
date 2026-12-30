@@ -14,7 +14,7 @@ import {makeFootprints} from './game/footprints.ts';
 import {layFoundations, towers} from './game/garrison.ts';
 import {compile, draw, fenceShadows, prime, requestResize, resize, shadows, warm} from './game/graphics.ts';
 import {gunPose, takeGun} from './game/gun.ts';
-import {away} from './game/input.ts';
+import {away, offerPlaces} from './game/input.ts';
 import {LATE, STAND, faces, late, ld, standIn, texture, tick, use} from './game/loading.ts';
 import {startLoop, wake} from './game/loop.ts';
 import {husks, raisePeople} from './game/people.ts';
@@ -23,6 +23,9 @@ import {begin, pause, reset} from './game/round.ts';
 import {R, W, cam, fx, gc, gs, openWorld, scene, sun} from './game/stage.ts';
 import {$, S, TEST} from './game/state.ts';
 import {expose} from './game/testing.ts';
+import {markCrags} from './game/command.ts';
+import {loadScans} from './scans.ts';
+import {GATES, SAY, SPOT, STORY} from './place.ts';
 import wayHome from './way-home.svg';
 
 // The light of the sky on everything, from a small copy of it.
@@ -102,6 +105,7 @@ async function load() {
   scene.add(sky);
   resize();
   camera(0);
+  await loadScans();
   const bakes = () => {
     bake(R);
     if (!LIGHT) bakePlumage(R);
@@ -114,7 +118,7 @@ async function load() {
   survive(lighting);
   scene.environmentIntensity = 0.5;
   gs.environmentIntensity = 0.62;
-  await tick(0.22, 'Laying the salt road');
+  await tick(0.22, SAY.laying);
   const made = await parts;
   if (!made) await running();
   openWorld(made);
@@ -137,9 +141,18 @@ async function load() {
   hangRange();
   layFoundations();
   callRoster(() => faces);
+  // How many villagers are alive, on the circle of the village.
+  if (GATES) $('caravan').insertAdjacentHTML('beforeend', '<span id="alive" class="tag"></span>');
   reset();
   resize();
+  if (GATES) {
+    // Its own story, in the same menu.
+    $('story').replaceChildren(...STORY.map(text => Object.assign(document.createElement('p'), {textContent: text})));
+    markCrags();
+  }
   $('story').insertAdjacentHTML('afterend', wayHome);
+  $(SPOT).classList.add('here');
+  offerPlaces();
   S.mode = 'menu';
   camera(0);
   husks.draw();

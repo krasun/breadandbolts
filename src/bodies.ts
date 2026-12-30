@@ -1,5 +1,6 @@
 // Footprints. Everything solid has a circle or a turned box on the ground, and people are
 // moved out of them, and off each other, before they are drawn.
+import {GATES} from './place.ts';
 import type {Flag, Husk, Solid, SolidShape, XZ} from './types.ts';
 const CELL=6,REACH=3.5,grid=new Map<number,Solid[]>(),none: Solid[]=[];
 export const SOLIDS: Solid[]=[];
@@ -39,7 +40,7 @@ export const girth=(h: Husk) =>h.type==='shield'&&!h.broken?.42:h.type==='chief'
 // Crews hold their places on the engine; men on a deck or a ladder hold theirs.
 export const fixed=(h: Husk) =>h.st==='crew'||h.tower&&!h.way?.length;
 export const skips=(h: Husk,o: Solid)=>
-  o.hood&&h.way&&!h.ally|| // The tower crews live in the hooded wagon.
+  o.hood&&h.way&&(!h.ally||GATES&&h.way.length>0)|| // The tower crews live in the hooded wagon.
   // A tower's crew may cross its footing, also on the way out after it falls.
   o.pad&&(h.tower||h.left)&&Math.hypot(o.x-(h.tower||h.left)!.x,o.z-(h.tower||h.left)!.z)<1;
 const LIMIT=8; // Metres a second, so that nobody is ever thrown.

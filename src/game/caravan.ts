@@ -1,6 +1,7 @@
 import type * as T from 'three';
 // What the round is about: the wagons, and the siege engines sent against them.
 import {V} from '../core.ts';
+import {GATES, SAY} from '../place.ts';
 import {siege} from '../siege.ts';
 import {STATION} from '../world.ts';
 import {lob, loose} from './bolts.ts';
@@ -62,10 +63,11 @@ function breach(p: Vec) {
     [5.2, 3.6]
   ].forEach(([x, z], i) => later(0.12 + i * 0.16, () => blast(V(STATION.x + x, STATION.y + 1.4, STATION.z + z))));
   fx.fire(STATION.clone(), 3.4, 40);
-  end(false, 'The ram blew the caravan apart, so kill its pushers and anyone who replaces them.');
+  end(false, SAY.ram);
 }
 export function damageConvoy(amount: number, own = false) {
-  if (S.over || S.st <= 0) return;
+  // The life of the village is that of its people, see villagers.ts.
+  if (GATES || S.over || S.st <= 0) return;
   S.st = Math.max(0, S.st - amount);
   if (!S.st) S.ownGoal = own;
 }

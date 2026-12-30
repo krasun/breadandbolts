@@ -1,4 +1,5 @@
 import type * as T from 'three';
+import {GATES,GOAT,HOUSES,PERCHES,stream} from './place.ts';
 import type {Engine, GameState, Husk, Pad} from './types.ts';
 // North is -Z. Both axes share one scale.
 // A phone draws the map small, so there the paper is denser and less worn, the markers are larger and nobody leaves the sheet.
@@ -36,7 +37,7 @@ function wear(c: CanvasRenderingContext2D){
 function background(){
   const c=chart.getContext('2d')!;c.scale(2,2);
   const paper=c.createRadialGradient(95,102,15,100,106,145);
-  paper.addColorStop(0,'#f4d8a1');paper.addColorStop(1,'#b2824b');
+  paper.addColorStop(0,GATES?'#e6dcab':'#f4d8a1');paper.addColorStop(1,GATES?'#97905c':'#b2824b');
   c.fillStyle=paper;c.fillRect(0,0,200,210);
   for(let i=0;i<3600;i++){
     c.fillStyle=i%2?'#63280c15':'#ffedc622';c.fillRect(Math.random()*200,Math.random()*210,1.1,1)
@@ -47,6 +48,13 @@ function background(){
   for(let z=-200;z<-40;z++)c.lineTo(x(4+22*Math.sin((z+62)*.017)),y(z));
   c.lineWidth=6;c.strokeStyle='#ffefbd9e';c.stroke();
   c.setLineDash([3,2]);c.lineWidth=1.3;c.strokeStyle='#82401b99';c.stroke();c.setLineDash([]);
+  if(GATES){
+    // The stream, the goat path and the houses.
+    c.beginPath();for(let i=-110;i<=110;i+=4)c.lineTo(x(i),y(stream(i)));c.lineWidth=11;c.strokeStyle='#3f7f8ccc';c.stroke();
+    c.beginPath();for(const [u,v] of GOAT)c.lineTo(x(u),y(v));c.setLineDash([2,2]);c.lineWidth=1.2;c.strokeStyle='#5a3418';c.stroke();c.setLineDash([]);
+    for(const p of PERCHES){const u=x(p.x),v=y(p.z);c.beginPath();c.moveTo(u-6,v+4);c.lineTo(u,v-6);c.lineTo(u+6,v+4);c.closePath();c.fillStyle='#6b4a2e';c.fill()}
+    for(const o of HOUSES){c.save();c.translate(x(o.x),y(o.z));c.rotate(-o.ry);c.fillStyle='#8f4a30';c.fillRect(-o.w/2,-o.d/2,o.w,o.d);c.restore()}
+  }
   for(const [u,v,r] of [[-60,-58,16],[0,6,30]]){
     for(let j=0;j<3;j++){
       c.beginPath();

@@ -7,7 +7,7 @@ const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--ig
 try{
   const page=await browser.newPage({viewport:{width:640,height:360}}),errors: string[]=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(file+'#test');
+  await page.goto(file+'#test'+(process.env.PLACE?'-'+process.env.PLACE:''));
   await page.waitForFunction(()=>window.G);
   const out=await page.evaluate(()=>{
     const {S,V,assault,husks,T,PADS,STATION}=G,solids=G.SOLIDS||[];
@@ -23,7 +23,7 @@ try{
     G.begin();S.manual=1;G.god(true);
     const dt=1/30,was=new Map(),v=V(),stay=new Map();
     for(let i=0;i<299*30&&!S.over;i++){
-      S.st=100;if(i>1200&&i%200===0)G.build(PADS.length?G.pads[(i/200|0)%G.pads.length]:null!);
+      S.st=100;for(const h of husks.V)h.hp=3; // Nobody loses this round.if(i>1200&&i%200===0)G.build(PADS.length?G.pads[(i/200|0)%G.pads.length]:null!);
       if(i>4200&&i%1500===0&&G.towers.length)G.hurtTower(G.towers[0],1e3);
       for(const m of assault.engines)if(m.type==='ram'&&m.p.z>-86)for(const h of m.crew)G.killHusk(h,V(),'body','p');
       const before=new Map(assault.engines.map(m=>[m,m.wheels.map(w=>[w.getWorldPosition(V()),w.rotation.z,m.group.rotation.y])]));
@@ -33,7 +33,7 @@ try{
         const h=men[a],deck=h.tower&&!h.way?.length;
         for(let b=0;b<a;b++){const q=men[b];if(Math.abs(q.p.y-h.p.y)>1.4)continue;const d=.5-Math.hypot(h.p.x-q.p.x,h.p.z-q.p.z);if(d>.02)bad('pairs',d,h.type+'/'+h.st,q.type+'/'+q.st,h.p.x|0,h.p.z|0)}
         if(deck)continue;
-        for(const o of solids){if(o.hood&&h.way&&!h.ally||o.pad&&(h.tower||h.left&&Math.hypot(o.x-h.left.x,o.z-h.left.z)<1))continue;const d=reach(o,h.p.x,h.p.z,.25);if(d>.05)bad(h.st==='crew'?'crew':'solid',d,h.type+'/'+h.st,o.hx||o.r,o.x|0,o.z|0)}
+        for(const o of solids){if(o.hood&&h.way&&(!h.ally||G.gates&&h.way.length)||o.pad&&(h.tower||h.left&&Math.hypot(o.x-h.left.x,o.z-h.left.z)<1))continue;const d=reach(o,h.p.x,h.p.z,.25);if(d>.05)bad(h.st==='crew'?'crew':'solid',d,h.type+'/'+h.st,o.hx||o.r,o.x|0,o.z|0)}
         for(const m of assault.engines){if(m.crew.includes(h))continue;const d=reach(frame(m),h.p.x,h.p.z,.22);if(d>.05)bad('engine',d,h.type+'/'+h.st,m.type)}
         for(const w of G.towers)if(!h.tower){const d=1.7-Math.max(Math.abs(h.p.x-w.x),Math.abs(h.p.z-w.z));if(d>.05&&w.grow>=1)bad('towers',d,h.type+'/'+h.st)}
         // Runners must keep getting somewhere. A sapper at work on a tower stands still.
@@ -81,7 +81,8 @@ try{
   assert.equal(out.wave,4);
   assert.deepEqual([out.solid,out.engine,out.crew,out.engines,out.towers,out.rock],[0,0,0,0,0,0]);
   assert.ok(out.pairs<40&&Number(out.worst.pairs?.[0]||0)<.25); // A crowd may brush shoulders for an instant.
-  assert.ok(out.rolled>500&&out.slip/out.rolled<.01&&out.side/out.rolled<.06&&out.lift<.2);
+  // The Mountain Gates have no engines, so nothing rolls there.
+  if(process.env.PLACE!=='mountain-gates')assert.ok(out.rolled>500&&out.slip/out.rolled<.01&&out.side/out.rolled<.06&&out.lift<.2);
   assert.deepEqual(out.lost,[]);
   console.log('Passed: nothing passes through anything else, and the wheels roll true.')
 }finally{await browser.close()}

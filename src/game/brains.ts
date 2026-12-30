@@ -1,6 +1,8 @@
 // What each raider does from one moment to the next. One function for each thing he can be busy with.
 import {free, seek} from '../bodies.ts';
 import {V, clamp, lerp, rnd} from '../core.ts';
+import {GATES, SAY} from '../place.ts';
+import {depthAt} from '../water.ts';
 import {chooseTarget} from '../tactics.ts';
 import {BEARER, steadiness} from '../waves.ts';
 import {STATION, height} from '../world.ts';
@@ -11,11 +13,12 @@ import {allies, duel} from './guards.ts';
 import {feed} from './notices.ts';
 import {husks, pace, turn} from './people.ts';
 import {eyeP} from './player.ts';
-import {angry, blocks, hazards, plan, relocate, stand} from './raiders.ts';
+import {angry, blocks, hazards, plan, relocate, stand, weave} from './raiders.ts';
 import {team} from './roster.ts';
 import {RAIDER_ERROR, RAIDER_SHOT, ROAM, TALL, TOWER_HIT, WRECKERS, WRECKING} from './rules.ts';
 import {snd} from './sound.ts';
 import {O, cb, cc, cd, fx} from './stage.ts';
+import {aimPoint, victim} from './villagers.ts';
 import {S} from './state.ts';
 import type {Circle, Flag, Husk, Vec} from '../types.ts';
 
@@ -89,9 +92,12 @@ function hack(h: Husk, dt: number) {
 }
 // Near the wagons, take on the closest guard, and let go of one who fell or ran.
 function matchFoe(h: Husk, hiding: Flag | undefined) {
-  if (h.foe && (h.foe.st == 'dead' || h.foe.p.distanceTo(h.p) > 9)) {
+  const villager = h.foe?.job !== undefined;
+  // He leaves a villager for a guard who comes at him.
+  if (villager && allies.some(q => q.st !== 'dead' && q.foe === h && q.p.distanceTo(h.p) < 2.4)) h.foe = null;
+  if (h.foe && (h.foe.st == 'dead' || (!villager && h.foe.p.distanceTo(h.p) > 9))) {
     h.foe = null;
-    h.blade = 0;
+    h.blade = h.knife ? 1 : 0;
     h.swg = -1;
     h.st = 'run';
     h.sap = 1;
@@ -126,7 +132,7 @@ function arrive(h: Husk, l: number) {
     if (!h.fled) {
       h.st = 'sign';
       h.wait = BEARER.stand;
-      feed('A standard-bearer by the aqueduct');
+      feed(SAY.signal);
     } else if (h.home.length > 1) {
       h.home.shift();
       plan(h);
@@ -204,6 +210,7 @@ function walk(h: Husk, d: Vec, l: number, dt: number) {
   if (by) d.set(by[0] - h.p.x, 0, by[1] - h.p.z).normalize();
   else steer(h, d, l);
   spread(h, d);
+  if (GATES && rnd() < dt * (h.knife ? 2.4 : 1.2)) weave(h);
   const flee = h.dodge > 0 && !by;
   if (flee) {
     const x = d.x,
@@ -221,6 +228,7 @@ function walk(h: Husk, d: Vec, l: number, dt: number) {
   const off = turn(h, Math.atan2(h.sx, h.sz), dt, by || flee ? 4 : 2.2);
   pace(
     h,
+    (GATES && depthAt(h.p.x, h.p.z) > 0.15 ? 0.6 : 1) * // The river slows everyone who wades through it.
     (h.stag > 0 ? h.sp * 0.35 : flee ? h.sp * 1.25 : h.sp) *
       (by ? clamp(1.2 - off * 1.3, 0.06, 0.8) : clamp(1.15 - off * 0.7, 0.2, 1)) *
       clamp(l / 1.3, 0.35, 1),
@@ -262,7 +270,9 @@ function mark(h: Husk) {
     h.aimAt === 'p'
       ? cb.copy(e).setY(e.y - 0.2)
       : h.aimAt === 'c'
-        ? cb.set(STATION.x, STATION.y + 1.6, STATION.z)
+        ? GATES
+          ? aimPoint(h, cb)
+          : cb.set(STATION.x, STATION.y + 1.6, STATION.z)
         : cb.set(h.aimAt!.x, h.aimAt!.y + (h.type !== 'lob' ? h.aimAt!.deck + 0.6 : h.aimAt!.low ? 1.5 : 3), h.aimAt!.z);
   if (h.aimAt === 'p' && S.view === 'archer') {
     const lead = Math.min(0.6, T0.distanceTo(h.p) / 65) * (h.type === 'glint' ? 0.85 : h.type === 'sling' ? 0.6 : 0.4);
@@ -301,14 +311,15 @@ function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
   const v = shot.speed;
   lob(muzzle, T0, v, d);
   const er =
-    (h.aimAt == 'p' ? lerp(RAIDER_ERROR.first, RAIDER_ERROR.last, S.wave / 4) * steadiness(team.humans) : RAIDER_ERROR.other) *
+    (h.aimAt == 'p' ? lerp(RAIDER_ERROR.first, RAIDER_ERROR.last, S.wave / 4) * steadiness(team.humans) : GATES && h.aimAt === 'c' ? RAIDER_ERROR.villager : RAIDER_ERROR.other) *
     (h.type == 'glint' ? 0.55 : h.type == 'chief' ? 0.7 : 1) *
     (h.aimAt != 'p' ? 1 : h.type == 'sling' ? [0.5, 1.4, 2.2][S.pose] : S.pose ? 1.35 : 1);
   d.x += rnd(-er, er);
   d.y += rnd(-er, er);
   d.z += rnd(-er, er);
   d.normalize();
-  loose(muzzle, d, v, {who: 'e', fire: h.type == 'lob', at: h.aimAt, stone: h.type == 'sling', dmg: shot.damage});
+  loose(muzzle, d, v, {who: 'e', fire: h.type == 'lob', at: h.aimAt, stone: h.type == 'sling', dmg: shot.damage, ...(h.hill && {spear: true})});
+  if (GATES) h.prey = null;
   snd(h.type == 'glint' ? 'xbow' : h.type == 'sling' ? 'swish' : 'twang', h.p, {g: 0.75, rank: 'far'});
   h.aimAt = null;
   h.fire = rnd(...shot.reload);
@@ -335,7 +346,12 @@ function act(h: Husk, dt: number, wrecking: number) {
     matchFoe(h, hiding);
     if (h.foe) duel(h, h.foe, dt);
     else if (h.st === 'run') run(h, dt);
-    else if (h.st === 'sap') {
+    else if (GATES && h.st === 'sap') {
+      // Among the houses he goes for the nearest villager.
+      h.foe = victim(h);
+      h.swg = -1;
+      h.cd = rnd(0.2, 0.8);
+    } else if (h.st === 'sap') {
       wreck(h, dt, wrecking);
       h.p.y = height(h.p.x, h.p.z);
       return !S.over;

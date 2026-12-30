@@ -1,6 +1,7 @@
 // The ways in, kept apart from the world so that scenery can stay clear of them.
 // Newcomers gather behind rocks 270 to 340 m out, where neither the ledge nor any tower can
 // see even a siege engine, then come around the side. [hiding place, first corner]
+import {GATES} from './place.ts';
 import type {Origin, WaveType, XZ} from './types.ts';
 export const ORIGINS: Record<Origin,[XZ,XZ]>={
   west:[[-186,-228],[-140,-222]],northwest:[[-82,-292],[-60,-282]],
@@ -16,6 +17,11 @@ export const ARRIVALS: Partial<Record<WaveType,Record<string,Way>>>={
   ram:{0:['northeast',4.4,[24,-296],[8,-255],[4.6,-212],[4.6,-178],[4.4,-156]]},
   wall:{'-8':['northwest',4.6,[-13.8,-206],[-13.8,-186],[-8,-167]],'-21':['northwest',4.6,[-23,-204],[-21,-167]],21:['northeast',4.6,[23,-214],[21,-167]]}
 };
+// No engine gets up to the Mountain Gates, and the broken bridge stands in the way of one of the shield walls.
+if(GATES){
+  delete ARRIVALS.onager;delete ARRIVALS.ballista;delete ARRIVALS.ram;
+  ARRIVALS.wall!['-8']=['northwest',4.6,[-3.6,-207],[-3.6,-184],[-8,-167]]
+}
 // After the last corner the ram and the shield walls go straight on to these lines.
 const ONWARD: Partial<Record<string,number>>={ram:-66,wall:-113};
 const LANES: {type:string;line:XZ[];half:number}[]=[];

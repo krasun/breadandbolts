@@ -5,6 +5,7 @@ import {V, clamp} from '../core.ts';
 import {resetMotion} from '../feel.ts';
 import type {Tower} from '../towers.ts';
 import {MOUND, height} from '../world.ts';
+import {GATES, PERCHES} from '../place.ts';
 import {respawn, takeMound, takeLedge} from './death.ts';
 import {build, buildWait, markM, pads, select} from './garrison.ts';
 import {cut} from './graphics.ts';
@@ -44,7 +45,7 @@ export function cmdClick(x: number, y: number) {
     // Choosing a post: the nearest marker wins, and one click takes it.
     let best = d(ledge(), 46),
       post: Tower | null = null,
-      mine = false;
+      mine: number | false = false;
     for (const q of pads)
       if (q.tw?.grow! >= 1) {
         const n = d(padCenter(q), 46);
@@ -53,18 +54,20 @@ export function cmdClick(x: number, y: number) {
           post = q.tw;
         }
       }
-    const near = nearMound(x, y);
-    if (near < best) {
-      best = near;
-      post = null;
-      mine = true;
+    for (const i of MOUNDS) {
+      const near = nearMound(x, y, i);
+      if (near < best) {
+        best = near;
+        post = null;
+        mine = i;
+      }
     }
     if (best < 46) respawn(post, mine);
     return;
   }
   const at = postAt();
   if (Math.hypot(at.x - x, at.y - y) < 30) return takeLedge();
-  if (nearMound(x, y) < 26) return takeMound();
+  for (const i of MOUNDS) if (nearMound(x, y, i) < 26) return takeMound(i);
   for (const site of pads)
     if (d(padCenter(site), 18) < 18) {
       select(site);
@@ -134,17 +137,21 @@ function padCenter(p: Pad) {
   return cb.copy(p.p).setY(p.p.y + (p.tw ? p.tw.deck + (p.tw.low ? 3.2 : 4.6) : 0.05));
 }
 // The mound's marker floats just above it, and waits at the edge of the screen when the mound is out of view.
-function moundAt() {
-  const o = mine();
+// The Mountain Gates have several, one for each crag.
+const MOUNDS = GATES ? PERCHES.map((_, i) => i) : [0];
+function moundAt(i = 0) {
+  const o = GATES ? mine(cb, i) : mine();
   o.y += 1.6;
   scr(o, cc);
   // Behind the camera, which looks down from the south.
-  if (cc.z > 1) cc.set(innerWidth / 2 + (MOUND.x < S.cx ? -innerWidth : innerWidth), innerHeight * 2, 0);
+  if (cc.z > 1) cc.set(innerWidth / 2 + ((GATES ? PERCHES[i].x : MOUND.x) < S.cx ? -innerWidth : innerWidth), innerHeight * 2, 0);
   const low = innerHeight <= 500 ? 60 : 100;
+  // Clear of the roster and the buttons.
+  if (GATES) return cc.set(clamp(cc.x, Math.min(210, innerWidth * 0.24) + safe.l, innerWidth - 60 - safe.r), clamp(cc.y, Math.min(116, innerHeight * 0.27), innerHeight - low - safe.b), 0);
   return cc.set(clamp(cc.x, 34 + safe.l, innerWidth - 34 - safe.r), clamp(cc.y, 60, innerHeight - low - safe.b), 0);
 }
-const nearMound = (x: number, y: number) => {
-  const q = moundAt();
+const nearMound = (x: number, y: number, i = 0) => {
+  const q = moundAt(i);
   return Math.hypot(q.x - x, q.y - y);
 };
 // The ledge lies behind the tower-view camera, so its marker rests at the bottom edge there.
@@ -154,6 +161,19 @@ function postAt() {
 // On whole pixels, because the browser snaps the number to them and would leave it off the middle of its circle.
 const place = (e: HTMLElement, s: T.Vector3) =>
   (e.style.transform = `translate(${Math.round(s.x)}px,${Math.round(s.y)}px) translate(-50%,-50%)`);
+const crag = (i: number) => (i ? $('mine' + i) : $('mine'));
+// The markers of the other crags are copies of the first.
+export function markCrags() {
+  const first = $('mine');
+  first.querySelector('svg')!.innerHTML = '<path d="M-8 6-2.5-6 1 0 3.5-3.5 8 6z"/>';
+  PERCHES.forEach((p, i) => {
+    const e = i ? (first.cloneNode(true) as HTMLElement) : first;
+    e.id = i ? 'mine' + i : 'mine';
+    e.classList.add('crag');
+    e.querySelector('em')!.textContent = p.name;
+    if (i) first.parentElement!.append(e);
+  });
+}
 export function panel() {
   const c = S.view === 'cmd',
     p = S.sel,
@@ -175,8 +195,8 @@ export function panel() {
     e.className = 'pd' + (q.tw ? ' tw' : '');
     e.innerHTML = q.tw ? `<b>${q.tw.men.length}</b>${S.dead ? `<em>${towerName(q.tw)}</em>` : ''}` : '';
   }
-  for (const [id, at] of [['post', postAt], ['mine', moundAt]] as const) {
-    const e = $(id);
+  const marks: [HTMLElement, () => T.Vector3][] = [[$('post'), postAt], ...MOUNDS.map((i): [HTMLElement, () => T.Vector3] => [crag(i), () => moundAt(i)])];
+  for (const [e, at] of marks) {
     if (!c || S.dead === 1) {
       if (!e.hidden) e.hidden = true;
       continue;

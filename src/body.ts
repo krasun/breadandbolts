@@ -82,7 +82,7 @@ const hang=(y0: number,y1: number,k=.95)=>(x: number,y: number)=>{const q=.04+k*
 const crease=(x: number,y: number,z: number,f: number,s: number)=>{const a=Math.atan2(z,x),w=noise(x*16+s,y*13+z*11)*6,q=1-Math.abs(Math.sin(y*f*1.25+a*1.7+w+s)),r=1-Math.abs(Math.sin(y*f*.7-a*2.3+w*1.4+s*2));return q*q*q*.75+r*r*r*.6-.45};
 const skinTone=(c: number,stub: number)=>(i: number,x: number,y: number,z: number,b: number[])=>{const E=J.eyeL;if(i>=info.eye){const e=x>0?J.eyeL:J.eyeR,d=Math.hypot(x-e.x,y-e.y)/.0125,f=z>e.z;return f&&d<.18?[.01,.008,.006]:f&&d<.46?[.12,.055,.022]:[.32,.27,.225]}const n=noise(x*60+3,y*60+z*50),m=.86+.24*n;let r=b[0]*m,g=b[1]*m,l=b[2]*m;if(y>E.y-.16&&z>.05){const nose=Math.exp(-((x/.022)**2+((y-E.y+.040)/.022)**2)),ck=Math.exp(-(((Math.abs(x)-.045)/.02)**2+((y-E.y+.045)/.022)**2));r*=1+.16*(nose+ck);g*=1-.08*(nose+ck);l*=1-.10*(nose+ck);const br=Math.exp(-(((y-E.y-.0215-.10*Math.abs(Math.abs(x)-.03)*-1)/.0052)**2))*sstep(.006,.012,Math.abs(x))*sstep(.056,.046,Math.abs(x))*sstep(.12,.13,z);r=lerp(r,.035,br*.9);g=lerp(g,.022,br*.9);l=lerp(l,.015,br*.9);if(stub){const s=sstep(E.y-.050,E.y-.064,y)*sstep(E.y-.17,E.y-.12,y)*stub*(.6+.5*n);r=lerp(r,.055,s);g=lerp(g,.034,s);l=lerp(l,.022,s)}}const socket=Math.exp(-(((Math.abs(x)-.03)/.024)**2+((y-E.y)/.014)**2))*sstep(.09,.125,z);
   const shade=1-.38*socket;return[r*shade,g*shade,l*shade]};
-export function outfits(){load();const {wt,along,P,n}=B,E=J.eyeL,OUT={} as Record<'rA' | 'rB' | 'gA' | 'gT', T.BufferGeometry>;const SK=0xd9a588,LE=0x5a3a24,DK=0x3d281a,BR=0xb98f45,HD=(i: number)=>wt(i,2),ARM=(i: number)=>wt(i,3)+wt(i,4),FA=(i: number)=>wt(i,5)+wt(i,6),HA=(i: number)=>wt(i,7)+wt(i,8),TR=(i: number)=>wt(i,0)+wt(i,1),TH=(i: number)=>wt(i,9)+wt(i,10),SH=(i: number)=>wt(i,11)+wt(i,12),FT=(i: number)=>wt(i,13)+wt(i,14),isEye=(i: number)=>i>=info.eye;
+export function outfits(village=false){load();const {wt,along,P,n}=B,E=J.eyeL,OUT={} as Record<'rA' | 'rB' | 'gA' | 'gT' | 'vM' | 'vW', T.BufferGeometry>;const SK=0xd9a588,LE=0x5a3a24,DK=0x3d281a,BR=0xb98f45,HD=(i: number)=>wt(i,2),ARM=(i: number)=>wt(i,3)+wt(i,4),FA=(i: number)=>wt(i,5)+wt(i,6),HA=(i: number)=>wt(i,7)+wt(i,8),TR=(i: number)=>wt(i,0)+wt(i,1),TH=(i: number)=>wt(i,9)+wt(i,10),SH=(i: number)=>wt(i,11)+wt(i,12),FT=(i: number)=>wt(i,13)+wt(i,14),isEye=(i: number)=>i>=info.eye;
   const ta=(i: number)=>ARM(i)+FA(i)<.30?-1:P[i*3]>0?along(i,'shL','elL'):along(i,'shR','elR'),tf=(i: number)=>P[i*3]>0?along(i,'elL','wrL'):along(i,'elR','wrR'),ts=(i: number)=>P[i*3]>0?along(i,'kneeL','ankL'):along(i,'kneeR','ankR');
   const waist=ringR(.985,.05),hips=[.92,.85,.78,.70].map(y=>ringR(y));
   // a hanging cloth clears the hips below it
@@ -180,7 +180,12 @@ export function outfits(){load();const {wt,along,P,n}=B,E=J.eyeL,OUT={} as Recor
   // Shadow casters lead the far index, so one draw range serves both passes.
   const dress=(L: Piece[])=>{const g=mergeGeometries(L.map(p=>p.near)),F=L.filter(p=>p.far).sort((a,b)=>b.shade-a.shade),f=mergeGeometries(F.map(p=>p.far!));f.userData.shade=F.reduce((s,p)=>s+(p.shade?p.far!.index!.count:0),0);g.userData.far=f;return g};
   OUT.rA=dress(raider(0));OUT.rB=dress(raider(1));const plait=braid();OUT.gA=dress([...mail,helm(hm.crest),crest(),plait]);OUT.gT=dress([...mail,helm(hm.plain),...quiver(),plait]);
-  OUT.gA.userData.roman=OUT.gT.userData.roman=true;smoothed.clear();
+  OUT.gA.userData.roman=OUT.gT.userData.roman=true;
+  // The people of the village: a belted tunic to the knee, or a long skirt under a shorter tunic and a shawl.
+  if(village){const bare=(x: number,y: number,z: number)=>line(x,y,z)>.034;
+    OUT.vM=dress([skin(.55,1,0,bare),tunic(LINEN,.55,.018,.0165,.018,{...MT.linen,tn:1}),skirt(waist,1.0,.60,.34,.030,{c:LINEN,...MT.linen,tn:1,hem:.93}),legs(0x75634c,1,.62,MT.wool),wraps(0x9c8a68,.40,.74),...boots(0x4a2f1d,.64),girdle(.995,.020,.036,{c:LE,...MT.leather}),buckle(.995,.036),pouch(),...hair(),...beard(1)]);
+    OUT.vW=dress([skin(.55,1,0,bare),tunic(LINEN,.66,.018,.0165,.016,{...MT.linen,tn:1}),skirt(waist,1.0,.16,.42,.030,{c:0xffffff,...MT.wool,tn:3}),...boots(0x4a2f1d,.64),girdle(1.0,.044,.030,{...MT.wool,tn:3},.007),scarf(0xffffff,3),...hair(),plait])}
+  smoothed.clear();
   // Older outfits drew this many values here. Raids still depend on the sequence that follows.
   return OUT}
 export function spend(){for(let i=0;i<22832;i++)rnd()}
@@ -324,7 +329,7 @@ void RE_Direct_Body(const in IncidentLight directLight,const in vec3 geometryPos
 #define RE_Direct RE_Direct_Body`;
 const PAINT=`seat();vM=aMat;vO=position;vK=int(aMat.z+.01);vE=max(0.,aMat.z-float(vK));vH=vec3(0.);if(vK==CARD){vH=color.rgb;vColor.rgb=vec3(1.);}
       const vec3 DYE[7]=vec3[](${DYE.map(v3)}),ACC[6]=vec3[](${ACC.map(v3)}),HAIRS[12]=vec3[](${HAIRS.map(c=>`vec3(${c})`)}),SKINT[12]=vec3[](${SKINT.map(c=>`vec3(${c})`)});
-      vec4 tI=at(${W-1});int kind=int(aTn),type=int(tI.x+.5);bool roman=at(${W-3}).w>1.6;float worn=pick(7.7);
+      vec4 tI=at(${W-1});int kind=int(aTn),type=int(tI.x+.5);bool roman=mod(at(${W-3}).w,4.)>1.6;float worn=pick(7.7);
       if(kind==1||roman&&kind==3)vColor.rgb*=roman?mix(vec3(.80,.82,.86),vec3(1.16,1.36,1.30),worn):vK==LINEN?type==5?vec3(.085,.060,.055):DYE[int(pick(2.9)*6.99)]*mix(.80,1.12,worn):mix(vec3(.66,.62,.62),vec3(1.14,1.02,.88),pick(9.1));
       else if(kind==2)vColor.rgb*=SKINT[man()]*tI.a*mix(.80,1.,smoothstep(1.40,1.52,position.y));
       else if(type==5&&(kind==3||kind==17)&&!roman)vColor.rgb*=kind==3?vec3(.055,.040,.036):vec3(.26,.040,.028);

@@ -2,6 +2,7 @@
 // to one defender, a caravan guard or a tower crewman. A soldier who dies leaves the roster
 // for good. Later defenders fill seats nobody has held, and once those run out every new
 // tower crewman gets a seat of his own. Later a joining player will take over a seat.
+import {SAY} from './place.ts';
 import type {Husk, Seat, SeatInfo} from './types.ts';
 export const SEATS: SeatInfo[]=([
   ['Lucius Aemilius',0],['Gaius Valerius',1],['Marcus Junius',4],['Fabia Prisca',8],
@@ -50,7 +51,7 @@ export function makeTeam(root: HTMLElement,wagon: HTMLElement,faces: () => Portr
     return {r,pic,i,seat,tint:TINT[i&&1+(i-1)%(TINT.length-1)],human:i===0,test:false,h:null,st:'',label:'',w:-1}};
   let rows: Seat[]=SEATS.map(row),recruits=0;
   const cart: Gauge={r:wagon,w:-1};
-  wagon.title=wagon.ariaLabel='Caravan';
+  wagon.title=wagon.ariaLabel=SAY.charge;
   // Crop portraits from the atlas the crowd already loaded, so the file is fetched once.
   // Centre each crop on the face, from the eye marks the crowd shader uses (3762 by 1254 px atlas).
   // The lower faces sit a little low so no crop reaches the portrait above, which would spoil the backdrop.

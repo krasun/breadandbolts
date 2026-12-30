@@ -4,12 +4,17 @@
 import * as T from 'three';
 import {U,SKY,clamp} from './core.ts';
 import {FILM,LIGHT} from './light.ts';
+import {GATES,LEVEL as BROOK} from './place.ts';
 import type {Flag, Height} from './types.ts';
 
 // Centre, reach and level. The lowest ground lies about fifteen and thirty centimetres under water.
-export const POOLS=[{x:50,z:-113,r:27,y:.135},{x:51,z:-182,r:33,y:.335}];
-const LEVEL=.2; // one mirror serves both: from afar nobody sees ten centimetres
+export const POOLS=GATES?[{x:0,z:-193,r:150,y:BROOK}]:[{x:50,z:-113,r:27,y:.135},{x:51,z:-182,r:33,y:.335}];
+const LEVEL=GATES?BROOK:.2; // one mirror serves both: from afar nobody sees ten centimetres
 let ground: Height | null=null;
+// The river runs west. White water gathers where it is shallow and in long streaks that the current draws out.
+const RAPIDS=`vec2 fl=vec2(p.x+time*1.15,p.y);float s1=texture2D(tN,fl*vec2(.035,.21)).r,s2=texture2D(tN,vec2(p.x+time*1.9,p.y)*vec2(.09,.62)+.3).r,s3=texture2D(tN,fl*.55).r;
+ float white=smoothstep(.17,.03,d+(s3-.5)*.16)*smoothstep(.42,.60,s2*.6+s3*.4)+smoothstep(.58,.72,s1*.62+s2*.38)*.42*smoothstep(.02,.16,d);white=clamp(white,0.,1.);
+ c=mix(c,vec3(.36,.41,.48)*(.6+.7*s3),white*.8);a=max(a,white*.85);`;
 // How deep the water is at a point, or nil.
 export function depthAt(x: number,z: number){for(const p of POOLS)if((x-p.x)**2+(z-p.z)**2<p.r*p.r){const d=p.y-ground!(x,z);if(d>.015)return d}return 0}
 
@@ -17,7 +22,7 @@ export interface Water extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
   reflect?:(R: T.WebGLRenderer,cam: T.PerspectiveCamera,w: number,h: number,on: boolean,calm: Flag | undefined)=>void;
 }
 export function pools(scene: T.Scene,height: Height){
-  ground=height;const P: number[]=[],D: number[]=[],I=[],box=new T.Box3(),step=LIGHT?1.5:.6;
+  ground=height;const P: number[]=[],D: number[]=[],I=[],box=new T.Box3(),step=LIGHT?1.5:GATES?.9:.6;
   for(const p of POOLS){
     // flood out from the deepest point, so other hollows within reach stay dry
     const n=Math.ceil(p.r*2/step)+1,X=(i: number)=>p.x+(i-(n-1)/2)*step,Z=(j: number)=>p.z+(j-(n-1)/2)*step,d=new Float32Array(n*n),wet=new Uint8Array(n*n);let low=0;
@@ -43,9 +48,10 @@ void main(){
  #endif
  float glint=pow(max(dot(up,sun),0.),420.)*9.;
  // brine is milky green over a pale bed, and goes brown where it runs out
- float bed=max(d,0.),murk=1.-exp(-bed*11.);vec3 body=mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed));
+ float bed=max(d,0.),murk=1.-exp(-bed*11.);vec3 body=${GATES?'mix(vec3(.085,.085,.062),vec3(.018,.046,.050),smoothstep(.03,.30,bed))':'mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed))'};
  float shore=smoothstep(.0,.022,d+(texture2D(tN,p*.31).r-.5)*.035);
  c=c*mir+vec3(1.,.8,.55)*glint+body*murk*.92*(1.-mir);float a=1.-(1.-mir)*(1.-murk*.8);
+ ${GATES?RAPIDS:''}
  vec4 h=air(e,far,fogD,sun);
  #ifdef LIGHT
  c=film(c/max(a,.01))*a;h.rgb=film(h.rgb);
@@ -84,5 +90,5 @@ void main(){
   return water
 }
 // The bank: how wet the ground is and where salt has dried in a crust, for the ground's own shader.
-export const BANK=`{float dw=9.,rb=(b.r-.5)*.05+(c.r-.5)*.03;${POOLS.map(p=>`{float s=smoothstep(${p.r}.,${p.r-5}.,length(p-vec2(${p.x}.,${p.z}.)));if(s>0.)dw=min(dw,vW.y-${p.y.toFixed(3)}+(1.-s)*.5);}`).join('')}
+export const BANK=GATES?`{float dw=vW.y-${BROOK}+(b.r-.5)*.10;if(dw<.5&&vW.z<-120.){float near1=smoothstep(.42,.05,dw);col=mix(col,vec3(.34,.32,.28)*(.55+.9*c.r),near1*.85*(1.-wall));wet=smoothstep(.12,.0,dw)*(1.-wall);col*=mix(1.,.5,wet);}}`:`{float dw=9.,rb=(b.r-.5)*.05+(c.r-.5)*.03;${POOLS.map(p=>`{float s=smoothstep(${p.r}.,${p.r-5}.,length(p-vec2(${p.x}.,${p.z}.)));if(s>0.)dw=min(dw,vW.y-${p.y.toFixed(3)}+(1.-s)*.5);}`).join('')}
  if(dw<.5){float crust=smoothstep(.02,.05,dw+rb)*smoothstep(.17,.07,dw+rb*1.6);col=mix(col,vec3(.93,.89,.84)*(.74+.42*c.r),crust*.80*(1.-wall));wet=smoothstep(.055,.0,dw+rb*.6)*(1.-wall);col*=mix(vec3(1.),vec3(.47,.50,.52),wet);}}`;

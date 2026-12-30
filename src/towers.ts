@@ -5,6 +5,7 @@ import {LIGHT} from './light.ts';
 import {height} from './world.ts';
 import {ARCHER, REPAIRED} from './game/rules.ts';
 import {path} from './bodies.ts';
+import {GATES,HOUSES,at,doorstep} from './place.ts';
 import {Timber,sheet,coil,cord,nail,paint,mark,sway,hue} from './wagons.ts';
 import type {Husks} from './actors.ts';
 import type {Geometry,Husk,PartOptions,Vec,XZ} from './types.ts';
@@ -12,7 +13,11 @@ const W=0x6b482d,D=0x4a3222,L=0x86603d;export const DECK=5.6;
 // The archer tower is low, broad and roofless: a deck the raiders cannot knock over so fast.
 export const LOW=2.5;
 // New crews come out of the hooded wagon: its bed, its open tail, then the clear way to the tower.
-const BED: XZ=[-.6,-60.2],TAIL: XZ=[-2.9,-61.9];
+// At the Mountain Gates they live in one of the houses and come out of its door.
+export const HOME=HOUSES.find(o=>o.kind==='crew')!;
+// Out of the door, then around the corner of the house, for those who go to the road side of the village.
+export const ROUND: XZ[]=[doorstep(HOME,1.1),at(HOME,HOME.w/2+1.2,HOME.d/2+1),at(HOME,HOME.w/2+1.2,-HOME.d/2-1.2)];
+export const BED: XZ=GATES?doorstep(HOME,-1):[-.6,-60.2];export const TAIL: XZ=GATES?doorstep(HOME,1.1):[-2.9,-61.9];
 // Every piece has the share of tower life at which it breaks off. The legs, deck and
 // ladder poles have none, so the frame stands until the tower falls.
 const tag=(k: Frame,lo=0,hi=lo)=>{k.at??=[];for(let i=k.at.length;i<k.g.length;i++)k.at.push(lo+(hi-lo)*hash(i,7))};
@@ -130,9 +135,9 @@ export class Tower{
   declare burn?: number;
   constructor(scene: T.Scene,husks: Husks,x: number,z: number,old=false,low=false){const xb=low?2:old?0:1;this.scene=scene;this.husks=husks;this.xb=1;this.old=old;this.low=low;this.deck=low?LOW:DECK;this.x=x;this.z=z;this.y=height(x,z);this.max=this.hp=low?ARCHER.life:old?60:REPAIRED;this.mat=hullMat({side:T.DoubleSide});this.mat.userData.soil=1;this.char=this.mat.userData.burn={value:0};const {mesh,parts}=G[xb]??=geo(xb);this.parts=parts;this.n=parts.length;this.shown=1;this.jolt=this.t=this.down=0;this.way=rnd(6.283);this.m=new T.Mesh(mesh,this.mat);this.m.onBeforeRender=this.m.onBeforeShadow=()=>mesh.setDrawRange(0,this.n?parts[this.n-1].end:0);this.m.castShadow=this.m.receiveShadow=true;this.m.position.set(x,this.y,z);this.m.scale.y=.02;scene.add(this.m);this.grow=0;this.men=[];this.range=low?ARCHER.range:60;this.focus=null;this.pt=null}
   add(){const i=SLOTS.findIndex((_,j)=>!this.men.some((h: Husk) =>h.slot===j));if(i<0)return;const h=this.husks.guard(V(this.x+SLOTS[i][0],this.y+this.deck+.05,this.z+SLOTS[i][1]));h.tower=this;h.type=this.low?'husk':'glint';h.fire=.4+i*.35;h.yaw=Math.PI;h.slot=i;this.men.push(h);
-    if(!this.old){h.p.set(BED[0]-.33+i*.66,height(...BED)+1.06,BED[1]-.23+i*.46);h.f=null;h.yaw=Math.atan2(TAIL[0]-BED[0],TAIL[1]-BED[1]);h.wait=i*1.1;
+    if(!this.old){h.p.set(BED[0]-.33+i*.66,height(...BED)+(GATES?0:1.06),BED[1]-.23+i*.46);h.f=null;h.yaw=Math.atan2(TAIL[0]-BED[0],TAIL[1]-BED[1]);h.wait=i*1.1;
       const foot: XZ=[this.x,this.z+2.05];
-      h.way=[TAIL,...path(...TAIL,...foot,{r:.6,far:1e3,skip:o=>o.hood||o.pad&&o.x===this.x&&o.z===this.z})];if(h.way!.at(-1)!==foot)h.way!.push(foot)}
+      h.way=[TAIL,...path(...TAIL,...foot,{r:.6,far:1e3,skip:o=>!GATES&&o.hood||o.pad&&o.x===this.x&&o.z===this.z})];if(h.way!.at(-1)!==foot)h.way!.push(foot)}
     return h}
   // A crewman runs to the ladder, climbs it and steps to his place. True once he stands there.
   climb(h: Husk,dt: number){

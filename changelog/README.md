@@ -2,6 +2,13 @@
 
 What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newest first.
 
+## 30 December 2026: a second place to defend
+
+- **The Mountain Gates.** A small village in a snowy pass took your group in, and raiders are coming down on it. Protect its fifteen people instead of a caravan. The village's life is the health of all of them, and your own bolts can hurt them too.
+- **New ground.** Shoot from the ledge or from one of three posts on the mountains, much closer to the raiders. A river slows whoever wades it, and stacks of logs can be sent rolling down the slopes.
+- **New raiders.** Fast knife runners go for the people. They have half the life of other raiders and come in larger numbers. No rams or onagers come up here.
+- **Choose on the map.** The menu's map now shows both places. Click the other one to go there; the game asks first, because that restarts it. The map needs a window at least 1280 pixels wide. Elsewhere the village opens at [/mountain-gates](https://breadandbolts.dmytrokrasun.com/mountain-gates).
+
 ## 29 December 2026: a safer graphics setting
 
 - **Automatic is now called Adaptive.** It works as before: it starts with full graphics where it can, and picks Light for your next visit if your computer cannot keep up.

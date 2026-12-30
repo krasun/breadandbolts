@@ -1,6 +1,7 @@
 // Helper threads make the people, the weapon and the engines while the page builds the world.
 import {BUILT} from './built.ts';
 import {LIGHT} from './light.ts';
+import {GATES} from './place.ts';
 import {unpack} from './parcel.ts';
 const jobs=['arbalest','people','engines'];
 let ready=()=>{};
@@ -23,7 +24,7 @@ function start(job: string){
 }
 // Without workers everything is still made on this thread, later.
 export const helped: Promise<unknown>=LIGHT||typeof Worker==='undefined'?Promise.resolve():Promise.race([(globalThis as unknown as {ME: ()=>Promise<string>}).ME(),new Promise<never>((_,fail)=>{setTimeout(fail,15000)})]).then(async me=>{
-  url=URL.createObjectURL(new Blob([me],{type:'text/javascript'}));
+  url=URL.createObjectURL(new Blob([GATES?'var PLACE="mountain-gates";':'',me],{type:'text/javascript'}));
   await Promise.all(jobs.map(start));
   URL.revokeObjectURL(url)
 }).catch(()=>{});

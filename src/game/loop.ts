@@ -2,6 +2,7 @@
 import {ambience} from '../audio.ts';
 import {U, clamp, lerp, rnd} from '../core.ts';
 import {advance, pace as worldPace} from '../feel.ts';
+import {GATES} from '../place.ts';
 import {height} from '../world.ts';
 import {drawArrows, flyArrows, trails} from './bolts.ts';
 import {brains} from './brains.ts';
@@ -14,6 +15,7 @@ import {adapt, draw, needsResize, probing, resize} from './graphics.ts';
 import {guards} from './guards.ts';
 import {gunPose} from './gun.ts';
 import {hud} from './hud.ts';
+import {drawLogs, rollLogs} from './logs.ts';
 import {husks} from './people.ts';
 import {idleSelf, player} from './player.ts';
 import {alive} from './raiders.ts';
@@ -25,10 +27,11 @@ import {TRACK, cue, track} from './soundtrack.ts';
 import {R, W, aura, cam, contacts, flock, fx} from './stage.ts';
 import {S, runTimers} from './state.ts';
 import {balStep, range} from './targets.ts';
+import {drawProps, villagers} from './villagers.ts';
 
 // Sand on the wind and the brazier in the camp.
 function weather(dt: number) {
-  if (rnd() < dt * 5) {
+  if (!GATES && rnd() < dt * 5) {
     const x = rnd(-80, 60),
       z = -rnd(32, 171),
       wind = 3.5 + 1.4 * Math.sin(0.43 * S.t + z * 0.08);
@@ -77,6 +80,8 @@ export function step(rdt: number, elapsed = rdt) {
     moveEngines(dt, towers);
     brains(dt);
     guards(dt);
+    villagers(dt);
+    rollLogs(dt);
     towerStep(dt);
     flyArrows(dt);
     weather(dt);
@@ -95,6 +100,8 @@ export function step(rdt: number, elapsed = rdt) {
   team.step(husks.G, rdt);
   aura.update(team.friends, S.t);
   husks.draw();
+  drawProps();
+  drawLogs();
   drawArrows();
   trails.draw(trailed(), S.chain, !S.ac);
   fx.step(dt, cam);

@@ -2,6 +2,7 @@ import {V,rnd,clamp} from './core.ts';
 import {height,STATION,OBST} from './world.ts';
 import {ORIGINS,ARRIVALS} from './routes.ts';
 import {free} from './bodies.ts';
+import {GATES,GOAT,underBridge} from './place.ts';
 import type {Aim, GameState, Husk, Origin, Vec, WaveType, XZ} from './types.ts';
 import type {Tower} from './towers.ts';
 
@@ -79,6 +80,7 @@ export function flank(h: Husk,player: Vec,sites: Vec[],raiders: Husk[],towers: T
 // Pick a target before drawing and commit to it through the release.
 export function chooseTarget(h: Husk,towers: Tower[],s: GameState): Aim{
   if(h.type==='lob')return towers.filter(w=>w.grow>=1&&!w.burn&&w.m.position.distanceTo(h.p)<85).sort((a,b)=>b.men.length-a.men.length)[0]||'c';
+  if(GATES&&h.keen&&rnd()<.72)return 'c';
   const reach=!s.dead&&(h.type!=='sling'||h.p.distanceTo(s.p)<115);
   if(h.type==='sling'&&reach&&s.view==='archer'&&(s.pose!==2||rnd()<.3))return 'p';
   const marksman=h.type==='glint'||h.type==='chief';
@@ -108,7 +110,7 @@ export const hiding=(type: WaveType,side: number,from: Origin)=>ARRIVALS[type]?a
 export const wallLane=(wave: number) =>wave===3?21:wave===4?-21:-8;
 
 // Route reinforcements behind actual piers, then through adjacent arches.
-export function entry(side: number,actors: Husk[],from: Origin | null){
+export function entry(side: number,actors: Husk[],from: Origin | null,high=false){
   const lanes=side===-1?[4,5,6,7]:side===1?[12,13,14,15]:[8,9,10,11];
   let best,space=-1;
   for(const i of lanes){
@@ -117,7 +119,7 @@ export function entry(side: number,actors: Husk[],from: Origin | null){
     for(const h of actors)if(h.st!=='dead')clearance=Math.min(clearance,(h.p.x-x)**2+(h.p.z-z+5)**2);
     if(clearance>space){best={x,z};space=clearance}
   }
-  const {x,z}=best!,dir=rnd()<.5?1:-1;
+  const {x,z}=best!,dir=GATES&&underBridge(x-4.6)?1:GATES&&underBridge(x+4.6)?-1:rnd()<.5?1:-1;
   const gate=V(x+dir*4.6,0,z-2.8);
   if(!from)return {start:V(x,height(x,z-5),z-5),route:[gate]};
   const [[u,v],[p,q]]=ORIGINS[from];let sx,sz,room=-1;
@@ -127,7 +129,10 @@ export function entry(side: number,actors: Husk[],from: Origin | null){
     for(const h of actors)if(h.st!=='dead')gap=Math.min(gap,Math.hypot(h.p.x-a,h.p.z-b));
     if(gap>room){sx=a;sz=b;room=gap}
   }
-  return {start:V(sx,height(sx!,sz!),sz),route:[V(p+rnd(-3,3),0,q+rnd(-3,3)),gate]}
+  const corner=V(p+rnd(-3,3),0,q+rnd(-3,3)),start=V(sx,height(sx!,sz!),sz);
+  // At the Mountain Gates every other raider from the east takes the goat path above the field.
+  if(GATES&&side===1&&(rnd()<.5||high))return {start,route:[corner,...GOAT.map(([x,z])=>V(x+rnd(-.7,.7),0,z))]};
+  return {start,route:[corner,gate]}
 }
 // Open ground south of the arches where a standard-bearer shows himself: clear of ruins
 // and towers. The ledge is high, so only towers and things close to him can hide him from it.

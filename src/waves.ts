@@ -1,15 +1,26 @@
 // The attack. Every group is [count, type, delay in seconds, side], with side -1 west, 1 east.
 // An optional last entry is a one-sentence subheadline for the wave's banner.
 // Numbers grow wave by wave, then again for every human beyond the first.
+import {GATES, SAY} from './place.ts';
 import type {Group, WaveType} from './types.ts';
 export type Wave=[start: number,title: string,groups: Group[],note?: string];
 export const WAVES: Wave[]=[
   [45,'Dust on the road',[[2,'husk',0,-1],[3,'husk',7,1],[2,'husk',18,-1],[2,'husk',23,1],[3,'husk',26,1]]],
   [75,'Both sides',[[2,'husk',0,-1],[1,'wall',3],[2,'husk',8,1],[2,'shield',12,-1],[2,'sling',15,1],[2,'husk',20,1],[3,'husk',24,-1],[2,'shield',34,1],[2,'husk',36,1],[2,'husk',40,-1]]],
-  [125,'Oil and flame',[[2,'lob',0],[2,'husk',5],[2,'sapper',1,1],[1,'smoke',2,-1],[1,'ram',10],[2,'sling',8,-1],[2,'lob',14,-1],[2,'husk',19,-1],[1,'glint',22,1],[3,'husk',26,1],[2,'sapper',34,-1],[1,'smoke',35,1],[1,'glint',38,-1],[2,'lob',42,1],[3,'husk',48],[2,'husk',52,-1]],'A ram is coming. Shoot the men pushing it before they reach your wagons.'],
+  [125,'Oil and flame',[[2,'lob',0],[2,'husk',5],[2,'sapper',1,1],[1,'smoke',2,-1],[1,'ram',10],[2,'sling',8,-1],[2,'lob',14,-1],[2,'husk',19,-1],[1,'glint',22,1],[3,'husk',26,1],[2,'sapper',34,-1],[1,'smoke',35,1],[1,'glint',38,-1],[2,'lob',42,1],[3,'husk',48],[2,'husk',52,-1]],SAY.ramNote],
   [187,'The masked host',[[1,'onager',0,-1],[1,'ballista',4],[2,'glint',0],[3,'husk',3],[1,'wall',8],[2,'sling',10,1],[2,'lob',13,1],[2,'glint',16,-1],[3,'husk',21,1],[3,'husk',28,-1],[2,'sling',34,-1],[2,'husk',38,-1],[2,'glint',42,1],[1,'wall',50],[2,'lob',56,-1],[3,'husk',60,1],[2,'husk',65,-1]]],
   [264,'Tacfarinas',[[1,'chief',0],[1,'onager',0,1],[1,'wall',0],[1,'smoke',1,1],[1,'sapper',2,-1],[2,'glint',3],[3,'husk',6,-1],[2,'sling',7,1],[2,'lob',9,1],[1,'glint',11,1],[1,'glint',11,-1],[3,'husk',14,1],[3,'husk',18,-1]]]
 ];
+// The Mountain Gates see no engines. Archers, hillmen with javelins and packs of knife runners come instead.
+if(GATES)([
+  [[4,'knife',9,-1],[2,'hill',13,1],[3,'husk',16,-1],[3,'knife',22,1]],
+  [[2,'hill',9,1],[3,'husk',12,-1],[5,'knife',17,1],[1,'glint',22,-1],[3,'husk',27,1],[2,'hill',33,-1],[5,'knife',39,-1]],
+  [[3,'husk',9,1],[6,'knife',14,-1],[2,'hill',20,1],[2,'glint',24,-1],[4,'husk',29,-1],[6,'knife',36,1],[2,'hill',42,-1],[2,'husk',47,1]],
+  [[3,'husk',8,-1],[2,'hill',12,1],[6,'knife',17,1],[4,'husk',25,1],[2,'glint',31,-1],[6,'knife',38,-1],[2,'hill',44,-1],[3,'husk',50,-1],[6,'knife',60,1]],
+  [[6,'knife',4,-1],[2,'hill',5,1],[4,'husk',8,1],[6,'knife',13,1],[2,'hill',15,-1],[3,'husk',18,-1]]
+] as Group[][]).forEach((g,i)=>{
+  WAVES[i][2]=[...WAVES[i][2].filter(([,type,delay])=>!['ram','onager','ballista'].includes(type)&&(type!=='husk'||delay<8)),...g]
+});
 // Each extra human draws a squad onto the flanks: runners first, marksmen from wave three.
 const SQUAD: [count: number,type: WaveType][][]=[[[2,'husk']],[[2,'husk'],[1,'sling']],[[2,'husk'],[1,'sling'],[1,'glint']],[[2,'husk'],[1,'sling'],[2,'glint']],[[3,'husk'],[1,'sling'],[2,'glint']]];
 export function groups(wave: number,humans=1){

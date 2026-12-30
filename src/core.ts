@@ -2,6 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loosen,roundedBox} from './fast.ts';
 import {LIGHT,hull} from './light.ts';
+import {GATES} from './place.ts';
 import type {Geometry, PartOptions, Uniforms, XYZ} from './types.ts';
 export const V=(x=0,y=0,z=0):T.Vector3=>new T.Vector3(x,y,z);
 export const clamp=(x:number,a=0,b=1):number=>x<a?a:x>b?b:x, lerp=(a:number,b:number,t:number):number=>a+(b-a)*t;
@@ -21,17 +22,18 @@ export const SUN=V(-.74,.61,-.36).normalize();
 export const PH: Record<TextureKey,T.IUniform>={pFaces:{value:null},pS:{value:null},pR:{value:null},pP:{value:null},pL:{value:null},nR:{value:null},nS:{value:null},nP:{value:null},sky:{value:null},pQuill:{value:null}};
 export const U: Record<'time'|'tN'|'tM'|'tG'|'tR'|'sun'|'fogD'|'depth',T.IUniform>={time:{value:0},tN:{value:null},tM:{value:null},tG:{value:null},tR:{value:null},sun:{value:SUN},fogD:{value:.00125},depth:{value:null}};
 // Air colour and depth, shared by the sky dome, the fog and the particles.
-export const SKY=`
+export const SKY=`${GATES?`// Dusk at the Gates: a last glow low by the sun, and blue night coming from the other side.
+vec3 dusk(float y,float k){float w=.5+.5*k;return mix(mix(vec3(.30,.36,.60),vec3(1.02,.56,.42),w*w),mix(vec3(.17,.23,.46),vec3(.42,.36,.50),w*w),smoothstep(0.,.55,y));}`:''}
 vec3 skyBase(vec3 d,vec3 sun){float y=max(d.y,0.),k=dot(d,sun),s=max(k,0.),h=.5+.5*k,w=h*h*(.8+.2*h),q=s*s*s*s*s*s;
  vec3 c=mix(mix(vec3(.56,.61,.68),vec3(1.26,.92,.60),w),mix(vec3(.34,.50,.73),vec3(.70,.70,.68),w),smoothstep(0.,.24,y));c=mix(c,vec3(.10,.23,.47),smoothstep(.12,.8,y));
- c+=vec3(1.,.76,.46)*(q*.18+q*q*q*q*q*q*s*s*s*s*.34);return c;}
+ c+=vec3(1.,.76,.46)*(q*.18+q*q*q*q*q*q*s*s*s*s*.34);return c${GATES?'*dusk(y,k)':''};}
 // Two airs: thin blue air that grows with distance alone, and warm dust that settles.
 // Rims stay clear and cool while the foot of every ridge sinks into the dust before the next.
 vec4 air(vec3 fv,float dist,float density,vec3 sun){float dy=fv.y*dist/24.;dy=abs(dy)<.01?.01:clamp(dy,-6.,30.);
  float low=min(exp(-clamp(cameraPosition.y/24.,-1.,4.))*(1.-exp(-dy))/dy,1.6);
- float thin=dist*density*.54,dust=dist*density*1.30*low*smoothstep(70.,420.,dist),sum=thin+dust;
- float k=.5+.5*dot(fv,sun);vec3 cool=mix(vec3(.40,.53,.74),vec3(1.02,.82,.62),k*k*k);
- vec3 warm=skyBase(normalize(vec3(fv.x,max(fv.y,.015),fv.z)),sun)*mix(vec3(1.16,.92,.68),vec3(1.10,.98,.82),k);
+ float thin=dist*density*.54,dust=dist*density*${GATES?'.80':'1.30'}*low*smoothstep(70.,420.,dist),sum=thin+dust;
+ float k=.5+.5*dot(fv,sun);vec3 cool=mix(vec3(.40,.53,.74),vec3(1.02,.82,.62),k*k*k)${GATES?'*vec3(.42,.47,.62)':''};
+ vec3 warm=${GATES?'vec3(.86,.96,1.12)*':''}skyBase(normalize(vec3(fv.x,max(fv.y,.015),fv.z)),sun)*mix(vec3(1.16,.92,.68),vec3(1.10,.98,.82),k);
  return vec4(mix(cool,warm,dust/max(sum,1e-5))*.95,1.-exp(-sum*sqrt(sqrt(sum))));}`;
 // Shadows of the drifting clouds. They cross the far basin and stop short of the fight.
 // They are far wider than a triangle, so the vertices carry them: x on the ground, y for the
@@ -286,7 +288,7 @@ export function hullMat(o:T.MeshStandardMaterialParameters={}):T.Material{if(LIG
       vec2 mu=vec2(atan(vO.x,vO.z)*.155,vO.y)*128.;mu.x+=.5*mod(floor(mu.y),2.);vec2 mc=fract(mu)-.5;float ring=1.-smoothstep(.05,.17,abs(length(mc*vec2(1.,1.15))-.34));float far_=smoothstep(9.,3.,length(vViewPosition));ring=mix(.55,ring,far_);diffuseColor.rgb*=mix(1.,.28+1.0*ring,ml);
       vec2 pu=vec2(atan(vO.x,vO.z)*.075,vO.y)*vec2(34.,26.);vec2 pq=abs(fract(pu)-.5);float ck=smoothstep(.22,.26,pq.x)*.5+smoothstep(.22,.26,pq.y)*.5,fn=smoothstep(.46,.485,max(pq.x,pq.y));diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*mix(vec3(1.25,1.15,1.),vec3(.52,.56,.62),ck),vec3(.42,.16,.11),fn*.75),pl);
       float up=smoothstep(.35,.95,normalize(vUpN).y)*smoothstep(.3,.65,g1.r+g2.a*.2)*min(1.,w*2.);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.38,.27),up*.5);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${GATES?'.40,.36,.28':'.62,.38,.27'}),up*${GATES?'.25':'.5'});
       // Char takes the raised patches first and leaves some bare wood between them.
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.016,.016)*(.5+g2.r*2.),clamp(burn*(.45+1.1*smoothstep(.38,.62,g1.r*.6+g2.r*.4)),0.,1.));`)
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -330,7 +332,7 @@ export function makeSky(fill=false){return new T.Mesh(new T.SphereGeometry(2400,
   // Tiled noise frays the photograph finer than its pixels and lets the edges churn.
   vec2 fu=su*vec2(31.,9.)+time*.0009;su+=(vec2(textureLod(tN,fu,2.).r,textureLod(tN,fu.yx+.4,2.).r)-.5)*vec2(.0014,.0050)*(1.-fill);
   vec3 q=textureLod(sky,su,0.).rgb;q*=q;q=q/max(1.-q,vec3(.02));q=min(q,vec3(9.))*vec3(1.40,1.33,1.27);
-  float hz=smoothstep(.0,.16,n.y);c=mix(c,q,hz*.94);if(fill>.5)c=min(c,vec3(1.5))*vec3(.84,1.,1.28);
+  ${GATES?'q*=dusk(max(n.y,0.),dot(n,sun))*.9;':''}float hz=smoothstep(.0,.16,n.y);c=mix(c,q,hz*.94);if(fill>.5)c=min(c,vec3(1.5))*vec3(.84,1.,1.28);
   gl_FragColor=vec4(c,1.);}`}))}
 
 const tone=new T.Color();
@@ -422,7 +424,7 @@ export class Post{
       float nw=LM(vec2(-1.,-1.)),ne=LM(vec2(1.,-1.)),sw=LM(vec2(-1.,1.)),se=LM(vec2(1.,1.)),mm=sqrt(dot(min(c,vec3(4.)),W)),lo=min(mm,min(min(nw,ne),min(sw,se))),hi=max(mm,max(max(nw,ne),max(sw,se)));
       if(hi-lo>max(.045,hi*.09)){vec2 dr=vec2((sw+se)-(nw+ne),(nw+sw)-(ne+se));float rd=max((nw+ne+sw+se)*.03,.008);dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+rd),-6.,6.)*pxl;
        vec3 A=.5*(texture2D(t,u-dr/6.).rgb+texture2D(t,u+dr/6.).rgb),Bb=A*.5+.25*(texture2D(t,u-dr*.5).rgb+texture2D(t,u+dr*.5).rgb);float lb=sqrt(dot(min(Bb,vec3(4.)),W));c=max(lb<lo||lb>hi?A:Bb,0.);}}
-     else{vec3 n=texture2D(t,u+vec2(pxl.x,0)).rgb+texture2D(t,u-vec2(pxl.x,0)).rgb+texture2D(t,u+vec2(0,pxl.y)).rgb+texture2D(t,u-vec2(0,pxl.y)).rgb;c=max(c+clamp((c-n*.25)*.42,-.22*c,.30*c),0.);}}if(softOn>.5){vec4 so=texture2D(soft,u);c=mix(c,so.rgb,so.a);}float oc=isGun?1.:texture2D(ao,u).r;float lm=dot(c,vec3(.3,.6,.1));c*=mix(vec3(1.),mix(vec3(.24,.19,.20),vec3(1.),oc),1.-.65*smoothstep(.5,1.5,lm));if(raysOn>.5&&!isGun){vec2 ry=texture2D(rays,u).xy;c=c*(1.-.75*(1.-exp(-max(ry.y,0.)*2.2)))+vec3(10.8,8.2,5.4)*ry.x;}
+     else{vec3 n=texture2D(t,u+vec2(pxl.x,0)).rgb+texture2D(t,u-vec2(pxl.x,0)).rgb+texture2D(t,u+vec2(0,pxl.y)).rgb+texture2D(t,u-vec2(0,pxl.y)).rgb;c=max(c+clamp((c-n*.25)*.42,-.22*c,.30*c),0.);}}if(softOn>.5){vec4 so=texture2D(soft,u);c=mix(c,so.rgb,so.a);}float oc=isGun?1.:texture2D(ao,u).r;float lm=dot(c,vec3(.3,.6,.1));c*=mix(vec3(1.),mix(vec3(.24,.19,.20),vec3(1.),oc),1.-.65*smoothstep(.5,1.5,lm));if(raysOn>.5&&!isGun){vec2 ry=texture2D(rays,u).xy;c=c*(1.-.75*(1.-exp(-max(ry.y,0.)*2.2)))+vec3(${GATES?'5.2,3.1,1.9':'10.8,8.2,5.4'})*ry.x;}
     vec3 bl=texture2D(b,u).rgb;c+=bl*.20;
     if(sunV>0.){vec2 d=(sunP-v)/8.;vec3 g=vec3(0);vec2 p=v;for(int i=0;i<8;i++){g+=min(texture2D(b,p).rgb,vec3(3.));p+=d;}c+=g/8.*vec3(1.,.72,.45)*.14*sunV;}
     c*=1.-.25*smoothstep(.35,1.05,length((v-.5)*vec2(1.25,1.1))*1.25);

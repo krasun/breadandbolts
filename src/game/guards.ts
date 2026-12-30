@@ -5,11 +5,14 @@ import {STATION, height} from '../world.ts';
 import {feed} from './notices.ts';
 import {husks, pace, turn} from './people.ts';
 import {blocks, killHusk} from './raiders.ts';
-import {POSTS} from './rules.ts';
+import {KNIFE, POSTS} from './rules.ts';
 import {snd} from './sound.ts';
 import {W, cb, fx} from './stage.ts';
 import {hc} from './state.ts';
-import type {Husk, Vec} from '../types.ts';
+import {GATES, doorstep} from '../place.ts';
+import {HOME, ROUND} from '../towers.ts';
+import {hurtVillager} from './villagers.ts';
+import type {Husk, Vec, XZ} from '../types.ts';
 
 // ---------- hand to hand: caravan guards against raiders who reach the wagons ----------
 export function clearGuards() {
@@ -50,14 +53,15 @@ export function muster(fresh = false) {
   POSTS.forEach((q, i) => {
     if (allies.some((h: Husk) => h.post == i)) return;
     const m = W.mine,
-      x = fresh ? m.x - i * 0.5 : STATION.x + q[0],
-      z = fresh ? m.z + (i % 2 ? 0.5 : -0.5) : STATION.z + q[1],
+      // At the Mountain Gates they stand one behind the other inside their house, in line with its door.
+      inside = GATES && doorstep(HOME, -0.9 - 0.34 * i),
+      x = fresh ? (inside ? inside[0] : m.x - i * 0.5) : STATION.x + q[0],
+      z = fresh ? (inside ? inside[1] : m.z + (i % 2 ? 0.5 : -0.5)) : STATION.z + q[1],
       h = husks.guard(V(x, fresh ? m.y : height(x, z), z));
     Object.assign(h, {
       way: fresh
         ? [
-            [m.x + 5, -55.6],
-            [-24, -55.3]
+            ...(GATES ? ROUND.map(p => [...p] as XZ) : ([[m.x + 5, -55.6], [-24, -55.3]] as XZ[]))
           ]
         : [],
       ally: 1,
@@ -80,7 +84,7 @@ export function duel(h: Husk, f: Husk, dt: number) {
     by = d > 1.7 && seek(h, f.p.x, f.p.z, dt, blocks);
   if (by) {
     turn(h, Math.atan2(by[0] - h.p.x, by[1] - h.p.z), dt, 3.6);
-    pace(h, 3, dt);
+    pace(h, h.knife ? KNIFE.pace : 3, dt);
     h.p.x += Math.sin(h.yaw) * h.v * dt;
     h.p.z += Math.cos(h.yaw) * h.v * dt;
     h.swg = -1;
@@ -93,7 +97,7 @@ export function duel(h: Husk, f: Husk, dt: number) {
   h.draw = 0;
   h.look = 0;
   h.blk = Math.max(0, (h.blk || 0) - dt * 3);
-  pace(h, d > 1.35 ? Math.min(3, d * 1.5) : 0, dt);
+  pace(h, d > 1.35 ? Math.min(h.knife ? KNIFE.pace : 3, d * 1.5) : 0, dt);
   const mv = Math.min(h.v * dt, Math.max(0, d - 1.12));
   h.p.x += (dx / d) * mv;
   h.p.z += (dz / d) * mv;
@@ -143,12 +147,13 @@ export function duel(h: Husk, f: Husk, dt: number) {
               {d: 3}
             );
           f.stag = 0.55;
-          f.hp -= h.type == 'chief' ? 1.6 : 0.5;
+          f.hp -= h.type == 'chief' ? 1.6 : h.knife ? (f.job !== undefined ? KNIFE.villager : KNIFE.guard) : f.job !== undefined ? 1 : 0.5;
           if (f.hp <= 0 || f.type == 'chief') {
             const im = V((dx / d) * 2.6, 0.2, (dz / d) * 2.6);
             if (f.ally) {
               fallGuard(f, im);
-            } else {
+            } else if (f.job !== undefined) hurtVillager(f, 0, im);
+            else {
               if (f.type == 'chief') f.hp += 0.5;
               killHusk(f, im, 'body', 'm');
             }

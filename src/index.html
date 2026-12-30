@@ -119,6 +119,11 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 #story{max-width:540px;text-wrap:pretty;font-size:clamp(16px,2.6vh,19px);line-height:1.35}#story p+p{margin-top:.6em}#blurb:not(:empty)~#story{display:none}
 /* The way home: a faded map in the right half, only beside the story and where there is room. It lies above the menu's backdrop and below its text. */
 #way{display:none;position:fixed;z-index:-1;left:70%;top:50%;width:min(52vw,140vh);transform:translate(-50%,-50%);overflow:visible;pointer-events:none}#way text{font:400 30px Rakkas,Georgia,serif;fill:var(--ink);text-anchor:middle}
+/* Every place is on the map. The one you play is red, the others are muted. */
+.spot{opacity:.42}.spot circle{fill:#141c28;stroke:var(--ink);stroke-width:2}.spot.here{opacity:.85}.spot.here circle{fill:#e8402a}.spot .reach{fill:transparent!important;stroke:none}
+.spot:not(.here){pointer-events:auto;cursor:pointer;transition:opacity .15s}.spot:not(.here):is(:hover,:focus-visible,.asked){opacity:1;outline:none}.spot:not(.here):is(:hover,:focus-visible,.asked) circle{fill:var(--am);stroke-width:3.5}
+/* The question beside the place you clicked. */
+#menu #move{position:fixed;z-index:1;width:max-content;max-width:340px;padding:18px 21px;border:1px solid #fffaf035;border-radius:10px;background:#18212e;box-shadow:0 8px 30px #0008;font-size:19px;line-height:1.35}#menu #move[hidden]{display:none}#move b{display:block;font-size:22px}#move div{display:flex;gap:12px;margin-top:15px}#move button{padding:10px 25px;font-size:19px}#stay{background:#2c3b50}
 @media(min-width:1280px) and (min-height:560px){#blurb:empty~#way{display:block}#blurb:empty~.set{width:min(700px,41vw)}}
 #stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;font-size:15px;font-weight:500}
 #stats b{display:block;white-space:nowrap;font-size:clamp(24px,4.3vh,34px);line-height:1.25;font-variant-numeric:tabular-nums}
@@ -160,6 +165,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 /* A person's name sits under the circle, wrapped to the width of one seat. */
 .mate:not(.friend) .tag{display:none}.tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);max-width:calc(var(--m)*1.2);font-size:clamp(8px,calc(var(--m)*.29),10px);font-weight:700;line-height:12px;color:#b5d8ff;text-shadow:0 1px 2px #18212e,0 0 3px #18212e}
 #caravan{width:calc(var(--m)*1.5);height:calc(var(--m)*1.5);padding:calc(var(--m)*.177);--ring:var(--cy);filter:none;opacity:1}#caravan.low{--ring:var(--rd)}
+/* How many villagers are alive, at the Mountain Gates. */
+#caravan #alive{display:block;position:absolute;z-index:2;inset:auto -5px -5px auto;transform:none;max-width:none;width:auto;height:auto;box-sizing:border-box;min-width:19px;padding:0 5px;border-radius:10px;background:#18212e;color:var(--ink);font-size:13px;font-weight:800;line-height:19px;text-align:center;text-shadow:none;box-shadow:0 0 0 1.5px var(--ring)}
 /* The screen's hit effect in miniature: red closes in from the rim, then fades. */
 .mate::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#d3160f1f 15%,#d3160f80 55%,#e01a12 90%);box-shadow:0 0 9px 1px #e01a12;opacity:var(--hurt,0);pointer-events:none}
 .mate[data-st=down]{filter:grayscale(1) brightness(.55)}
@@ -179,7 +186,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 .pick #down{bottom:auto;top:60%}.pick #down h2{font-size:clamp(20px,2.4vw,30px)}
 .down :is(#dot,#ring,#fuse,#br,#raise,#tut,#walk,#chain,#reward,#hit,#mobile),.pick #reward{display:none}
 .pick .pd{width:44px;height:44px;background:#18212ee6;box-shadow:0 0 0 5px #5fd8c640}.pd em{position:absolute;top:calc(100% + 13px);left:50%;transform:translateX(-50%);font-size:16px;font-style:normal;font-weight:700;line-height:1;white-space:nowrap;color:var(--ink);text-shadow:0 1px 3px #000,0 0 5px #000}
-/* The font sets its digits a little high in their line. */.pd b{transform:translateY(.09em)}#post svg,#mine svg{width:22px}#post em{top:auto;bottom:calc(100% + 9px)}
+/* The font sets its digits a little high in their line. */.pd b{transform:translateY(.09em)}#post svg,#mine svg,.crag svg{width:22px}#post em{top:auto;bottom:calc(100% + 9px)}
 @media(max-height:500px){.pick .pd{width:30px;height:30px;box-shadow:0 0 0 3px #5fd8c640}.pd em{font-size:12px}}
 /*TOUCH*/</style></head><body><canvas id="c"></canvas>
 <div id="veil" hidden></div>
@@ -205,7 +212,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 <div id="down" hidden><h2 role="status"></h2><b></b></div><div id="post" class="pd tw" hidden><svg viewBox="-8 -10 16 17" fill="currentColor" aria-hidden="true"><path d="M0-9 6 6 0 3-6 6z"/></svg><em>Ledge</em></div><div id="mine" class="pd tw" hidden><svg viewBox="-8 -9 16 17" fill="currentColor" aria-hidden="true"><path d="M-7 5V-1h4v-5h6v5h4v6z"/></svg><em>Mine entrance</em></div>
 <div id="team"><div id="caravan" class="mate" role="img"><img alt="" src="{{WAGON}}"></div><div id="mates" role="list" aria-label="Defenders"></div></div><div id="walk" role="img" aria-label="Move with W A S D or the arrow keys"><div><kbd class="up">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div><kbd class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(0 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(270 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(180 12 12)"/></svg></kbd><kbd class=""><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" transform="rotate(90 12 12)"/></svg></kbd></div></div><div id="tut" role="group" aria-label="Controls"><button data-key="KeyF"><kbd>F</kbd>Focus</button><button data-key="KeyZ"><kbd>Z</kbd>Sit</button><button data-key="Space"><kbd>Space</kbd>Jump</button></div><div id="raise" role="status"></div><div id="pn" hidden></div></div>
 <div id="load"><img alt="" fetchpriority="high" src="{{OPEN}}"><div class="lw"><b class="nm">Bread and Bolts</b><div class="trk"><i></i><svg viewBox="0 0 64 20" width="64" height="20" aria-hidden="true"><path d="M10 10h40" stroke="#e2b777" stroke-width="2.4"/><path d="M48 4l15 6-15 6 4-6z" fill="#e9e1d2"/><path d="M0 3l9 0 6 7-6 7-9 0 5-7z" fill="#c4452f"/></svg></div><span id="lt">Loading</span></div></div>
-<div class="pane" id="menu" hidden><h1>Bread and Bolts</h1><p id="blurb"></p><div id="stats" hidden></div><div id="story"><p>After years of battle on the borders of the Roman world, you are on the road home from the East, back to your family.</p><p>Deep in the desert, your group finds a salt caravan stuck below a broken aqueduct.</p><p>It is your only hope of food and rest. But raiders are coming.</p><p>You have your fellow legionaries, one arbalest and 100 bolts. Hold out until the raiders give up.</p></div><button id="go">Resume</button>
+<div class="pane" id="menu" hidden><h1>Bread and Bolts</h1><p id="blurb"></p><div id="stats" hidden></div><div id="story"><p>After years of battle on the borders of the Roman world, you are on the road home from the East, back to your family.</p><p>Deep in the desert, your group finds a salt caravan stuck below a broken aqueduct.</p><p>It is your only hope of food and rest. But raiders are coming.</p><p>You have your fellow legionaries, one arbalest and 100 bolts. Hold out until the raiders give up.</p></div><button id="go">Resume</button><div id="move" role="alertdialog" aria-labelledby="where" aria-describedby="cost" hidden><b id="where"></b><span id="cost">This restarts the game.</span><div><button id="leave" type="button">Yes</button><button id="stay" type="button">No</button></div></div>
 <p id="touchHelp">Drag the scene to aim. Tap Shoot to fire, or keep your thumb on it and drag to aim. Move with your left thumb: the stick follows it to wherever it lands. In the tower view the stick pans. Push farther to sprint. Tap Cover to crouch, sit or stand. Tap Focus to zoom. In Towers, tap a foundation to build or a target to direct fire. Tap Ledge to return to your opening position.</p>
 <div class="set"><label>Sensitivity<input id="sens" type="range" min=".2" max="2.5" step=".05" value="1"></label><div><label for="vol">Volume</label><div id="sound"><button id="mute" type="button" aria-label="Mute" title="Mute" aria-pressed="false"><svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><input id="vol" type="range" min="0" max="1" step=".05" value=".8"></div></div><label class="tick"><input id="music" type="checkbox" checked>Music</label><label class="tick" hidden><input id="full" type="checkbox">Full screen</label><label class="tick" hidden><input id="buzz" type="checkbox">Vibration</label><div><label for="gfx">Graphics</label><div id="look"><select id="gfx"><option value="auto">Adaptive</option><option value="full">Full</option><option value="light">Light, for slow computers</option></select><div id="ask" role="group" aria-label="Restart the round?" hidden><span role="alert">This restarts the round.</span><button id="yes" type="button">Restart</button><button id="no" type="button">Cancel</button></div></div></div></div></div>
 <audio id="soundtrack" loop {{AUDIO}}></audio>
@@ -232,14 +239,17 @@ function loadFailure(){
 }
 // The world is shaped by three workers that start before the game itself has arrived (see crew.ts).
 // Whatever goes wrong with them, the game shapes the world on its own.
-var CREW;
+var CREW,PLACE=/^\/mountain-gates\b/.test(location.pathname)||/mountain-gates/.test(location.hash)?'mountain-gates':'';
+if(PLACE)document.title='Bread and Bolts: The Mountain Gates';
+const VIEW={open:'{{GATES}}',village:'{{VILLAGE}}'};var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
+if(PLACE){document.querySelector('#load img').src=VIEW.open;document.querySelector('#caravan img').src=VIEW.village}
 function hireCrew(source){
   try{
     if(/light/.test(location.hash)||typeof Worker==='undefined')return;
     try{if(!/full/.test(location.hash)&&(localStorage.getItem('bread-and-bolts-graphics')==='light'||localStorage.getItem('bread-and-bolts-slow')))return}catch{}
     const crew=CREW={workers:[],news:[],hear:null},tell=n=>crew.hear?crew.hear(n):crew.news.push(n),fail=()=>tell({role:'failed'});
     source.then(text=>{
-      const url=URL.createObjectURL(new Blob(['var PHONE='+matchMedia('(pointer: coarse)').matches+';',text],{type:'text/javascript'})),a=new MessageChannel(),b=new MessageChannel();
+      const url=URL.createObjectURL(new Blob(['var PHONE='+matchMedia('(pointer: coarse)').matches+',PLACE='+JSON.stringify(PLACE)+';',text],{type:'text/javascript'})),a=new MessageChannel(),b=new MessageChannel();
       for(const [role,ports] of [['ground',[a.port1]],['convoy',[b.port1]],['rest',[a.port2,b.port2]]]){
         if(crew.done)return;
         const w=new Worker(url);crew.workers.push(w);w.onerror=fail;w.onmessage=e=>tell(e.data);w.postMessage({role,port:ports[0]},ports)

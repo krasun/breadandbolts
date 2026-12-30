@@ -2,6 +2,8 @@
 import * as T from 'three';
 import {V} from '../core.ts';
 import {resetMotion, shake} from '../feel.ts';
+import {GATES, PERCHES, facing, stand} from '../place.ts';
+import {MOUND, height} from '../world.ts';
 import {SEATS, faceId} from '../team.ts';
 import {MAPZ, PICKZ, view} from './command.ts';
 import {cut} from './graphics.ts';
@@ -20,7 +22,8 @@ export function setDead(n: number) {
   document.body.classList.toggle('down', n === 1);
   document.body.classList.toggle('pick', n === 2);
   $('down').hidden = !n;
-  $('post').hidden = $('mine').hidden = true;
+  $('post').hidden = true;
+  for (const e of document.querySelectorAll('.crag, #mine')) (e as HTMLElement).hidden = true;
   $('down').children[0].textContent = n === 2 ? 'Choose where to fight from' : '';
   $('down').children[1].textContent = '';
 }
@@ -69,11 +72,11 @@ export function dying(elapsed: number) {
   setDead(2);
   view('cmd');
 }
-export function respawn(w: Tower | null, mine = false) {
+export function respawn(w: Tower | null, mine: boolean | number = false) {
   setDead(0);
   Object.assign(S, {hp: 100, hurt: 0, rel: 0, cx: 2, cy: -80, cz: MAPZ, czs: 0});
   if (w) enter(w);
-  else if (mine) takeMound();
+  else if (mine !== false) takeMound(Number(mine === true ? 0 : mine));
   else takeLedge();
 }
 // Back to the opening position above the wagons.
@@ -83,8 +86,21 @@ export function takeLedge() {
   view('archer');
 }
 // Down to the mound by the salt mine, facing the arches.
-export function takeMound() {
-  Object.assign(S, {at: null, mound: true, yaw: -0.35, pitch: -0.02, pose: 0, cr: 0, air: 0, vy: 0});
-  mine(S.p);
+// At the Mountain Gates: up to one of the crags, facing the middle of the field.
+export function takeMound(perch = 0) {
+  let yaw = -0.35,
+    pitch = -0.02;
+  if (GATES) {
+    const p = PERCHES[perch],
+      {x, z} = p;
+    Object.assign(MOUND, {x, z});
+    yaw = facing(p);
+    pitch = -0.24;
+  }
+  Object.assign(S, {at: null, mound: true, ...(GATES && {perch}), yaw, pitch, pose: 0, cr: 0, air: 0, vy: 0});
+  if (GATES) {
+    const [x, z] = stand(PERCHES[perch]);
+    S.p.set(x, height(x, z), z);
+  } else mine(S.p);
   view('archer');
 }

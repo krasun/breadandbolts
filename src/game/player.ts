@@ -3,6 +3,7 @@ import {play} from '../audio.ts';
 import {clamp, lerp, rnd} from '../core.ts';
 import {move, resetMotion, shake, spread} from '../feel.ts';
 import {BEAT} from '../weapons.ts';
+import {PERCHES} from '../place.ts';
 import {MOUND, height, mound} from '../world.ts';
 import {loose} from './bolts.ts';
 import {view} from './command.ts';
@@ -94,7 +95,8 @@ export function damage(n: number, dir: Vec) {
 }
 // ---------- death and return: the battle goes on while the player is down ----------
 // The mound by the entrance of the salt mine: nothing can destroy it, but it stands low and close to the raiders.
-export const mine = (o = cb) => o.set(MOUND.x, mound(MOUND.x, MOUND.z - 0.9), MOUND.z - 0.9);
+export const mine = (o = cb, i = -1) =>
+  i >= 0 ? o.set(PERCHES[i].x, height(PERCHES[i].x, PERCHES[i].z), PERCHES[i].z) : o.set(MOUND.x, mound(MOUND.x, MOUND.z - 0.9), MOUND.z - 0.9);
 // The floor under your feet, wherever you stand.
 const ground = () =>
   S.at ? S.at.y + S.at.deck + 0.05 : S.mound ? mound(S.p.x, S.p.z) : height(S.p.x, S.p.z);

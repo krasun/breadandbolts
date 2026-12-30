@@ -2,6 +2,7 @@
 // node tests/bot.ts [games per skill=8] [skills=novice,average,sharp] [--json file] [--low share] [--post ledge|mine|tower|mix]
 // --low: how many of the towers it builds are archer towers, 0 to 1. --post: where it shoots from.
 // mix goes to the mine whenever fewer than three towers stand.
+// --seed: a number that fixes the dice, so the same rounds are played again. slowest at: round clock and ms of the slowest steps.
 // The bot obeys every rule of the real game: spread, reload, bolt drop, building waits and stance.
 import {chromium} from 'playwright-core';
 import fs from 'node:fs';
@@ -19,16 +20,16 @@ interface Odd{n:number;first:unknown[]}
 type Round=ReturnType<typeof round>;
 const args=process.argv.slice(2),file=args.includes('--json')&&args[args.indexOf('--json')+1];
 const games=+(+args[0]>0?args[0]:8),names=(args[1]&&!args[1].startsWith('--')?args[1]:Object.keys(SKILLS).join()).split(',');
-const flag=(n: string,d: string)=>args.includes(n)?args[args.indexOf(n)+1]:d,low=+flag('--low','.5'),post=flag('--post','mix');
+const flag=(n: string,d: string)=>args.includes(n)?args[args.indexOf(n)+1]:d,low=+flag('--low','.5'),seed=+flag('--seed','0'),post=flag('--post','mix');
 const page_=process.env.GAME||new URL('../bread-and-bolts.html',import.meta.url).href;
 
 // Runs inside the page. Plays one round and returns its record.
-function round(k: Skill,low: number,post: string){
-  const {S,K,V,husks,cam,assault,pads,STATION}=G,DT=1/30,rand=Math.random;
+function round(k: Skill,low: number,post: string,seed: number){
+  const real=(window as unknown as {real?:()=>number}).real||(()=>performance.now()),{S,K,V,husks,cam,assault,pads,STATION}=G,DT=1/30,own={s:seed},rand=seed?()=>(own.s=(own.s*48271)%2147483647)/2147483647:Math.random; // Sounds use Math.random by the real clock.
   const gauss=()=>Math.sqrt(-2*Math.log(1-rand()))*Math.cos(6.283*rand());
   if(S.mode!=='menu')S.mode='end';
   G.begin();S.manual=1;
-  const log={curve:[] as number[][],falls:0,odd:{} as Record<string,Odd>,lowest:100,peak:0,maxStep:0,slow:0,range:{} as Record<number,number[]>,own:0,built:0,lostTowers:0,rams:0,sources:{} as Record<string,number>};
+  const log={curve:[] as number[][],falls:0,odd:{} as Record<string,Odd>,lowest:100,peak:0,maxStep:0,slow:0,slowAt:[] as number[][],range:{} as Record<number,number[]>,own:0,built:0,lostTowers:0,rams:0,sources:{} as Record<string,number>};
   const odd=(what: string,info: unknown)=>{const o=log.odd[what]??={n:0,first:[S.clock|0,info]};o.n++};
   let target=null,since=0,ex=0,ey=0,trip=k.build*.4+12,cmd=0,ducked=0,was=S.st,dead=0,towers=G.towers.length;
   // Take the post he plays from, if he is not there yet.
@@ -96,7 +97,7 @@ function round(k: Skill,low: number,post: string){
         }
       }
     }
-    const t0=performance.now();G.step(DT);const took=performance.now()-t0;log.maxStep=Math.max(log.maxStep,took);if(took>25)log.slow++;
+    const t0=real();G.step(DT);const took=real()-t0;log.maxStep=Math.max(log.maxStep,took);if(took>25){log.slow++;log.slowAt.push([+S.clock.toFixed(1),Math.round(took)])}
     // ---- what should never happen ----
     if(S.st>was+.01&&Math.abs(S.st-Math.min(100,was+22))>.6)odd('caravan healed oddly',S.st-was);was=S.st;
     shots=shots.filter(([a,b])=>{if(a.scored)log.range[b][1]++;return !a.scored&&!a.dead});
@@ -134,9 +135,11 @@ await Promise.all(names.map(async name=>{
     const page=await browser.newPage({viewport:{width:960,height:540}}),errors: string[]=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
-    await page.goto(page_+'#test');await page.waitForFunction(()=>window.G);
+    if(seed)await page.addInitScript(n=>{let s=n;Math.random=()=>(s=(s*48271)%2147483647)/2147483647;const real=performance.now.bind(performance);Object.assign(window,{real,deal:(k: number)=>{s=k}})},seed);
+    await page.goto(page_+'#test'+(process.env.PLACE?'-'+process.env.PLACE:''));await page.waitForFunction(()=>window.G);
     const list=all[name]=[] as unknown as Report;
-    for(let i=0;i<games;i++)list.push(await page.evaluate('('+round+')('+JSON.stringify(SKILLS[name as keyof typeof SKILLS])+','+low+','+JSON.stringify(post)+')'));
+    if(seed){await page.waitForSelector('#load',{state:'detached'});await page.evaluate(()=>{performance.now=()=>1e6;G.S.manual=1})}
+    for(let i=0;i<games;i++){if(seed)await page.evaluate(n=>(window as unknown as {deal:(k:number)=>void}).deal(n),seed+i);list.push(await page.evaluate('('+round+')('+JSON.stringify(SKILLS[name as keyof typeof SKILLS])+','+low+','+JSON.stringify(post)+','+(seed&&seed+i)+')'))}
     list.errors=errors
   }finally{await browser.close()}
 }));
@@ -147,6 +150,7 @@ for(const name of names){
   console.log(`\n${name}: won ${l.filter(g=>g.won).length}/${l.length}  caravan at the end ${mean(l,g=>g.caravan).toFixed(0)} (lowest ${mean(l,g=>g.lowest).toFixed(0)})  falls ${mean(l,g=>g.falls).toFixed(1)}  kills ${mean(l,g=>g.kills).toFixed(0)}  bolts ${mean(l,g=>g.shots).toFixed(0)}  accuracy ${(100*mean(l,g=>g.hits/Math.max(1,g.shots))).toFixed(0)}%  built ${mean(l,g=>g.built).toFixed(1)}  towers lost ${mean(l,g=>g.lostTowers).toFixed(1)}  most raiders ${mean(l,g=>g.peak).toFixed(0)}  slowest step ${Math.max(...l.map(g=>g.maxStep)).toFixed(0)} ms`);
   console.log('  lost at',l.filter(g=>!g.won).map(g=>g.clock).join(' ')||'-',JSON.stringify(tally));
   if(Object.keys(odd).length)console.log('  odd',JSON.stringify(odd));
+  if(l.some(g=>g.slowAt.length))console.log('  slowest at',JSON.stringify(l.map(g=>g.slowAt.slice(0,6))));
   if(l.errors.length)console.log('  errors',[...new Set(l.errors)].slice(0,5))
 }
 if(file)fs.writeFileSync(file,JSON.stringify(all));

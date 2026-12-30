@@ -7,6 +7,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildWorld,layGround,tiles,joinStill,heights,OBST,COL,STATION,skin} from './world.ts';
 import {pack,strip,revive} from './crew.ts';
 import {indexed} from './weld.ts';
+import {GATES} from './place.ts';
 import type {Job} from './crew.ts';
 import type {Bare} from './crew.ts';
 
@@ -21,7 +22,8 @@ async function work(e: MessageEvent){
     tiles(scene,vast,70);near.userData.dry=true;
     near.geometry=mergeGeometries([near.geometry,revive(await heaps)]);tiles(scene,near,24,true);
     const p=pack(scene),rim=out.rim.image.data;send({role,...p.data,rim,times:times()},[...p.list,rim.buffer as ArrayBuffer])
-  }else if(role==='convoy'){
+  }else if(role==='convoy'&&GATES)send({role,...pack(scene).data,after:[],times:times()},[]);
+  else if(role==='convoy'){
     // The body of the ox needs no dice, so it is ready by the time they arrive.
     const dice=next<number>(port);herd();reseed(await dice);
     const still: [T.BufferGeometry,T.Matrix4][]=[];convoy(k=>still.push([indexed(k.done()),new T.Matrix4()]));

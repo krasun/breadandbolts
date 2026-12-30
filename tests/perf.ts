@@ -7,7 +7,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   // The same dice on every run, so two builds fight the same battle.
   await page.addInitScript(()=>{let s=12345;Math.random=()=>(s=(s*48271)%2147483647)/2147483647});
-  await page.goto(file+'#test');await page.waitForFunction(()=>window.G);
+  await page.goto(file+'#test'+(process.env.PLACE?'-'+process.env.PLACE:''));await page.waitForFunction(()=>window.G);
   const cdp=await page.context().newCDPSession(page);
   await page.evaluate(()=>{G.begin();G.S.manual=1;G.god(true)});
   if(profile){await cdp.send('Profiler.enable');await cdp.send('Profiler.setSamplingInterval',{interval:200});await cdp.send('Profiler.start')}

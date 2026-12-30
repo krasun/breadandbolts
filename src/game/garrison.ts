@@ -4,7 +4,7 @@ import * as T from 'three';
 import {Kit, V, clamp, hullMat, lerp, rnd, tinted, upload} from '../core.ts';
 import {shake} from '../feel.ts';
 import {keep} from '../light.ts';
-import {type Piece, Tower} from '../towers.ts';
+import {BED, type Piece, TAIL, Tower} from '../towers.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, height} from '../world.ts';
 import {dropBolts, lob, loose} from './bolts.ts';
@@ -57,8 +57,8 @@ export function hurtTower(w: Tower, n: number) {
     h.left = w;
     h.tower = null;
     h.way = [
-      [-2.9, -61.9],
-      [-0.6, -60.2]
+      [...TAIL],
+      [...BED]
     ];
     strays.push(h);
   }

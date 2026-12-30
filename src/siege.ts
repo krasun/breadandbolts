@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {V,clamp,lerp,rnd} from './core.ts';
 import {height,STATION} from './world.ts';
+import {SAY} from './place.ts';
 import {engine} from './engines.ts';
 import {arrival} from './tactics.ts';
 import {curve} from './routes.ts';
@@ -139,7 +140,7 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,alarm,snd,dust
       const mesh=new T.Mesh(rock,stone);
       mesh.castShadow=true;mesh.position.copy(start);scene.add(mesh);
       stones.push({mesh,start,aim,w,t:0,duration:3.8});
-      snd('wood',p,{g:3,rank:'key'});feed(w?'Stone inbound · clear the tower':'Stone inbound · caravan')
+      snd('wood',p,{g:3,rank:'key'});feed(w?'Stone inbound · clear the tower':SAY.stone)
     }
     m.kick=.32;m.wait=isBolt?BALLISTA.reload:ONAGER.reload
   }

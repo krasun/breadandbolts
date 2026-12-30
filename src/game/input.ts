@@ -2,6 +2,7 @@
 import {initAudio} from '../audio.ts';
 import {clamp} from '../core.ts';
 import {choice, choose, keep, recall} from '../light.ts';
+import {address, GATES} from '../place.ts';
 import {touchControls} from '../touch.ts';
 import {sight} from './bolts.ts';
 import {camera, returnToArcher} from './cameras.ts';
@@ -37,9 +38,58 @@ $('gfx').value = choice;
 // New graphics reload the page, so a round in progress is only given up after a yes.
 function regraph() {
   choose($('gfx').value);
-  history.replaceState(null, '', location.pathname + location.search);
+  history.replaceState(null, '', address(location, GATES, false));
   location.reload();
 }
+// The other places on the menu's map. Going to one loads the page again, so it asks first.
+let asked: HTMLElement | null = null;
+export function offerPlaces() {
+  for (const spot of document.querySelectorAll<HTMLElement>('.spot')) {
+    if (spot.classList.contains('here')) {
+      spot.setAttribute('aria-current', 'location');
+      spot.setAttribute('aria-disabled', 'true');
+      continue;
+    }
+    spot.setAttribute('tabindex', '0');
+    spot.onclick = () => askToMove(spot);
+    spot.onkeydown = e => {
+      if (e.code !== 'Enter' && e.code !== 'Space') return;
+      e.preventDefault();
+      askToMove(spot);
+    };
+  }
+}
+function askToMove(spot: HTMLElement) {
+  stay();
+  asked = spot;
+  spot.classList.add('asked');
+  $('where').textContent = `Go to the ${spot.getAttribute('aria-label')!.toLowerCase()}?`;
+  const box = $('move'),
+    dot = spot.querySelector('.reach')!.getBoundingClientRect();
+  box.hidden = false;
+  // Left of the dot, where the map has no names, and always on the screen.
+  box.style.left = Math.max(10, dot.left - box.offsetWidth) + 'px';
+  box.style.top = clamp(dot.top + dot.height / 2 - box.offsetHeight / 2, 10, innerHeight - box.offsetHeight - 10) + 'px';
+  $('stay').focus();
+}
+function stay() {
+  asked?.classList.remove('asked');
+  asked = null;
+  $('move').hidden = true;
+}
+$('stay').onclick = () => {
+  const spot = asked;
+  stay();
+  spot?.focus();
+};
+$('leave').onclick = () => {
+  history.replaceState(null, '', address(location, asked?.id === 'at-village'));
+  location.reload();
+};
+$('menu').addEventListener('pointerdown', e => {
+  if (!(e.target as Element).closest('#move,.spot')) stay();
+});
+addEventListener('resize', stay);
 function keepGraphics() {
   $('gfx').value = choice;
   $('ask').hidden = true;
@@ -62,6 +112,7 @@ $('vol').oninput = e => mix(+(e.target as HTMLInputElement).value, false);
 $('vol').onchange = e => setMix(+(e.target as HTMLInputElement).value);
 $('go').onclick = e => {
   keepGraphics();
+  stay();
   (e.currentTarget as HTMLElement).blur();
   begin();
 };
@@ -143,6 +194,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'Escape') {
     if (e.repeat) return;
+    if (asked) return stay();
     if (S.mode === 'pause') {
       keepGraphics();
       return begin();

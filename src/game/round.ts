@@ -3,6 +3,7 @@ import {hush, initAudio} from '../audio.ts';
 import {V, rnd} from '../core.ts';
 import {resetFeel} from '../feel.ts';
 import {keep, recall} from '../light.ts';
+import {GATES, SAY} from '../place.ts';
 import {arrival, hiding, lead, origin, wallLane} from '../tactics.ts';
 import {WAVES, adapts, bearer, crowd, groups, shift} from '../waves.ts';
 import {STATION, height} from '../world.ts';
@@ -16,21 +17,23 @@ import {clearFootprints} from './footprints.ts';
 import {BUILT, build, clearTowers, pads, ringM, towers} from './garrison.ts';
 import {cut} from './graphics.ts';
 import {clearGuards, muster} from './guards.ts';
+import {stackLogs} from './logs.ts';
 import {startLoop} from './loop.ts';
-import {say} from './notices.ts';
+import {say, sayNext} from './notices.ts';
 import {husks} from './people.ts';
 import {letSleep, stayAwake} from './phone.ts';
 import {ledge} from './player.ts';
 import {expectPointer, lock, releasePointer} from './pointer.ts';
-import {advance, clearRaiders, onField, spawn} from './raiders.ts';
+import {advance, clearRaiders, onField, sly, spawn, alive} from './raiders.ts';
 import {finished, started} from './report.ts';
 import {team} from './roster.ts';
-import {GARRISON, ENGINES, FREE, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
+import {GARRISON, ENGINES, FREE, MOST, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {playTrack, track} from './soundtrack.ts';
 import {clearEffects, fx} from './stage.ts';
 import {$, LT, S, TEST, later, releaseKeys} from './state.ts';
 import {range, targets} from './targets.ts';
+import {callVillagers, census, heal} from './villagers.ts';
 import type {Queued, WaveType, XYZ, XZ} from '../types.ts';
 
 // ---------- flow ----------
@@ -114,6 +117,8 @@ export function reset() {
   clearGuards();
   team.reset();
   muster();
+  callVillagers();
+  stackLogs();
   build(pads[0], true);
   build(pads[1], true);
   team.step(husks.G, 0);
@@ -125,7 +130,7 @@ function approach() {
   S.reinforce = 0.5;
   // They start on the open plain beyond the aqueduct, each framed by an arch as seen from the ledge.
   for (let i = 0; i < 4; i++) {
-    const gate = V(-13.8 + i * 9.2, 0, -193.3 - i * 1.7),
+    const gate = V((GATES ? -4.6 : -13.8) + i * 9.2, 0, -193.3 - i * 1.7),
       z = -225 + rnd(-4, 4),
       x = (gate.x * (z - S.p.z)) / (gate.z - S.p.z);
     const h = husks.spawn('husk', V(x, height(x, z), z));
@@ -178,7 +183,7 @@ export function send(i: number) {
   if (guest) queue('standard', ...(guest as XZ));
   // A massed garrison draws more attackers. The onager stands within player bolt range.
   if (i >= 2 && towers.filter(w => w.men.length >= 2).length >= GARRISON.towers) {
-    if (i === 2) queue('onager', 2, 0);
+    if (i === 2 && !GATES) queue('onager', 2, 0);
     for (const [n, type, delay, side] of GARRISON.party) for (let k = 0; k < n; k++) queue(type, delay + k * 0.8, side!);
   }
 }
@@ -190,13 +195,16 @@ export function wave(i: number) {
   const [, title, , note] = WAVES[i];
   if (i > 0) {
     muster(true);
-    S.st = Math.min(100, S.st + RELIEF.caravan);
+    stackLogs();
+    if (GATES) heal();
+    else S.st = Math.min(100, S.st + RELIEF.caravan);
     towers.forEach(w => w.repair(RELIEF.tower));
   }
   S.wave = i;
   S.q = S.q.filter(q => q.wave >= i);
   say(title, note ? 9 : 5, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
   order(i ? 'hold' : 'road', STATION);
+  if (GATES && !i) sayNext('Logs on the slopes', 'Shoot a pile and it rolls down onto the raiders.', () => S.wave === 0);
 }
 export function flow(dt: number, elapsed: number) {
   if (S.over) return;
@@ -205,16 +213,18 @@ export function flow(dt: number, elapsed: number) {
   if (S.st <= 0) {
     S.st = 0;
     if (S.phase === 'bal' && !S.ownGoal) return end(false, 'The scouts broke through.');
-    fx.fire(STATION.clone(), 3.4, 40);
-    snd('fire', STATION, {g: 3, rank: 'key'});
-    if (S.ownGoal) return end(false, 'Your own bolt finished the caravan, so shoot clear of the wagons.');
+    if (!GATES) {
+      fx.fire(STATION.clone(), 3.4, 40);
+      snd('fire', STATION, {g: 3, rank: 'key'});
+    }
+    if (S.ownGoal) return end(false, SAY.own);
     if (S.broken) {
       const what = S.broken > 1 ? `Onagers broke ${S.broken} towers` : 'An onager broke a tower';
-      return end(false, `${what} before the wagons burned, so shoot the onager crews first.`);
+      return end(false, SAY.onager(what));
     }
-    return end(false, 'The wagons burned, so keep raiders and fire away from them.');
+    return end(false, SAY.burned);
   }
-  if (S.clock >= ROUND) return end(true, 'Dawn breaks, and the caravan rolls on down the salt road.');
+  if (S.clock >= ROUND) return end(true, SAY.won);
   sendDue();
   S.q = S.q.filter(q => {
     const g = q.group;
@@ -224,6 +234,7 @@ export function flow(dt: number, elapsed: number) {
       at += by;
       if (at <= S.clock) g.shift = by; // Settled once its first raider is due.
     }
+    if (GATES && at <= S.clock && q.type !== 'chief' && alive() >= MOST) return true;
     if (at > S.clock || (!FREE.includes(q.type) && onField() >= crowd(q.wave, team.humans))) return true;
     // Engines and runners leave a hiding place one after the other.
     const [x, z] = q.type === 'wall' ? [1e4, 0] : hiding(q.type, q.side, q.from),
@@ -236,7 +247,8 @@ export function flow(dt: number, elapsed: number) {
       ).some(o => Math.hypot(o.p.x - x, o.p.z - z) < gap)
     )
       return true;
-    spawn(q.type, q.side, false, q.from, q.wave);
+    const side = q.type === 'wall' ? q.side : sly(q.side);
+    spawn(q.type, side, false, side === q.side ? q.from : origin(side), q.wave);
   });
   if (S.phase === 'bal') {
     S.rest = Math.max(0, TRAINING - S.clock);
@@ -259,7 +271,7 @@ export function end(win: boolean, txt: string) {
   S.want = false;
   S.buffer = 0;
   if (S.view == 'cmd') view('archer');
-  say(win ? 'The caravan is safe' : 'Caravan lost', 3);
+  say(win ? SAY.safe : SAY.lost, 3);
   later(win ? 4 : 2.2, () => {
     S.mode = 'end';
     letSleep();
@@ -277,7 +289,7 @@ export function end(win: boolean, txt: string) {
       ['Accuracy', (S.shots ? Math.min(100, Math.round((S.hits / S.shots) * 100)) : 0) + '%'],
       ['Headshots', S.heads],
       ['Longest', Math.round(S.best) + ' m'],
-      ['Towers', S.built]
+      GATES ? ['Villagers alive', census().alive + ' of ' + census().all] : ['Towers', S.built]
     ]) {
       const d = document.createElement('div');
       d.innerHTML = `<b>${b}</b>${a}`;
@@ -295,7 +307,7 @@ export function begin(first?: boolean) {
     if (S.trained) invade();
     else {
       approach();
-      say('Protect the caravan', 6);
+      say(SAY.protect, 6);
     }
     started(replay);
     track.currentTime = 0;

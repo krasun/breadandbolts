@@ -3,9 +3,10 @@ import {V,Kit,rnd,noise,clamp,sstep} from './core.ts';
 import {LIGHT} from './light.ts';
 import {net,sdf} from './human.ts';
 import {roundedBox} from './fast.ts';
+import {GATES} from './place.ts';
 import type {Geometry, PartOptions, Surface, Vec, XYZ, XZ} from './types.ts';
 const {ell,cone,sm}=sdf,WOOD=0x7a5334,DARK=0x4a3222,IRON=0x4b4744,LINEN=0xd9c8a5,CLAY=0xb0603a,ROPE=0xa58d68;
-export const RIG: {lines:[XZ,XZ,number][];arms:[number,number,number,number][]}={lines:[[[-8.6,-5.2],[-2.4,-6.6],4.5],[[3.3,-6.6],[10,-5.0],5.6]],arms:[[-10.6,2.4,8.2,1],[11.6,.6,8.6,-1]]};
+export const RIG: {lines:[XZ,XZ,number][];arms:[number,number,number,number][]}={lines:[[[-8.6,-5.2],[-2.4,-6.6],4.5],[[3.3,-6.6],[10,-5.0],5.6]],arms:GATES?[[-13.2,-3.9,8.2,1],[15.4,-3.6,8.6,-1]]:[[-10.6,2.4,8.2,1],[11.6,.6,8.6,-1]]};
 
 // ---- timber, rope and cloth ----
 // Own generator: the shared rnd() drives the game, so looks must not draw from it.

@@ -3,6 +3,7 @@ import * as T from 'three';
 import {V} from '../core.ts';
 import {eagles} from '../eagle.ts';
 import {LIGHT} from '../light.ts';
+import {GATES} from '../place.ts';
 import {MOUND, height, mound, STATION} from '../world.ts';
 import {SOLIDS} from '../bodies.ts';
 import {WAVES} from '../waves.ts';
@@ -14,6 +15,7 @@ import {build, hurtTower, pads, select, towers, wrecks} from './garrison.ts';
 import {adapt, draw, ema, pr, resize} from './graphics.ts';
 import {allies, duel, muster} from './guards.ts';
 import {gun} from './gun.ts';
+import {piles} from './logs.ts';
 import {step} from './loop.ts';
 import {husks} from './people.ts';
 import {damage, enter, leave, press, setGod} from './player.ts';
@@ -57,6 +59,7 @@ const handle = () => ({
   height,
   eagles,
   light: LIGHT,
+  gates: GATES,
   get allies() {
     return allies;
   },
@@ -68,6 +71,9 @@ const handle = () => ({
   },
   get pads() {
     return pads;
+  },
+  get piles() {
+    return piles;
   },
   get wares() {
     return wares;

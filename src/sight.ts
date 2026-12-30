@@ -1,6 +1,7 @@
 import type * as T from 'three';
 import {Matrix4,Vector3} from 'three';
 import type {Actors, GameState, Hit, Husk, Side, Vec} from './types.ts';
+import {GATES} from './place.ts';
 import type {Tower} from './towers.ts';
 import type {ballistics} from './physics.ts';
 import type {Query} from './physics.ts';
@@ -8,6 +9,8 @@ import type {Query} from './physics.ts';
 type Trace=(o: Vec,d: Vec,max: number,who: Side,from?: Tower | null)=>Hit | null;
 type Flight=Pick<ReturnType<typeof ballistics>,'predict'>;
 const $=(id: string)=>document.getElementById(id)!;
+// Romans, and the villagers at the Mountain Gates.
+const friend=(h: Husk)=>!!h.guard||h.job!==undefined;
 export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Flight){
   const aim=new Vector3(),projected=new Vector3(),point=new Vector3();
   const origin=new Vector3(),velocity=new Vector3(),query: Query={who:'p',from:null},tip=$('landing');
@@ -32,9 +35,9 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
   // Validate the candidate against world geometry before showing its health.
   function pick(actors: Actors,x: number,y: number,from: Tower | null){
     let best=null,dist=Infinity;
-    const n=actors.L.length;
-    for(let i=0;i<n+actors.G.length;i++){
-      const h=i<n?actors.L[i]:actors.G[i-n];
+    const n=actors.L.length,m=n+actors.G.length,folk=actors.V||[];
+    for(let i=0;i<m+folk.length;i++){
+      const h=i<n?actors.L[i]:i<m?actors.G[i-n]:folk[i-m];
       if(h.st==='dead'||h.gone)continue;
       const head=project(h.pts[4]);
       if(head.z>1||head.z< -1)continue;
@@ -65,10 +68,10 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
       meter!.setAttribute('aria-valuenow',hp as unknown as string);
       if(target!==h){
         bar!.getAnimations().forEach(a=>a.cancel());
-        meter!.classList.toggle('friendly',!!h.guard);
+        meter!.classList.toggle('friendly',friend(h));
         meter!.classList.toggle('human',!!h.seat?.human);
         // Only people show a name. The AI's soldiers and the raiders stay anonymous.
-        const name=h.seat?.human?h.seat.seat.name:'';
+        const name=h.seat?.human?h.seat.seat.name:GATES&&h.name||'';
         who!.textContent=name;who!.hidden=!name;
         meter!.setAttribute('aria-label',name?name+', health':h.guard?'Roman health':'Raider health')
       }
@@ -92,7 +95,7 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
     const cursor=command||(!document.pointerLockElement&&cursorX);
     hover=s.ac||s.over||s.dead===1?null:cursor?pick(actors,cursorX,cursorY,s.at):null;
     if(!hover&&!command&&!s.ac&&!s.over&&!s.dead)hover=pick(actors,x,y,s.at);
-    s.onT=!!hover&&!hover.guard&&s.foc>.5;
+    s.onT=!!hover&&!friend(hover)&&s.foc>.5;
     let landing=null;
     if(speed&&!command&&!s.ac&&!s.over){
       camera.getWorldDirection(velocity);
@@ -105,7 +108,7 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
       place(tip,projected);
       const h=landing.hit.h?.st==='dead'?null:landing.hit.h;
       tip!.classList.toggle('target',!!(h||landing.hit.bal||landing.hit.aim!>=0));
-      tip!.classList.toggle('friendly',!!(h?.guard||landing.hit.convoy));
+      tip!.classList.toggle('friendly',!!(h&&friend(h)||landing.hit.convoy));
       tip!.classList.toggle('human',!!h?.seat?.human);
       const text=Math.round(landing.point.distanceTo(camera.position))+' m';
       if(tip!.textContent!==text)tip!.textContent=text;

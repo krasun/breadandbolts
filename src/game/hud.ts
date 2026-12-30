@@ -3,6 +3,7 @@ import {U, clamp} from '../core.ts';
 import {WINDOW, fade, settle} from '../feel.ts';
 import {LIGHT, SOFTWARE} from '../light.ts';
 import {map} from '../map.ts';
+import {SAY} from '../place.ts';
 import {STATION} from '../world.ts';
 import {sight} from './bolts.ts';
 import {panel} from './command.ts';
@@ -90,7 +91,7 @@ export function hud(dt: number) {
   set(
     'tl',
     bal ? 2 : S.rest > 0 ? 1 : 0,
-    v => ($('tml').textContent = ['Survive and protect the caravan', 'Next wave', 'Raiders arrive in'][v])
+    v => ($('tml').textContent = [SAY.survive, 'Next wave', 'Raiders arrive in'][v])
   );
   const ready = remaining() > 0;
   sight.update(S, husks, dt, ready && !S.rel && !S.dead ? SPEED : 0);

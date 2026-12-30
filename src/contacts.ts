@@ -76,7 +76,7 @@ export function contactShadows(scene: T.Scene){
   let fixed: number | undefined;
   function update(husks: Actors,towers: Tower[]){
     fixed??=n;n=fixed;
-    feet(husks.L);feet(husks.G);
+    feet(husks.L);feet(husks.G);if(husks.V)feet(husks.V);
     for(const w of towers)for(const x of [-1.5,1.5])for(const z of [-1.5,1.5])
       put(w.x+x,height(w.x+x,w.z+z),w.z+z,1,0,.52,.52,.35);
     geometry.instanceCount=n;

@@ -114,7 +114,7 @@ Twelve seconds into the round, or at once in a round without practice, a prompt 
 
 ### Menu and settings
 
-The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: a red dot marks the caravan in the desert in the East, and a dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
+The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: every place is marked and named, the Caravan in the desert in the East and the Village in the mountains on the way. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. A dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
 
 The menu also shows sensitivity, volume, music and graphics, with the Music checkbox beside the volume. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits, and on a phone also sensitivity, full screen and vibration. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
 
@@ -240,6 +240,31 @@ npm run check      # types, then the unit tests
 
 The build writes the self-contained `bread-and-bolts.html` and a separate static site in `dist/`. Neither is kept in git. For a smaller file to share, run `zip -9 bread-and-bolts.zip bread-and-bolts.html` after building. Edit the source files and rebuild to preserve changes.
 
+### The Mountain Gates
+
+The game has a second location. It opens at `/mountain-gates`, or by adding `#mountain-gates` to the address of the single file. You can also click the Village on the menu's map, and the Caravan there to go back. Search engines are asked to skip the page. The game still opens in the desert.
+
+The story starts as in the desert: you are on the long road home from the far east. A small village in the mountains takes your group in and gives you food, but it has no soldiers and raiders are coming. Protect its people, then keep going home. The menu and its map are the same as in the desert, but here the Village is the red dot and the Caravan is muted.
+
+It is dusk in a snowy gorge. Instead of a caravan you protect fifteen people, and from the ledge you see the doors of their houses, the square and the road. The weapons, the time and most of the rules are the same, with these differences:
+
+- **The villagers.** They bake, sweep, chop wood, carry water and sacks, gather herbs and herd goats, and they do not hide. Each has a name, a trade and as much health as a guard. Aim at or hover over one to see both. Raiders shoot at them from a distance, and those who reach the houses go for the nearest one with a blade. Your own bolts hurt and kill them too, and break your streak. When someone is hit, the others close by duck for a moment.
+- **The life of the village.** The ring around the village's circle is the health of all villagers together, and the number on it says how many are alive. When the last one is dead, the round is lost. If anyone is alive after five minutes, you win, and the end screen counts them. Those still alive recover at the start of each wave. Hits on houses cost nothing. Fire that lands beside someone hurts them.
+- **Hunters.** Two of the villagers carry bows, keep watch at the edge of the houses and shoot at raiders within 52 metres.
+- **Hillmen.** Every wave brings raiders with javelins. They run straight for the village, wound more heavily than an arrow and throw from about 17 metres. Those from the east always take the goat path.
+- **Knife runners.** Packs of four to seven raiders with knives come in every wave and make straight for the villagers. They run much faster than the others, but have half the health, so any bolt kills them, and their cuts do half the damage.
+- **No engines.** No ram, onager or ballista comes up here. Archers, hillmen and knife runners take their place and that of many ordinary runners, and every wave brings more of them.
+- **Smarter raiders.** Archers do not walk into the houses. They look for a place 26 to 66 metres from the people with a clear shot at one, aim ahead of whoever walks, and pick the hunters and the wounded first. Knife runners and hillmen spread over the villagers and prefer those no guard protects. In Focus, whoever runs in the open and has your arbalest on him starts to weave. While you stand on a crag, most groups come from the side you do not watch.
+- **Crags.** The West crag, the East crag and the River rock take the place of the mine entrance. Choose one in tower view, or after falling. They stand high and much closer to the raiders than the ledge, and farther from the village. A breastwork of fieldstones gives cover when you sit, and nothing can destroy them.
+- **The river.** It crosses the valley where the aqueduct stands in the desert. Its Roman bridge is broken, so everyone wades, and raiders on foot lose two fifths of their pace in the water.
+- **The goat path.** At least half of the raiders who come from the east run along a ledge high on the east wall and climb down beside the village.
+- **Logs.** Three piles lie on the slopes. Hit one with your own bolt and it rolls down and kills the raiders in its way. Each pile is stacked again when the next wave starts.
+- **Towers.** There are five foundations instead of seven, and four fully manned towers already count as a massed garrison. Crews and new guards come out of one of the houses.
+
+The rock, turf, river pebbles, grass and fir boughs are cut from [Poly Haven](https://polyhaven.com) photographs, which are free to use, and only this place downloads them (see [scans.ts](src/scans.ts)).
+
+[place.ts](src/place.ts) holds the switch, the places and the words, [village.ts](src/village.ts) builds the scene, and [villagers.ts](src/game/villagers.ts) and [logs.ts](src/game/logs.ts) run what moves in it.
+
 ### Deploy
 
 The public game runs on Cloudflare at breadandbolts.dmytrokrasun.com. [GitHub Actions](.github/workflows/deploy.yml) checks every push and pull request, and publishes the game when a push to `main` passes. That needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token must also be able to read R2, for the [music](#sound). `npm run deploy` does the same from your own machine.
@@ -297,6 +322,8 @@ What was measured and tried is in [PERFORMANCE.md](PERFORMANCE.md).
 The browser checks require local Chrome with WebGL 2. Run them after building.
 
 ```sh
+node tests/place.ts                 # Both places with fixed dice: the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village. Name one place to check only that. Give every bug found a check here.
+node tests/map.ts                   # The map in the menu: highlights a place, asks first, and switches both ways on the site and in the single file.
 node tests/play.ts
 node tests/labels.ts
 node tests/touch.ts
@@ -333,6 +360,7 @@ node tests/fixes.ts
 Three more scripts help with changes. They print figures instead of passing or failing, except for the replay.
 
 ```sh
+PLACE=mountain-gates node tests/bot.ts 3   # The bot, overlap, arrivals and perf checks also run at the Mountain Gates. --seed 7 makes the bot play the same rounds again.
 node tests/bot.ts 8                 # Plays 8 rounds at each of three skill levels and reports wins, losses and oddities. --low sets the share of archer towers and --post where it shoots from.
 node tests/perf.ts                  # Times one repeatable battle. Add --profile to see where the time goes. Run it alone.
 node tests/golden.ts before.html --short   # Compares the world, the battle and the finished pictures with an older build.

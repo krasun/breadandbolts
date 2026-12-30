@@ -3,25 +3,30 @@ import {BANK,pools} from './water.ts';
 import {convoy,convoyPlaces,amphora,PROPS,block,Timber,coil,cord} from './wagons.ts';
 import {camp} from './camp.ts';
 import {solid,free,SOLIDS} from './bodies.ts';
-import {ORIGINS,onLanes} from './routes.ts';
+import {LANES,ORIGINS,onLanes,toSegment} from './routes.ts';
 import * as T from 'three';
 import {PH,V,U,SUN,Kit,hullMat,clamp,sstep,noise,fbm,rnd,seedNow,reseed} from './core.ts';
 import {grain} from './wagons.ts';
 import {LIGHT,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
+import {GATES,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
+import {buildVillage,CRACKS,FIELD} from './village.ts';
+import {SCANS} from './scans.ts';
 import type {Water} from './water.ts';
 // Dressing draws from its own generator. The shared rnd() also drives the fight.
-let dice=11;const lr=(a=0,b=1)=>{dice=Math.imul(dice^dice>>>15,dice|1);dice^=dice+Math.imul(dice^dice>>>7,dice|61);return a+(b-a)*(((dice^dice>>>14)>>>0)/4294967296)};
+let dice=11;export const lr=(a=0,b=1)=>{dice=Math.imul(dice^dice>>>15,dice|1);dice^=dice+Math.imul(dice^dice>>>7,dice|61);return a+(b-a)*(((dice^dice>>>14)>>>0)/4294967296)};
 // x,z,radius,height
-const MESAS=[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
+// At the Mountain Gates only the ledge, a crag beside the village and the rocks that hide newcomers. Its ridges are in pass().
+const MESAS=GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
  [78,-300,9,19],[-74,-268,8,15],[-14,-455,14,25],[130,-470,11,30],[-150,-440,12,22]];
 // lone towers on the skyline: drawn, but no part of height()
-const SKYLINE=[...MESAS,[-128,-400,14,54],[-101,-418,9,37],[46,-505,13,60],[-300,-250,15,64],[292,-138,13,62],[150,-560,11,66]];
+const SKYLINE=GATES?MESAS:[...MESAS,[-128,-400,14,54],[-101,-418,9,37],[46,-505,13,60],[-300,-250,15,64],[292,-138,13,62],[150,-560,11,66]];
 export const STATION=V(4,0,-62);
 // The mound by the entrance of the salt mine, a second post to shoot from. half: how far you may step from
 // its middle, foot: how far it reaches, top: how high it stands.
-export const MOUND={x:-23.5,z:-60,half:1.25,foot:4,top:1.1};
+// At the Mountain Gates it stands for the crag you chose last.
+export const MOUND=GATES?{x:PERCHES[0].x,z:PERCHES[0].z,half:2.7,foot:4,top:1.1}:{x:-23.5,z:-60,half:1.25,foot:4,top:1.1};
 // Which rocks can reach each 40 m square, in their own order. Most of the desert has none.
 const NEAR=new Map<number[][],(number[][] | undefined)[]>();
 function reaching(x: number,z: number,mesas: number[][]){
@@ -30,11 +35,30 @@ function reaching(x: number,z: number,mesas: number[][]){
   return all[j*40+i]??=mesas.filter(([a,b,r])=>{const u=Math.max(0,Math.abs(a-(i-19.5)*40)-20),v=Math.max(0,Math.abs(b-(j-27.5)*40)-20);return u*u+v*v<=r*r*4.51})
 }
 // Everything is worked out only where it counts. The squares carry a margin, so a skipped term is exactly 0 or 1.
+// The Mountain Gates: a gorge between steep ridges, a side valley for every way in and a stream.
+const WAYS=[...LANES.map(l=>l.line),[...ORIGINS.east,[62,-214],[36,-200]],[...ORIGINS.west,[-41,-200]]];
+function pass(x: number,z: number){
+  const far=sstep(26,100,Math.hypot(x-4,z+60)),ds=Math.abs(z-stream(x))*.98,w=Math.abs(x-10*Math.sin(z*.011));
+  let h=.62+Math.max(-.27,(fbm(x*.011+7,z*.011+3,3)-.47)*9*far)+(noise(x*.09,z*.09)-.5)*.22;
+  const half=70-42*sstep(-330,-450,z);
+  if(w>half-22){
+    const up=sstep(half-22,half+112,w),dl=Math.min(...WAYS.map(line=>{let m=1e9;for(let i=1;i<line.length;i++)m=Math.min(m,toSegment(x,z,line[i-1],line[i]));return m}));
+    // Sharp crests come from noise folded at its middle.
+    const f=1-Math.abs(fbm(x*.0062+11,z*.0062+5,4)-.5)*3.4,g=1-Math.abs(noise(x*.021+3,z*.021+8)-.5)*2;
+    h+=up*(52+88*Math.max(0,f)**1.5+20*g*g*up+9*(fbm(x*.045,z*.045,3)-.5))*sstep(9,46,dl)*(sstep(13,60,ds)+.95*sstep(250,330,Math.abs(x)))
+  }
+  if(z<-430)h+=sstep(-430,-720,z)*(70+90*fbm(x*.008,z*.008+40,4));
+  if(x>38&&x<82&&z<-76&&z>-226){const [away,y]=goat(x,z),k=1-sstep(1.9,6.5,away);if(k)h+=(y+(noise(x*.5,z*.5)-.5)*.2-h)*k}
+  // A crag with a flat top for each post on the mountains.
+  for(const p of PERCHES){const u=x-p.x,v=z-p.z;if(u*u+v*v<400){const r=Math.hypot(u,v),k=1-sstep(SHELF,SHELF+8.5+4*noise(x*.16+5,z*.16),r);if(k)h=r<SHELF?p.y:Math.max(h,h+(p.y-h)*k+1.3*(noise(x*.55,z*.55)-.5)*k*(1-k)*4)}}
+  const bed=1-sstep(RIVER[0],RIVER[1],ds);return bed?h+(-.42+.12*noise(x*.4,z*.4)-h)*bed:h
+}
 function terrain(x: number,z: number,mesas=MESAS){const e=(x-4)*(x-4)+(z+62)*(z+62),far=e>8101?1:e<255.9?0:sstep(16,90,Math.hypot(x-4,z+62));
-  let h=(far?(fbm(x*.006+7,z*.006+3,3)-.5)*7*far:0)+(noise(x*.09,z*.09)-.5)*.25,w=-1;
+  let h=GATES?pass(x,z):(far?(fbm(x*.006+7,z*.006+3,3)-.5)*7*far:0)+(noise(x*.09,z*.09)-.5)*.25,w=-1;
   mesas=reaching(x,z,mesas);
   for(let i=0;i<mesas.length;i++){const m=mesas[i],r=m[2],H=m[3],dx=x-m[0],dz=z-m[1];if(dx*dx+dz*dz>r*r*4.5)continue;if(w<0)w=noise(x*.034+5,z*.034)*.5+noise(x*.11,z*.11+8)*.16+noise(x*.3,z*.3)*.05;const d=Math.sqrt(dx*dx+dz*dz)/(r*(.72+w*.8));if(d>1.6)continue;
     h=Math.max(h,h*.3+H*(sstep(1.6,.98,d)*.26+sstep(1.0,.94,d)*.34+sstep(.88,.83,d)*.24+sstep(.80,.76,d)*.16)+(noise(x*.2,z*.2)-.5)*.5)}
+  if(GATES)return h;
   const D=x*x+(z+150)*(z+150)>270399?Math.hypot(x,z+150):0;if(D>520){const k=sstep(520,720,D),m=fbm(x*.008,z*.008+40,4);h+=k*(40+150*Math.floor(m*7+sstep(.35,.65,m*7%1))/7)}
   return h}
 // Feet, bolts, bodies and dust ask for the ground thousands of times a second. Corners of
@@ -54,19 +78,20 @@ export function height(x: number,z: number){
 }
 // The ground with the mound on it. Only you and your body stand on it, everyone else walks around.
 export function mound(x: number,z: number){
+  if(GATES)return height(x,z);
   const u=x-MOUND.x,v=z-MOUND.z,g=height(x,z),d=Math.hypot(u,v)*(.9+.24*noise(u*.6+40,v*.6+7)),k=1-sstep(1.3,MOUND.foot,d);
   return k?g+(height(MOUND.x,MOUND.z)+MOUND.top-g+(noise(u*1.4+9,v*1.4+3)-.5)*.14)*k:g
 }
 const ROAD=[-520,-400,-300,-220,-150,-110,-80].map(z=>V(4+22*Math.sin((z+62)*.017),0,z));
 const LANE: T.Vector3[]=[],road=new T.CatmullRomCurve3(ROAD);for(let i=0;i<=90;i++)LANE.push(road.getPointAt(i/90));
-const onLane=(x: number,z: number,r: number)=>LANE.some(p=>(p.x-x)**2+(p.z-z)**2<r*r);
+export const onLane=(x: number,z: number,r: number)=>LANE.some(p=>(p.x-x)**2+(p.z-z)**2<r*r);
 export const OBST: Obstacle[]=[]; // circles {x,z,r}
 MESAS.slice(1).forEach(([x,z,r])=>OBST.push({x,z,r:r*1.42}));
 export const COL: Collider[]=[];  // bullet colliders: vertical cylinders {x,z,r,y0,y1}
 
 const smooth=(g: T.BufferGeometry | T.IcosahedronGeometry)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);g.computeVertexNormals();return g};
 export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
-  m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);
+  m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);if(GATES)Object.assign(s.uniforms,SCANS);
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aOcc;attribute vec3 aCl;varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
      #ifdef USE_INSTANCING
@@ -80,7 +105,7 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      #else
      vI=0.;
      #endif`);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float driftTime;uniform sampler2D tN,tM,tG,tR,pS,pR,pP,nR,nS,nP;varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float driftTime;uniform sampler2D tN,tM,tG,tR,pS,pR,pP,nR,nS,nP;'+(GATES?'uniform sampler2D gC,gT,gP;':'')+'varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <color_fragment>',`
      vec3 gn=normalize(vNw);vec2 p=vW.xz;float vd=length(vViewPosition);
      // cliff skin: vCl is distance along the wall, cavity, and the tone of the bed
@@ -96,12 +121,12 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      // crust here and there. Sand lies in the seams first and leaves the curled rims for last.
      vec2 pr=mat2(.8,-.6,.6,.8)*p;vec4 mq=texture2D(tN,pr*.0041+.13);
      float crust=smoothstep(.36,.47,mq.g*.12+a.r*.3+b.r*.5),drift=clamp(-vOc,0.,1.);
-     float bank=.5+(.535-a.r*.75-b.r*.28)*9.+(c.r-.5)*.55+(c.a-.5)*.30+smoothstep(.10,.55,drift+(c.r-.5)*.7+(b.r-.5)*.7)*smoothstep(0.,.05,drift)*2.6;
+     ${GATES?'float snowy=0.;':''}float bank=.5+(.535-a.r*.75-b.r*.28)*9.+(c.r-.5)*.55+(c.a-.5)*.30+smoothstep(.10,.55,drift+(c.r-.5)*.7+(b.r-.5)*.7)*smoothstep(0.,.05,drift)*2.6;
      // Each lookup is skipped where its weight is nil, so the undefined mip at the border never shows.
      bool open0=wall<.999,near0=open0&&vd<60.;vec4 pl=vec4(.5,.5,.66,.5);
      if(open0&&bank<1.15&&vW.y<6.5){float tw=smoothstep(.45,.55,b.r*.45+a.b*.1+mq.r*.5);if(tw<1.)pl=texture2D(tG,p*.111);if(tw>0.)pl=mix(pl,texture2D(tG,pr*.037),tw);}
      float ph=mix(.66,pl.b,mix(.22,1.,crust));
-     float pan=smoothstep(-.09,.11,ph-max(bank,.10+.55*(b.r-.32)))*smoothstep(6.5,2.5,vW.y);
+     float pan=smoothstep(-.09,.11,ph-max(bank,.10+.55*(b.r-.32)))*smoothstep(6.5,2.5,vW.y);${GATES?'pan=0.;':''}
      float salty=smoothstep(.40,.62,mq.r+(c.r-.5)*.3);
      vec3 salt=mix(vec3(.64,.46,.34),vec3(.88,.76,.65),salty*.86+.14*pl.a)*(.90+.16*pl.a)*(.82+.32*c.r);
      salt=mix(salt,vec3(.95,.90,.85),smoothstep(.70,.92,ph)*(.25+.5*salty));
@@ -167,21 +192,21 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
       col=mix(col,phR*vec3(1.35,.95,.8)*(.35+1.1*texture2D(tN,vec2(dot(p,vec2(.02)),vW.y*.31)).r),crop*scree*.75);}
      col=mix(col,rock,wall);
      // spilled salt around the mine mouth
-     float ms=smoothstep(15.,4.,length((p-vec2(-37.,-57.))*vec2(1.,1.25))+(b.r-.5)*9.);col=mix(col,vec3(.90,.87,.83)*(.72+.45*c.r),ms*.85*(1.-wall));
+     float ms=smoothstep(15.,4.,length((p-vec2(-37.,-57.))*vec2(1.,1.25))+(b.r-.5)*9.)${GATES?'*0.':''};col=mix(col,vec3(.90,.87,.83)*(.72+.45*c.r),ms*.85*(1.-wall));
      // grains and grit underfoot
      if(vd<16.)col*=mix(1.,.42+5.2*dot(texture2D(pS,p*1.45).rgb,vec3(.34)),smoothstep(16.,3.,vd)*.75*(1.-wall));
      float wet=0.;${BANK}
-     diffuseColor.rgb=col;`)
+     ${GATES?FIELD:''}diffuseColor.rgb=col;`)
     .replace('#include <normal_fragment_maps>',`
      vec4 n1=texture2D(tM,p*.061)-.5,n2=texture2D(tM,p*.37)-.5;float nf=1./(1.+vd*.0016);
-     float rk=open_*(1.-pv)*(1.-wash)*mix(.38,1.,smoothstep(.46,.58,a.r*.30+b.r*.40+mq.r*.30))*smoothstep(.94,.985,gn.y);
+     float rk=open_*(1.-pv)*(1.-wash)*mix(.38,1.,smoothstep(.46,.58,a.r*.30+b.r*.40+mq.r*.30))*smoothstep(.94,.985,gn.y);${GATES?'rk*=.12;':''}
      vec2 dn=(pl.xy-.5)*2.6*pan*mix(.25,1.,crust)+n1.zw*.8+n2.zw*.55+(rb.xy-.5)*.90*rk*smoothstep(330.,60.,vd)+(rs.xy-.5)*.85*rk*(1.-trod)*smoothstep(26.,7.,vd);if(open0&&vd<90.)dn+=(texture2D(nS,p*.31).xy-.5)*vec2(1.,-1.)*.9*(1.-pan)*(1.-pv)*smoothstep(90.,50.,vd);dn+=phN*2.*pv*(1.-.6*rut);
      dn+=SH*((rs.b-es.x)*2.6*grit*(1.-pv)-(rs.a-es.y)*2.2*trod);
      dn.x+=tr*sign(tt)*track*9.;
      if(scree>.01)dn+=smoothstep(360.,150.,vd)*(texture2D(nR,p*.13).xy-.5)*2.4*scree;
      dn*=(1.-wall)*nf;
      vec4 w1=texture2D(tM,wu*vec2(.045,.09))-.5,w2=texture2D(tM,wu*vec2(.21,.5))-.5;vec2 wn=vec2(0.);if(wall>0.)wn=(w1.zw*1.9+w1.xy*1.1+w2.zw*1.1+(texture2D(nR,ru).xy-.5)*3.2+(sk>.5&&vd<130.?((texture2D(nR,wu.yx*.23+.3).yx-.5)*2.6+(texture2D(nR,wu*.83).xy-.5)*2.2)*smoothstep(130.,12.,vd):vec2(0.)))*wall;
-     vec3 tx=normalize(vec3(gn.z,0.,-gn.x)+vec3(1e-4,0.,0.));
+     ${GATES?CRACKS:''}vec3 tx=normalize(vec3(gn.z,0.,-gn.x)+vec3(1e-4,0.,0.));
      vec3 nw=normalize(gn+vec3(dn.x,0.,dn.y)*1.25+tx*wn.x+vec3(0.,1.,0.)*wn.y);normal=normalize((viewMatrix*vec4(nw,0.)).xyz);`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.95,.62,pan*(1.-wall)*salty),.30,wet);')
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nfloat lit=1.-clamp(vOc,0.,1.);reflectedLight.directDiffuse*=lit;reflectedLight.directSpecular*=lit;')};
@@ -194,7 +219,7 @@ const TINTS=[0xc9ac82,0xbd9b70,0xd8c29b,0xb0906a,0xc4a67e,0xcdb48d,0xc0976c].map
 const AXES=[[1,2],[0,2],[0,1]];
 interface StoneOptions{vis?:number;b?:number;out?:number;chip?:number;tint?:T.Color;shade?:number;stain?:number;ero?:number;floor?:number}
 interface DrumOptions{p?:number[];r?:number[];flute?:number;seg?:number;rows?:number;cap?:boolean;tint?:T.Color;shade?:number}
-class Masonry{
+export class Masonry{
   declare P: number[];
   declare N: number[];
   declare C: number[];
@@ -249,9 +274,9 @@ class Masonry{
 
 // Two-sided only so that the pinhole where joints meet shows dark stone, not sky.
 export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,head:'attribute vec3 aSt;',tint:'col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(1.22,1.,.70),.55)*.80*aSt.z;col=mix(col,vec3(.60,.42,.28),.55*smoothstep(1.3,0.,aSt.x));'});const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,metalness:0,envMapIntensity:.8,normalMap:PH.nS.value});
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tN:U.tN,tM:U.tM,pS:PH.pS,pR:PH.pR,nR:PH.nR});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tN:U.tN,tM:U.tM,pS:PH.pS,pR:PH.pR,nR:PH.nR,...(GATES&&{gC:SCANS.gC})});
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aSt;varying vec3 vSt;varying vec3 vW,vNw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSt=aSt;vW=position;vNw=normal;');
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,tM,pS,pR,nR;varying vec3 vSt;varying vec3 vW,vNw;')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,tM,pS,pR,nR;'+(GATES?'uniform sampler2D gC;':'')+'varying vec3 vSt;varying vec3 vW,vNw;')
     .replace('#include <color_fragment>',`#include <color_fragment>
      float vd=length(vViewPosition);vec3 gn=normalize(vNw);
      // Drums carry their own unwrapping. Blocks are mapped by the plane each facet lies in, so worn
@@ -265,14 +290,19 @@ export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,hea
      vec3 col=diffuseColor.rgb*(.30+5.4*grain+2.6*bed);
      col*=mix(1.,.45,pit*.75)*(.80+.4*c.a)*(.84+.32*a.r);
      col=mix(col,col*vec3(1.08,.90,.74),smoothstep(.52,.68,big.r)*.3);
-     col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(1.22,1.,.70),.55);
+     col=mix(col,dot(col,vec3(.3,.55,.15))*vec3(${GATES?'1.04,1.,.92':'1.22,1.,.70'}),${GATES?'.85':'.55'});
      // soot and lichen run down from ledges, lime bleeds out beside them
      float drip=texture2D(tN,vec2(run*.23,vW.y*.021)).r*.65+texture2D(tN,vec2(run*.9,vW.y*.05)).r*.35;
      float side=1.-abs(gn.y);col=mix(col,col*vec3(.36,.33,.32),smoothstep(.47,.60,drip)*vSt.y*side*.85);
-     col=mix(col,vec3(.72,.58,.41)*(.7+.5*b.r),smoothstep(.49,.27,drip)*(.05+.32*vSt.y)*side);
+     col=mix(col,vec3(${GATES?'.56,.55,.50':'.72,.58,.41'})*(.7+.5*b.r),smoothstep(.49,.27,drip)*(.05+.32*vSt.y)*side);
      // sand blasts the foot of the wall and settles on every ledge
      float foot=smoothstep(1.3,.0,vSt.x+(b.r-.5)*1.8),top=smoothstep(.45,.9,gn.y)*smoothstep(.28,.55,b.r*.7+a.r*.3);
-     col=mix(col,vec3(.60,.42,.28)*(.62+2.6*grain),max(foot*.55,top*.5));
+     col=mix(col,vec3(${GATES?'.50,.43,.32':'.60,.42,.28'})*(.62+2.6*grain),max(foot*.55,top*.5));
+     ${GATES?`{vec3 k1=texture2D(gC,q*.31).rgb,k2=texture2D(gC,q.yx*.09+.4).rgb;float tone=dot(diffuseColor.rgb,vec3(.3,.55,.15)),k=k1.r*.6+k2.r*.5;
+      col=tone*mix(vec3(.62,.60,.56),vec3(1.02,.97,.87),k)*(.42+1.15*k)*(.86+.28*a.r);
+      // moss on what lies level, earth at the foot
+      col=mix(col,vec3(.13,.16,.06)*(.5+1.1*k),smoothstep(.55,.95,gn.y)*smoothstep(.46,.60,b.r*.6+a.r*.4)*.75);
+      col=mix(col,vec3(.21,.18,.13)*(.5+k),smoothstep(.7,.0,vSt.x+(b.r-.5)*1.2)*.6);}`:''}
      diffuseColor.rgb=col*(gl_FrontFacing?vSt.z:.1);`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\ntbn=getTangentFrame(-vViewPosition,normal,q);')
     .replace('#include <normal_fragment_maps>',`
@@ -282,7 +312,7 @@ export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,hea
   return m}
 
 // One quarry, so neighbours match; the odd replacement does not.
-const quarry=(x: number,y: number)=>new T.Color(0xd2b68c).lerp(new T.Color(0xbd9668),clamp(noise(x*.21+3,y*.33)*1.5-.35)).lerp(TINTS[lr(0,7)|0],lr()<.07?.8:lr(0,.28));
+export const quarry=(x: number,y: number)=>new T.Color(0xd2b68c).lerp(new T.Color(0xbd9668),clamp(noise(x*.21+3,y*.33)*1.5-.35)).lerp(TINTS[lr(0,7)|0],lr()<.07?.8:lr(0,.28));
 const PITCH=9.2,LEAN=1.7,SPAN=Math.hypot(PITCH,LEAN),SPRING=11.1; // pier spacing, set-back per pier, along the line
 const brokenPier=(i: number)=>i===6||i===7||i===12;
 // The line is level like a real channel, whatever the ground does under it.
@@ -335,7 +365,7 @@ const gateway=(x: number,z: number,r: number)=>Array.from({length:17},(_,i)=>[-9
 const n0=(g: number)=>g>1?1:0,joint=(r: number,k: number)=>noise(r*3.1,k*5.7)*.3-.15;
 
 // Angular boulders: a sphere cut by random planes keeps flat faces and worn arrises.
-function boulder(detail: number,cuts: number){
+export function boulder(detail: number,cuts: number){
   const g=smooth(new T.IcosahedronGeometry(1,detail)),p=g.attributes.position,n=[];for(let i=0;i<cuts;i++){const y=lr(-.7,1),a=lr(0,6.283),r=Math.sqrt(1-y*y*.98);n.push([Math.cos(a)*r,y,Math.sin(a)*r,lr(y>.5?.71:.52,y>.5?.80:.86)])}
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),l=Math.hypot(x,y,z);let k=1;for(const[a,b,c,d]of n){const q=(a*x+b*y+c*z)/l;if(q>.05)k=Math.min(k,d/q)}
     k*=1-.09*((y*k*2.9+9)%1)+(detail>1?.12*(fbm(x*2.6+4,y*2.6+z*3.1+7,3)-.5):0)-(detail>3?.10*sstep(.56,.70,fbm(x*3.1+y*.8+9,y*6.5+z*3.1,3)):0);p.setXYZ(i,x/l*k*1.2,y/l*k*.82,z/l*k)}
@@ -343,7 +373,7 @@ function boulder(detail: number,cuts: number){
 
 // Sand banked against anything that stands in the wind, tail pointing downwind (+x).
 // A negative aOcc tells the ground shader that this is blown sand.
-class Drifts{
+export class Drifts{
   declare P: number[];
   declare O: number[];
   declare I: number[];
@@ -358,7 +388,7 @@ class Drifts{
   geometry(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.P,3));g.setAttribute('aOcc',new T.Float32BufferAttribute(this.O,1));g.setIndex(this.I);g.computeVertexNormals();return g}}
 
 // Bare triangles with colour and a sway weight, for palms and scrub.
-class Leaves{
+export class Leaves{
   declare P: number[];
   declare N: number[];
   declare C: number[];
@@ -383,6 +413,16 @@ export function leafMat(sway: string){if(LIGHT)return lit({side:T.DoubleSide,mat
     .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>
      {vec3 sv=normalize((viewMatrix*vec4(sun,0.)).xyz),vd=normalize(vViewPosition);float back=pow(clamp(dot(-vd,sv)*.5+.5,0.,1.),4.);
       reflectedLight.directDiffuse*=mix(.55,1.,1.-back);reflectedLight.directDiffuse+=reflectedLight.directDiffuse*vec3(.55,.75,.05)*back;reflectedLight.indirectDiffuse*=.82;}`)};return m}
+// Photographed needles and grass. Read a little sharper than usual, or they melt into one shape from afar, and the
+// cut widens with distance so that crowns keep their mass.
+function firMat(){
+  const m=leafMat(PALM) as T.MeshStandardMaterial,base=m.onBeforeCompile;m.map=SCANS.gF.value;m.alphaTest=.45;m.alphaToCoverage=true;m.roughness=.92;m.envMapIntensity=.7;
+  m.onBeforeCompile=(s,r)=>{base.call(m,s,r);
+    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec4 leaf=texture2D(map,vMapUv,-1.6);float vd=length(vViewPosition);
+     bool wood=vMapUv.y>.34;leaf.a*=1.+.35*smoothstep(12.,90.,vd);float lum=dot(leaf.rgb,vec3(.3,.6,.1));
+     diffuseColor*=vec4(wood?mix(leaf.rgb,lum*vec3(.72,1.18,.70),.65)*(.62+8.*lum):leaf.rgb*vec3(1.20,1.45,.95)*mix(1.,2.1,smoothstep(12.,75.,vd)),leaf.a);`)
+     .replace('reflectedLight.directDiffuse*=mix(.55,1.,1.-back);reflectedLight.directDiffuse+=reflectedLight.directDiffuse*vec3(.55,.75,.05)*back;','reflectedLight.directDiffuse*=mix(.60,1.,1.-back);reflectedLight.directDiffuse+=reflectedLight.directDiffuse*vec3(.05,.30,.0)*back;')};
+  m.customProgramCacheKey=()=>'fir';return m}
 function palm(R: number[],mid=1){ // mid: how much coarser, for trees that nobody stands beside
   const L=new Leaves(),col=(c: number)=>new T.Color(c),at=(y: number)=>Math.sin(y/.9*.25)*.55,top=7.05,tx=at(top);
   // trunk: overlapping rows of cut leaf bases, each row turned half a step
@@ -408,7 +448,7 @@ function palm(R: number[],mid=1){ // mid: how much coarser, for trees that nobod
       for(let j=0;j<4;j++)L.I.push(o[j],o[(j+1)%4],o[4],o[(j+1)%4],o[j],o[5])}}
   return L.geometry()}
 // A dry desert tussock: a dense cushion of fine arching blades, green at the heart.
-function tussock(R: number[]){const L=new Leaves(),A=new T.Color(0x6f7743),B=new T.Color(0xc2a86c),c=new T.Color();
+export function tussock(R: number[],heart=0x6f7743,tip=0xc2a86c){const L=new Leaves(),A=new T.Color(heart),B=new T.Color(tip),c=new T.Color();
   for(let i=0;i<44;i+=LIGHT?4:1){const a=i*2.39996,o=(i/44)**.7,l=(.95-.45*o)*(.7+.5*R[i]),r=.17*o*(.5+R[i+44]),cx=Math.cos(a),cz=Math.sin(a),w=LIGHT?.036:.0115,sp=.18+o*.62,b=L.P.length/3;
     for(const[q,k]of[[0,1],[.5,.8],[1,0]]){const x=r+sp*l*q*(.55+.6*q),y=l*q*(1-.42*q*o)-.02,n=[cx*.45,.85,cz*.45];c.copy(A).lerp(B,clamp(q*.75+(R[(i*3)%104]-.35)*.7));for(const s of k?[-1,1]:[0])L.v([cx*x-cz*w*k*s,y,cz*x+cx*w*k*s],n,c,.42+.72*q,y*y)}
     L.I.push(b,b+1,b+2,b+2,b+1,b+3,b+2,b+3,b+4)}
@@ -468,7 +508,7 @@ function cliffs(occ: (x: number, y: number, z: number) => number){
   return{P,O,C,I}}
 
 // A desert shrub, mostly dry twigs, in the wreath of sticks and leaf litter it has dropped.
-function shrub(){const L=new Leaves(),A=[0x7b7b55,0x8d8660,0x9a8a60].map(c=>new T.Color(c)),D=[0x6b543c,0x8d7454].map(c=>new T.Color(c));
+export function shrub(){const L=new Leaves(),A=[0x7b7b55,0x8d8660,0x9a8a60].map(c=>new T.Color(c)),D=[0x6b543c,0x8d7454].map(c=>new T.Color(c));
   const blade=(p: number[],q: number[],w: number,n: number[],c: T.Color,s: number,k: number)=>{const dx=q[0]-p[0],dz=q[2]-p[2],l=Math.hypot(dx,dz)||1,x=-dz/l*w,z=dx/l*w;const a=L.v([p[0]-x,p[1],p[2]-z],n,c,s*.6,k),b=L.v([p[0]+x,p[1],p[2]+z],n,c,s*.6,k),t=L.v(q,n,c,s,k*1.3);L.I.push(a,b,t)};
   for(let i=0;i<30;i+=LIGHT?3:1){const a=i*2.39996,o=Math.sqrt((i+.5)/30),h=.50*Math.sqrt(1-o*o*.86)*lr(.8,1.12),r=o*.46*lr(.8,1.1),cx=Math.cos(a),cz=Math.sin(a),e=[cx*r,h,cz*r],n=[cx*o*.8,.75,cz*o*.8];
     blade([cx*.04,-.03,cz*.04],e,.008,n,D[i&1],.8,h*h);
@@ -477,9 +517,9 @@ function shrub(){const L=new Leaves(),A=[0x7b7b55,0x8d8660,0x9a8a60].map(c=>new 
   return L.geometry()}
 
 // Where things stand: [x, z, kind] for ruins and [x, z] for palms.
-const RUINS=[[-23,-84,0],[21,-86,1],[-5,-93,2],[36,-80,0],[-36,-76,1],[9.8,-104,0],[-17,-108,1],[29,-106,2],[-1,-120,0],[47,-97,1]];
-const PALMS=[[-15,-58],[-19,-64],[24,-56],[28,-63],[-46,-92],[52,-78],[-30,-128],[40,-130],[66,-112],[-52,-140],[14,-146],[-15.5,-152],[-20,-50],[33,-50]];
-const STONES=[-80,-128,-160].map(z=>[4+22*Math.sin((z+62)*.017)+4.2,z]);
+export const RUINS=[[-23,-84,0],[21,-86,1],[-5,-93,2],[36,-80,0],[-36,-76,1],[9.8,-104,0],[-17,-108,1],[29,-106,2],[-1,-120,0],[47,-97,1]];
+export const PALMS=[[-15,-58],[-19,-64],[24,-56],[28,-63],[-46,-92],[52,-78],[-30,-128],[40,-130],[66,-112],[-52,-140],[14,-146],[-15.5,-152],[-20,-50],[33,-50]];
+export const STONES=[-80,-128,-160].map(z=>[4+22*Math.sin((z+62)*.017)+4.2,z]);
 // Ground that loose rock must leave clear, listed before anything is scattered.
 const KEEP=[...RUINS.map(([x,z])=>[x,z,3]),...PALMS.map(([x,z])=>[x,z,.9]),...STONES.map(([x,z])=>[x,z,1]),
   [-13,-75,3.4],[15,-74,3.4],[10,-91,3.4],[-27,-67,3.4],[27,-71,3.4],[-13,-98,3.4],[18,-101,3.4], // tower foundations
@@ -513,13 +553,14 @@ export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
 // Materials by name, so that a worker can shape the world and the page can dress it.
 const wear=(m: T.Material,name: string)=>{m.userData.skin=name;return m};
 const PALM='float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));';
-const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
+const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
 export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
 // Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
 export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}
 const DRAWS=189,LOT=850554907; // how often the convoy draws from rnd(), and where it leaves the carpenters' dice
-const mark=(scene: T.Scene,kind: string)=>{const o=new T.Object3D();o.userData.mark=kind;scene.add(o)};
-export type World=ReturnType<typeof buildWorld>;
+export const mark=(scene: T.Scene,kind: string)=>{const o=new T.Object3D();o.userData.mark=kind;scene.add(o)};
+export interface Built{rim: T.DataTexture; cover: T.Vector3[]; mine: T.Vector3; brazier: T.Vector3; ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]; water: Water; solid: { x: number; z: number; r: number; }[]}
+export type World=Built;
 export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: T.DataTexture}){
   const R=1500,N=440,ras=new Float32Array(N*N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++)ras[j*N+i]=terrain((i/(N-1)-.5)*R,(j/(N-1)-.5)*R-150,SKYLINE);
@@ -545,8 +586,9 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
   return {vast,near}
 }
 
-export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number,yaw: number,ox?: boolean)=>void},part?: Part){
-  const out={} as {rim: T.DataTexture; cover: T.Vector3[]; mine: T.Vector3; brazier: T.Vector3; ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]; water: Water; solid: { x: number; z: number; r: number; }[]},mat=skin('rock') as T.MeshStandardMaterial,{vast,near}=part?{} as Partial<ReturnType<typeof layGround>>:layGround(scene,mat,out);
+export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number,yaw: number,ox?: boolean)=>void},part?: Part): Built{
+  if(GATES)return buildVillage(scene,contacts,part);
+  const out={} as Built,mat=skin('rock') as T.MeshStandardMaterial,{vast,near}=part?{} as Partial<ReturnType<typeof layGround>>:layGround(scene,mat,out);
   const loose=LIGHT&&ground(true),d=new T.Object3D(),scatter=(n: number,f: (o: T.Object3D,c: number)=>boolean | void)=>{const a: T.Matrix4[]=[];for(let t=0;t<n*12&&a.length<n;t++){if(f(d,a.length)===false)continue;d.updateMatrix();a.push(d.matrix.clone())}return a},
     inst=(g: T.BufferGeometry,m: T.Material,...sets: T.Matrix4[][])=>{if(m===mat&&LIGHT){m=loose as T.Material;g.setAttribute('aOcc',new T.BufferAttribute(new Float32Array(g.attributes.position.count),1));g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3))}const all=LIGHT&&m===loose?sets.flat().filter(k=>Math.hypot(k.elements[8],k.elements[9],k.elements[10])>.33):sets.flat();
       // Plants thin out, and each patch of ground is skipped when out of view.

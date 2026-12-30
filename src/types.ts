@@ -2,6 +2,7 @@
 // Only types live here, so nothing of this file reaches the game itself.
 import type * as T from 'three';
 import type {Tower} from './towers.ts';
+import type {Pile} from './game/logs.ts';
 
 export type Vec = T.Vector3;
 // A point on the ground, [x, z], or a point in space, [x, y, z].
@@ -67,7 +68,7 @@ export type RaiderType =
   | 'chief'
   | 'standard';
 export type EngineType = 'onager' | 'ballista' | 'ram';
-export type WaveType = RaiderType | EngineType | 'wall';
+export type WaveType = RaiderType | EngineType | 'wall' | 'hill' | 'knife';
 export type Activity = 'run' | 'cover' | 'sap' | 'crew' | 'rank' | 'sign' | 'post' | 'dead';
 // Who shot: the player, a guard or an enemy. Kills also come from the player's own bolt (x) and by hand (m).
 export type Side = 'p' | 'g' | 'e';
@@ -223,11 +224,22 @@ export interface Husk {
   seat?: Seat;
   hp0?: number;
   woman?: boolean;
+  // A villager at the Mountain Gates: what his hands are busy with, and whether he is passing through a door.
+  job?: string;
+  name?: string;
+  // A hillman throws javelins. prey: the villager a raider is after.
+  hill?: boolean;
+  // Fast and light, with nothing but a knife.
+  knife?: boolean;
+  prey?: Husk | null;
+  // An archer who stands where he has a clear shot at the villagers.
+  keen?: boolean;
 }
 // Everyone on the field: raiders and Romans.
 export interface Actors {
   L: Husk[];
   G: Husk[];
+  V?: Husk[];
 }
 export interface SeatInfo {
   name: string;
@@ -297,6 +309,7 @@ export interface Hit {
   engine?: Engine;
   convoy?: boolean;
   stone?: boolean;
+  pile?: Pile;
 }
 export type HitExtras = Partial<Omit<Hit, 't' | 'part'>>;
 export type Accept = (t: number | null, part: HitPart, other?: HitExtras | null) => void;
@@ -315,6 +328,7 @@ export interface Shot {
   fire?: boolean;
   heavy?: boolean;
   stone?: boolean;
+  spear?: boolean;
   dmg?: number;
   at?: Aim | null;
   dead?: Flag;
@@ -474,6 +488,7 @@ export interface GameState extends Feel {
   at: Tower | null;
   // On the mound by the salt mine instead of the ledge.
   mound: boolean;
+  perch?: number; // Which crag it is at the Mountain Gates.
   // Health: yours and the caravan's
   hp: number;
   st: number;

@@ -2,6 +2,7 @@
 // everything takes is set here. The attack itself, wave by wave, is in ../waves.js.
 // Distances are metres, times seconds, speeds metres a second, angles radians.
 import type {Group, RaiderType, WaveType, XZ} from '../types.ts';
+import {GATES} from '../place.ts';
 import {WAVES} from '../waves.ts';
 
 // ---------- the round ----------
@@ -32,15 +33,18 @@ export const RESPAWN = 5; // Down for this long, then you choose a post.
 
 // ---------- towers ----------
 // Foundations. The first two start with old watchtowers.
-export const PADS: XZ[] = [
-  [-13, -75],
-  [15, -74],
-  [10, -91],
-  [-27, -67],
-  [27, -71],
-  [-13, -98],
-  [18, -101]
-];
+// The Mountain Gates have fewer.
+export const PADS: XZ[] = GATES
+  ? [[-13, -75], [15, -74], [-27, -67], [-13, -98], [18, -101]]
+  : [
+      [-13, -75],
+      [15, -74],
+      [10, -91],
+      [-27, -67],
+      [27, -71],
+      [-13, -98],
+      [18, -101]
+    ];
 // Towers you may build during practice, and the wait between new ones after it.
 export const EARLY = 1;
 export const BUILD_GAP = 7;
@@ -64,7 +68,7 @@ export const ARROW = {stag: 0.3, slow: 0.94};
 // This many towers with a full crew count as a massed garrison. From wave three it draws an early
 // onager, and in every wave a party of its own: [count, type, delay, side].
 export const GARRISON: {towers: number; party: Group[]} = {
-  towers: 5,
+  towers: GATES ? 4 : 5,
   party: [
     [4, 'sapper', 10, 1],
     [4, 'lob', 13, -1],
@@ -77,6 +81,9 @@ export const GARRISON: {towers: number; party: Group[]} = {
 // ---------- raiders ----------
 export const ENGINES: WaveType[] = ['onager', 'ballista', 'ram'];
 // These come whatever the crowd. Raiders still on their way in do not count towards it.
+// However many are on their way, no more than this many raiders are alive at once at the Mountain Gates, for the
+// sake of slower computers. The rest wait behind the rocks.
+export const MOST = 84;
 export const FREE: WaveType[] = [...ENGINES, 'chief', 'standard', 'wall', 'smoke', 'sapper'];
 // What a shot does to you, how fast it flies, and how long the next one takes.
 export const RAIDER_SHOT: Partial<Record<RaiderType, {damage: number; speed: number; reload: [number, number]}>> = {
@@ -90,7 +97,8 @@ export const RAIDER_SHOT: Partial<Record<RaiderType, {damage: number; speed: num
   chief: {damage: 22, speed: 46, reload: [1.6, 2.6]}
 };
 // How far off raiders may aim at you in the first and the last wave, and at anything else.
-export const RAIDER_ERROR = {first: 0.021, last: 0.0115, other: 0.028};
+// villager: at the people of the Mountain Gates.
+export const RAIDER_ERROR = {first: 0.021, last: 0.0115, other: 0.028, villager: 0.017};
 // Only this many raiders can damage the wagons at once, so a crowd cannot finish them in seconds.
 // Each takes this much a second, and a little more every wave.
 export const WRECKERS = 3;
@@ -123,6 +131,10 @@ export const ROAM: [number, number] = [5, 10];
 export const NEAR = 5;
 export const SCARE = 20;
 export const SHOOTERS: RaiderType[] = ['husk', 'glint', 'sling', 'lob', 'chief'];
+
+// Knife runners, only at the Mountain Gates: health, metres a second, and what a cut takes off a guard and
+// off a villager. Others take 0.5 and 1.
+export const KNIFE = {life: 0.5, pace: 6.6, guard: 0.25, villager: 0.5};
 
 // ---------- wagon guards ----------
 // Where the five stand, around the caravan.

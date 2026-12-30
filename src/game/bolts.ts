@@ -11,6 +11,7 @@ import {indexed} from '../weld.ts';
 import {COL, height} from '../world.ts';
 import {assault} from './caravan.ts';
 import {towers} from './garrison.ts';
+import {meetPile} from './logs.ts';
 import {husks} from './people.ts';
 import {eyeP} from './player.ts';
 import {alarm} from './raiders.ts';
@@ -74,6 +75,8 @@ export function trace(o: Vec, d: Vec, max: number, who: Side, from = S.at) {
   }
   if (who !== 'g') {
     accept(wallHit(o, d, max), 'wall');
+    const l = who === 'p' && meetPile(o, d);
+    if (l) accept(l.t, 'wood', {pile: l.pile});
     const b = range.trace(o, d, max);
     if (b) accept(b.t, 'board', {board: true, aim: b.aim});
   }
@@ -210,6 +213,7 @@ export function clearBolts() {
   clearFlights();
   stuck.length = 0;
 }
+const JAVELIN = V(1.7, 1.7, 1.75);
 export function drawArrows() {
   const fly = S.ac?.fly;
   let i = 0,
@@ -218,7 +222,8 @@ export function drawArrows() {
     if (i < 400) AM.setMatrixAt(i++, m);
   };
   for (const a of arrows) {
-    if (!a.stone) put(arrowAt(a.p, a.d, 0.8));
+    if (a.spear) put(arrowAt(a.p, a.d, 0.8).scale(JAVELIN));
+    else if (!a.stone) put(arrowAt(a.p, a.d, 0.8));
     else if (j < 60) SM.setMatrixAt(j++, M4.makeTranslation(a.p));
   }
   if (fly) put(arrowAt(S.ac!.p, S.ac!.d, 0.8));
