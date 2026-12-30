@@ -479,6 +479,7 @@ function row(v: Vessel, dt: number) {
     power = v.kind === 'galley' ? 1 : v.kind === 'fire' ? 1 : oars / v.oars.length,
     helm = v.kind === 'fire' || men.some(h => h.duty === 'helm');
   if (v.kind !== 'fire' && !men.length) {
+    letGo(v); // The last man may fall while the hook he threw is in the air.
     v.st = 'adrift';
     v.t = 0;
     return;

@@ -38,6 +38,20 @@ const checks: Record<string,() => Promise<void>>={
     await keys('Tab','Tab');assert.deepEqual(await state(),{held:false,towers:true,menu:false},'the pointer is caught in the tower view');
     await keys('Tab','Escape');assert.deepEqual(await state(),{held:false,towers:false,menu:true},'the pointer is caught in the menu');
   },
+  // The last man of a boat is shot while its hook is in the air.
+  async crew(){
+    const page=await crossing();
+    const boat=await page.evaluate(()=>{
+      const {S,fleet}=G,run=(n: number)=>{for(let i=0;i<n;i++){S.st=100;G.step(1/60)}};
+      for(let k=0;k<4;k++)fleet.setOut('skiff',k%2?1:-1,1);
+      const throwing=()=>fleet.vessels.find(v=>v.errand==='board'&&v.st==='row'&&v.hook&&v.hook.fly<1);
+      for(let i=0;i<6000&&!throwing();i++)run(1);
+      const v=throwing();if(!v)return null;
+      for(const h of fleet.aboard(v))G.killHusk(h,G.V(0,1,0),'body','p');
+      run(60);return {st:v.st,hook:!!v.hook}
+    });
+    assert.deepEqual(boat,{st:'adrift',hook:false},'a hook hangs in the air without anyone to throw it')
+  },
 };
 try{
   // Two at a time, because each draws the whole game.
