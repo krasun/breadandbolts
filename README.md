@@ -321,7 +321,7 @@ On a phone, Adaptive starts at up to twice the screen's CSS resolution, about 1.
 
 ### Performance
 
-Touch devices with a coarse primary pointer use a smaller shadow map, lower texture filtering, a lower rendering resolution cap and a coarser mesh for the ground and the cliffs. In archer view, one fixed shadow area covers the ground from the ledge to the aqueduct, so shadows stay put as you aim, turn or use Focus. In that view shadows redraw about 30 times a second, and every frame in the tower view, the bolt camera and after a fall. Displays faster than 95 Hz skip frames to stay at 60 to 80 per second, and the end screen runs at about 30. Pausing stops both drawing and sound, so a paused game uses almost no CPU.
+Touch devices with a coarse primary pointer use a smaller shadow map, lower texture filtering, a lower rendering resolution cap and a coarser mesh for the ground and the cliffs. In archer view, one fixed shadow area covers the ground from the ledge to the aqueduct, so shadows stay put as you aim, turn or use Focus. In that view shadows redraw about 30 times a second, and every frame in the tower view, the bolt camera and after a fall. Displays faster than 95 Hz skip frames to stay at 60 to 80 per second, and the end screen runs at about 30. Pausing stops both drawing and sound, so a paused game uses almost no CPU. Resuming brings the sound back even at the very moment it stops.
 
 Both desktop and mobile adjust resolution as frame times change. Phones in Low Power Mode hold every page at 30 frames a second. Before lowering anything at about that rate, the game on a phone leaves a few frames undrawn to see whether the browser is the limit, and if so it keeps the picture as it is. A resolution that proves too slow within about nine seconds gets another chance only after 30 easy seconds, and the wait doubles each time, so the picture does not keep switching. A slowdown later than that does not count against it. With a graphics card, full graphics never go below three quarters of the full resolution, on phones too, which on a phone in Adaptive is about 800,000 pixels. Full graphics chosen on a phone keep their resolution and effects. Terrain, masonry, rocks, plants and the caravan are cut into pieces, and only those in view are drawn.
 
@@ -342,6 +342,7 @@ What was measured and tried is in [PERFORMANCE.md](PERFORMANCE.md).
 - **Pointer.** The mouse pointer is held only to aim, never in the tower view or the menu.
 - **Boarding.** A boarding rope always belongs to a boat with people in it, none hangs in the air once the round is over, and no boat throws more than three.
 - **Banner.** No banner speaks of the round before.
+- **Sound.** Whoever plays hears the game, and the menu is silent.
 - **Awake.** A phone's screen may sleep while the menu is open.
 
 ### Browser checks

@@ -13,8 +13,10 @@ export function hush(){
 }
 export function initAudio(){
   if(A){
+    // Safari still calls it running for a moment after it was told to stop, so a pause is always taken back.
+    const paused=!!rest;
     if(rest){clearTimeout(rest);rest=0;out.gain.cancelScheduledValues(0);out.gain.value=volume}
-    if(A.state!=='running')A.resume();
+    if(paused||A.state!=='running')A.resume();
     return
   }
   // Longer buffers wake the audio thread less often.

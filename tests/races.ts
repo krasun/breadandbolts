@@ -87,6 +87,25 @@ const checks: Record<string,() => Promise<void>>={
     });
     assert.equal(heard,'nothing','a new round opens with the banner of the last one')
   },
+  // Safari reports a sound that is about to stop as still running. Chrome is made to do the same here.
+  async sound(){
+    const page=await play(()=>{
+      const A=AudioContext.prototype,suspend=A.suspend,state=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state')!.get!,w=window as unknown as {race: boolean;late: number;sound: () => string};
+      w.late=0;Object.defineProperty(A,'state',{get(){return performance.now()<w.late?'running':state.call(this)}});
+      A.suspend=function(){
+        const done=suspend.call(this);w.sound=()=>state.call(this);
+        if(w.race){w.race=false;w.late=performance.now()+50;document.getElementById('go')!.click()}
+        return done
+      }
+    });
+    // Without the music, whose start would wake the sound by itself.
+    await page.evaluate(()=>{const e=document.getElementById('music') as HTMLInputElement;e.checked=false;e.dispatchEvent(new Event('change'))});
+    await page.mouse.click(700,400);await page.waitForTimeout(600);
+    await page.evaluate(()=>{(window as unknown as {race: boolean}).race=true;window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}))});
+    assert.ok(await menuOpen(page));await page.waitForTimeout(1200);
+    assert.equal(await menuOpen(page),false,'the round resumed as the sound stopped');
+    assert.equal(await page.evaluate(()=>(window as unknown as {sound: () => string}).sound()),'running','the round goes on in silence')
+  },
 };
 try{
   // Two at a time, because each draws the whole game.
