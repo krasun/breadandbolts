@@ -25,6 +25,14 @@ try{
   const p=await (await browser.newContext({viewport:{width:1440,height:810}})).newPage();p.on('pageerror',e=>errors.push(e.message));
   await p.goto(site+'/');await ready(p);await menu(p);
   assert.equal(await here(p),'at-caravan');assert.equal(await asked(p),false);
+  // The farm and Rome are landmarks. Only the four stops on the road offer travel.
+  assert.equal(await p.locator('#home text').count(),0);
+  assert.equal(await p.textContent('#rome text'),'Rome');
+  for(const id of ['home','rome']){
+    const landmark=p.locator('#'+id);
+    assert.equal(await landmark.getAttribute('tabindex'),null);
+    await landmark.click({force:true});assert.equal(await asked(p),false,id);
+  }
   const glow=()=>p.evaluate(()=>+getComputedStyle(document.getElementById('at-village')!).opacity),muted=await glow();
   await p.hover('#at-village .reach');await p.waitForTimeout(250);assert.ok(await glow()>muted,'hovering highlights a place');
   await dot(p,'at-village');assert.ok(await asked(p));assert.equal(await p.textContent('#where'),'Go to the village?');
