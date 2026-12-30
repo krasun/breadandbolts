@@ -13,9 +13,12 @@ export const POOLS=SHIP?[{x:0,z:-170,r:330,y:0}]:GATES?[{x:0,z:-193,r:150,y:BROO
 const LEVEL=SHIP?0:GATES?BROOK:.2; // one mirror serves both: from afar nobody sees ten centimetres
 let ground: Height | null=null;
 // The river runs west. White water gathers where it is shallow and in long streaks that the current draws out.
-const RAPIDS=`vec2 fl=vec2(p.x+time*1.15,p.y);float s1=texture2D(tN,fl*vec2(.035,.21)).r,s2=texture2D(tN,vec2(p.x+time*1.9,p.y)*vec2(.09,.62)+.3).r,s3=texture2D(tN,fl*.55).r;
- float white=smoothstep(.17,.03,d+(s3-.5)*.16)*smoothstep(.42,.60,s2*.6+s3*.4)+smoothstep(.58,.72,s1*.62+s2*.38)*.42*smoothstep(.02,.16,d);white=clamp(white,0.,1.);
- c=mix(c,vec3(.36,.41,.48)*(.6+.7*s3),white*.8);a=max(a,white*.85);`;
+const RAPIDS=`float s1=texture2D(tN,vec2(p.x+time*1.5,p.y)*vec2(.045,.33)).r,s2=texture2D(tN,vec2(p.x+time*2.1,p.y)*vec2(.13,.71)+.3).r,s3=texture2D(tN,vec2(p.x+time*1.7,p.y)*vec2(.62,2.7)).r,s4=texture2D(tN,vec2(p.x+time*1.3,p.y)*vec2(.34,.52)+.6).r;
+ // steps in the bed, where the whole stream breaks up, and calmer runs between them
+ float step0=smoothstep(.50,.62,texture2D(tN,vec2(p.x*.0105+p.y*.004,.37)).r),line=s1*.45+s2*.35+s4*.2;
+ float white=smoothstep(.20,.02,d+(s4-.5)*.22)*smoothstep(.44,.60,s2*.5+s3*.5)*.9+smoothstep(mix(.60,.485,step0),mix(.72,.62,step0),line)*(.35+.5*step0)*smoothstep(.0,.10,d);
+ white=clamp(white,0.,1.)*smoothstep(.26,.58,s3*.75+white*.22);
+ c=mix(c,vec3(.50,.54,.58)*(.50+.7*s3),white*.75);a=max(a,white*.78);`;
 // A narrow band of green by the beach, then deep water, nearly black in the middle of the strait.
 const DEEP='mix(mix(vec3(.05,.30,.32),vec3(.008,.125,.20),smoothstep(.1,1.1,bed)),vec3(.002,.030,.078),smoothstep(.8,3.4,bed))*(.86+.30*gust)';
 // Foam: what runs up the beach and breaks at the rocks, and whitecaps where the wind touches the long waves.
@@ -67,14 +70,14 @@ void main(){
  // two trains of ripples, and cat's paws where the wind touches down
  vec2 p=w.xz;float gust=smoothstep(.42,.62,texture2D(tN,p*.012+time*vec2(-.006,.002)).r);
  vec2 r=(texture2D(tM,p*.21+time*vec2(-.020,.007)).zw+texture2D(tM,p*.47+vec2(.3)+time*vec2(-.031,-.012)).zw-1.)*mix(.05,.20,gust);
- ${SHIP?'vec3 sw=swell(p,time)*calm(d);r=r*1.5+(texture2D(tM,p*.055+time*vec2(-.016,.005)).zw-.5)*.34;r*=mix(1.,.45,smoothstep(80.,420.,far));r-=sw.yz*mix(1.5,.6,smoothstep(60.,300.,far));':''}vec3 n=normalize(vec3(r.x,1.,r.y));float see=max(-dot(n,e),.02),mir=clamp(.03+.97*pow(1.-see,5.),0.,.96);
+ ${SHIP?'vec3 sw=swell(p,time)*calm(d);r=r*1.5+(texture2D(tM,p*.055+time*vec2(-.016,.005)).zw-.5)*.34;r*=mix(1.,.45,smoothstep(80.,420.,far));r-=sw.yz*mix(1.5,.6,smoothstep(60.,300.,far));':''}${GATES?'r=r*1.15+(texture2D(tM,vec2(p.x+time*1.25,p.y)*vec2(.16,.43)).zw+texture2D(tM,vec2(p.x+time*1.7,p.y)*vec2(.5,1.1)).xy-1.)*.17*smoothstep(260.,30.,far);':''}vec3 n=normalize(vec3(r.x,1.,r.y));float see=max(-dot(n,e),.02),mir=clamp(.03+.97*pow(1.-see,5.),0.,.96);
  ${SHIP?'mir*=.52;':''}vec3 up=reflect(e,n);up.y=abs(up.y);vec3 c=skyBase(up,sun)*.92;
  #ifndef LIGHT
  if(on>.5){vec2 u=q.xy/q.w+r*vec2(${SHIP?'.16,.42':'.10,.26'})*clamp(8./sqrt(far),.25,1.);c=mix(c,texture2D(mirror,u).rgb,on);}
  #endif
  float glint=pow(max(dot(up,sun),0.),${SHIP?'260.)*2.4':'420.)*9.'};
  // brine is milky green over a pale bed, and goes brown where it runs out
- float bed=max(d,0.),murk=1.-exp(-bed*${SHIP?'1.5':'11.'});vec3 body=${SHIP?DEEP:GATES?'mix(vec3(.085,.085,.062),vec3(.018,.046,.050),smoothstep(.03,.30,bed))':'mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed))'};
+ float bed=max(d,0.),murk=1.-exp(-bed*${SHIP?'1.5':GATES?'4.6':'11.'});vec3 body=${SHIP?DEEP:GATES?'mix(vec3(.10,.145,.125),vec3(.024,.105,.118),smoothstep(.05,.42,bed))':'mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed))'};
  float shore=smoothstep(.0,.022,d+(texture2D(tN,p*.31).r-.5)*.035);
  c=c*mir+vec3(1.,.8,.55)*glint+body*murk*.92*(1.-mir);float a=1.-(1.-mir)*(1.-murk*${SHIP?'.97':'.8'});
  ${SHIP?SURF:GATES?RAPIDS:''}

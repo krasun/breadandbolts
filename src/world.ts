@@ -12,6 +12,7 @@ import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
 import {GATES,GREEN,SHIP,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
 import {buildVillage,CRACKS,FIELD} from './village.ts';
+import {fallMat,relief} from './gates.ts';
 import {buildCoast,SHORE} from './coast.ts';
 import {coast,ship} from './strait.ts';
 import {city,saltBlock,heap,mouth,gallery,platform} from './desert.ts';
@@ -24,6 +25,9 @@ let dice=11;export const lr=(a=0,b=1)=>{dice=Math.imul(dice^dice>>>15,dice|1);di
 export const aside=<K>(seed: number,f: ()=>K)=>{const keep=dice;dice=seed;const r=f();dice=keep;return r};
 // Where that generator stands. Houses with new looks hand it on as the old ones left it, so rocks and trees stay where they were.
 export const deal=(s?: number)=>{if(s!==undefined)dice=s;return dice};
+// Shape something with dice of its own, then let the shared ones go by as often as its first version drew them, so that every
+// rock and solid after it stays where it was.
+export function apart(seed: number,draws: number,f: ()=>void){const keep=dice;dice=seed;f();dice=keep;while(draws--)lr()}
 // x,z,radius,height
 // At the Mountain Gates only the ledge, a crag beside the village and the rocks that hide newcomers. Its ridges are in pass().
 const MESAS=SHIP?[[0,6,30,15]]:GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],
@@ -613,7 +617,7 @@ export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
 // Materials by name, so that a worker can shape the world and the page can dress it.
 const wear=(m: T.Material,name: string)=>{m.userData.skin=name;return m};
 const PALM='float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));';
-const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
+const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,fall:fallMat,awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
 export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
 // Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
 export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}
@@ -624,8 +628,10 @@ export type World=Built;
 // How far the fine ground reaches to either side.
 const WIDE=SHIP?128:92;
 export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: T.DataTexture}){
+  // The rock high above the field is only drawn, see relief().
+  const lay=GATES?(x: number,z: number)=>{const h=terrain(x,z,SKYLINE);return h+relief(x,z,h)}:(x: number,z: number)=>terrain(x,z,SKYLINE);
   const R=1500,N=440,ras=new Float32Array(N*N);
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++)ras[j*N+i]=terrain((i/(N-1)-.5)*R,(j/(N-1)-.5)*R-150,SKYLINE);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)ras[j*N+i]=lay((i/(N-1)-.5)*R,(j/(N-1)-.5)*R-150);
   let peak=0;for(let i=0;i<ras.length;i++)if(ras[i]>peak)peak=ras[i];// a ray above every summit is done
   const rh=(x: number,z: number)=>{const i=((x/R+.5)*(N-1))|0,j=(((z+150)/R+.5)*(N-1))|0;return i<0||j<0||i>=N||j>=N?0:ras[j*N+i]};
   const occ=(x: number,y: number,z: number)=>{let o=0;for(let t=6,k=0;k<40&&y+SUN.y*t<peak;k++,t*=1.12){const d=rh(x+SUN.x*t,z+SUN.z*t)-(y+SUN.y*t);if(d>0)o=Math.max(o,clamp(d/(1.2+t*.025)));if(o>=1)break}return o};
@@ -633,7 +639,7 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
   if(!LIGHT){const n=256,a=new Uint16Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*R,z=((j+.5)/n-.5)*R-150;let h=-20;for(let t=6;t<420&&peak-SUN.y*t>h;t*=1.07)h=Math.max(h,rh(x+SUN.x*t,z+SUN.z*t)-SUN.y*t);a[j*n+i]=T.DataUtils.toHalfFloat(h)}
     const t=out.rim=new T.DataTexture(a,n,n,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true}
   const grid=(n: number,fx: (u: number) => number,fz: (u: number) => number,sink?: boolean,skin?: { P: number[]; O: number[]; C: number[]; I: number[]; })=>{const P=new Float32Array(n*n*3),O=new Float32Array(n*n),I=new Uint32Array((n-1)*(n-1)*6);
-    for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1),y=terrain(x,z,SKYLINE);P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
+    for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1),y=lay(x,z);P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
     const buried=(a: number)=>Math.abs(P[a*3])<WIDE-6&&Math.abs(P[a*3+2]+20)<86;
     for(let j=0,q=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;if(sink&&buried(a)&&buried(a+n+1))continue;I[q++]=a;I[q++]=a+n;I[q++]=a+1;I[q++]=a+1;I[q++]=a+n;I[q++]=a+n+1}
     let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('aOcc',new T.BufferAttribute(O,1));g.setIndex(new T.BufferAttribute(I,1));
