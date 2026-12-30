@@ -1,6 +1,6 @@
 // Holding the mouse pointer for aiming, and letting go of it.
 import {pause} from './round.ts';
-import {$, touching} from './state.ts';
+import {$, S, touching} from './state.ts';
 
 export let noLock = 0;
 let fails = 0;
@@ -46,6 +46,8 @@ document.addEventListener('pointerlockchange', () => {
     fails = 0;
     quiet = 0;
     regain = false;
+    // The browser may answer late, when the player is already in the tower view or the menu.
+    if (S.mode !== 'play' || S.view !== 'archer') releasePointer();
   } else if (wasL) {
     wasL = 0;
     if (quiet) quiet = 0;

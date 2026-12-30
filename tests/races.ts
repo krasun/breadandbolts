@@ -1,0 +1,48 @@
+// Bugs of timing, found by checking the models in tests/models. Each one is played here as its counterexample goes.
+// Run after npm run build. Name a check to run only that one.
+import {chromium,type Page} from 'playwright-core';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import type {AddressInfo} from 'node:net';
+const root=new URL('../dist',import.meta.url).pathname,types: Record<string,string>={html:'text/html',js:'text/javascript',jpg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',m4a:'audio/mp4'};
+const server=http.createServer((q,r)=>{
+  let path=new URL(q.url!,'http://x').pathname;const packed=path.startsWith('/br/');
+  if(path==='/')path='/index.html';if(path==='/ship')path+='.html';
+  try{const data=fs.readFileSync(root+(packed?path.replace('/br/','/assets/')+'.br':path));r.writeHead(200,{'content-type':types[path.split('.').pop()!]??'',...packed&&{'content-encoding':'br'}});r.end(data)}
+  catch{r.writeHead(404);r.end()}
+}).listen(0);
+await new Promise(r=>server.once('listening',r));
+const site='http://localhost:'+(server.address() as AddressInfo).port,file=new URL('../bread-and-bolts.html',import.meta.url).href;
+const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--ignore-gpu-blocklist']});
+const open=async(url: string,init?: () => void)=>{
+  const page=await (await browser.newContext({viewport:{width:1440,height:810}})).newPage();
+  await page.addInitScript(()=>{try{localStorage.setItem('bread-and-bolts-played','5');localStorage.setItem('bread-and-bolts-built','1')}catch{}});
+  if(init)await page.addInitScript(init);await page.goto(url);return page
+};
+// The game as a player has it, and the Crossing with the handle for the checks.
+const play=async(init?: () => void)=>{const page=await open(site+'/',init);await page.waitForSelector('#load',{state:'detached',timeout:60000});return page};
+const crossing=async()=>{
+  const page=await open(file+'#test&ship');await page.waitForFunction(()=>window.G,null,{timeout:60000});
+  await page.evaluate(()=>{G.S.manual=1;G.begin();G.god(true)});return page
+};
+const menuOpen=(page: Page)=>page.locator('#menu').isVisible();
+const checks: Record<string,() => Promise<void>>={
+  // The browser grants the pointer after the player has left the aim again.
+  async pointer(){
+    const page=await play();
+    const state=()=>page.evaluate(()=>({held:!!document.pointerLockElement,towers:document.body.classList.contains('cmd'),menu:!document.getElementById('menu')!.hidden}));
+    const keys=async(...codes: string[])=>{await page.evaluate(codes=>{for(const code of codes)window.dispatchEvent(new KeyboardEvent('keydown',{code}))},codes);await page.waitForTimeout(600)};
+    await page.mouse.click(700,400);await page.waitForTimeout(600);assert.deepEqual(await state(),{held:true,towers:false,menu:false},'a click takes the pointer');
+    await keys('Tab');assert.deepEqual(await state(),{held:false,towers:true,menu:false});
+    await keys('Tab','Tab');assert.deepEqual(await state(),{held:false,towers:true,menu:false},'the pointer is caught in the tower view');
+    await keys('Tab','Escape');assert.deepEqual(await state(),{held:false,towers:false,menu:true},'the pointer is caught in the menu');
+  },
+};
+try{
+  // Two at a time, because each draws the whole game.
+  const names=Object.keys(checks).filter(n=>process.argv.length<3||process.argv.includes(n)),failed: unknown[]=[];
+  const next=async(): Promise<void>=>{const n=names.shift();if(!n)return;try{await checks[n]();console.log('ok',n)}catch(e){failed.push(e);console.log('FAILED',n,(e as Error).message)}return next()};
+  await Promise.all([next(),next()]);
+  assert.equal(failed.length,0,failed.length+' failed')
+}finally{await browser.close();server.close()}

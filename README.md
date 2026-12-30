@@ -53,7 +53,7 @@ You command the towers and shoot the arbalest yourself. Both jobs run on the sam
 | M | Mute or unmute all sound |
 | Esc | Open the menu to adjust sensitivity, volume, music or graphics, resume |
 
-After resuming, the browser may keep the mouse pointer until you click. That first click only takes the pointer back and costs no bolt. If the window loses focus while the game loads, the round waits in the menu. Browser shortcuts with Ctrl, Alt or Cmd never move you.
+After resuming, the browser may keep the mouse pointer until you click. That first click only takes the pointer back and costs no bolt. The game holds the pointer only for aiming: if the browser hands it over late, when you are already in the tower view or the menu, the game lets go of it at once. If the window loses focus while the game loads, the round waits in the menu. Browser shortcuts with Ctrl, Alt or Cmd never move you.
 
 ### The opening
 
@@ -339,6 +339,7 @@ What was measured and tried is in [PERFORMANCE.md](PERFORMANCE.md).
 
 - **Life.** You are never down after the round, never alive without health and never in a tower that fell, and the bolt camera runs only while you fight.
 - **Quiver.** Hits never outnumber shots, the quiver never holds fewer than none or more than all, and every bolt is loaded before it flies, also one that the training board gives back.
+- **Pointer.** The mouse pointer is held only to aim, never in the tower view or the menu.
 - **Awake.** A phone's screen may sleep while the menu is open.
 
 ### Browser checks
@@ -379,6 +380,7 @@ node tests/incoming.ts
 node tests/provoke.ts
 node tests/scare.ts
 node tests/fixes.ts
+node tests/races.ts
 ```
 
 Three more scripts help with changes. They print figures instead of passing or failing, except for the replay.
@@ -419,6 +421,7 @@ What each check covers:
 - **Incoming.** The check fires shots at the player and confirms that only those on course to hit get the wide white trail, that moving away clears it, and that it stays for three seconds after the hit.
 - **Provoke.** The check confirms that raiders you wound shoot at you until they die.
 - **Scare.** The check fires near misses and confirms that bowmen hide or drop and shoot back for 20 seconds, that others swerve, and that engine crews stay put.
+- **Races.** The check plays the counterexamples that the [models](#models) found, step by step, in the real game.
 - **Fixes.** The check covers bugs found by the bot, such as a ram that struck from afar when time slowed down, two stones felling the same tower, crews stuck on their way back and runners circling beside a boulder or chasing a goal they could never reach.
 
 The bot aims, reloads, ducks and builds under the same rules as a player. In 14 rounds at each level it won 6 as a novice, 10 as an average player and 14 as a sharp one, and its caravan ended anywhere from lost to untouched. It is only a stand-in, so human playtesting is still needed to judge difficulty.
