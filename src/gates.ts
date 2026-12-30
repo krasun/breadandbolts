@@ -20,6 +20,8 @@ export const FALL={x:-64,z:-338,dx:-.72,dz:-.694,top:92};
 const behind=(x: number,z: number)=>(x-FALL.x)*FALL.dx+(z-FALL.z)*FALL.dz,along=(x: number,z: number)=>(z-FALL.z)*FALL.dx-(x-FALL.x)*FALL.dz;
 // The mountain that stands in the gap behind the gate.
 const PEAK={x:44,z:-800,r:190,h:318};
+// Where each bed of the rock ends, over a stack that repeats.
+const BEDS=[0,8,13,35,41,48,75,82,101,106,128],STACK=128;
 // What the eye sees above height(): beds of rock, gullies, buttresses and jagged crests. It is nil on the floor of the valley,
 // on the goat path, at the posts and around the log piles, so feet, bolts and logs meet the ground that is drawn.
 export function relief(x: number,z: number,h: number){
@@ -48,9 +50,11 @@ export function relief(x: number,z: number,h: number){
     // one great horn, with four faces that meet in edges
     const u=(x-PEAK.x)*.88+(z-PEAK.z)*.47,v=(z-PEAK.z)*.88-(x-PEAK.x)*.47,l=(Math.max(Math.abs(u),Math.abs(v)*.86)*.72+Math.hypot(u,v)*.28)/PEAK.r+.17*(fbm(wx*.013,wz*.013+5,4)-.5);
     if(l<1)d=Math.max(d,(PEAK.h*(1-l)**1.12+26*(ridge(noise(wx*.034,wz*.034))-.6)*Math.min(1,l*4)-H)*sstep(1,.8,l))}
-  // beds of hard and soft rock: a steep face, then a ledge that holds snow and trees
-  const y=(H+d+.05*x-.06*z+16*(noise(x*.013+2,z*.013)-.5))/16,n=Math.floor(y),f=y-n;
-  d+=(sstep(.34,.94,f)-f)*16*(.45+.6*hash(n,5))*wet*(1-.5*sstep(420,700,far));
+  // Beds of hard and soft rock: a steep face, then a ledge that holds snow and trees. No two are as thick, and every fault along
+  // the wall has shifted them.
+  const s=(wz*.9+wx*.35)/52,m=Math.floor(s),slip=hash(m,3)+(hash(m+1,3)-hash(m,3))*sstep(.86,1,s-m),Y=H+d+.05*x-.06*z+9*(noise(x*.013+2,z*.013)-.5)+44*slip,y=Y-Math.floor(Y/STACK)*STACK;
+  let n=1;while(BEDS[n]<y)n++;const thick=BEDS[n]-BEDS[n-1],f=(y-BEDS[n-1])/thick;
+  d+=(sstep(.34,.94,f)-f)*Math.min(thick,24)*(.35+.75*hash(n+Math.floor(Y/STACK)*9,5+m%2))*wet*(1-.5*sstep(420,700,far));
   return r+d*k
 }
 export const surface=(x: number,z: number)=>{const h=height(x,z);return h+relief(x,z,h)};
@@ -62,22 +66,25 @@ interface Hole{c:number;w:number;lo:number;sp:number} // an arched opening: midd
 type Line=(s: number)=>[x: number,z: number,nx: number,nz: number];
 const NIGRA=[0xc4b89c,0xaa9d84,0xd2c4a4,0x978b76,0xbcab8c].map(c=>new T.Color(c));
 // Courses of large blocks along a line, with openings left in them. top(s) is how high the wall still stands.
-function courses(M: Masonry,at: Line,L: number,y0: number,y1: number,o: {holes?:Hole[];top?:(s: number)=>number;t?:number;w?:number;h?:number;dark?:number;turn?:boolean}={}){
-  const {holes=[],top=()=>1e9,t=1.5,w=LIGHT?6:2.5,h=LIGHT?3:1.32,dark=1}=o,tint=(y: number)=>NIGRA[lr(0,5)|0].clone().multiplyScalar(dark*lr(.72,1.12)*(1-.22*sstep(20,0,y)));
+function courses(M: Masonry,at: Line,L: number,y0: number,y1: number,o: {holes?:Hole[];top?:(s: number)=>number;t?:number;w?:number;h?:number;shade?:(s: number,y: number)=>number}={}){
+  const {holes=[],top=()=>1e9,t=1.5,w=LIGHT?6:2.5,h=LIGHT?3:1.32,shade=()=>1}=o,tint=(y: number,s: number)=>NIGRA[lr(0,5)|0].clone().multiplyScalar(lr(.72,1.14)*(1-.22*sstep(20,0,y))*shade(s,y));
   const block=(a: number,b: number,y: number,Y: number,vis: number)=>{const A=at(a),B=at(b),out=lr()<.12?lr(.06,.16):0;
-    M.hexa([0,1,2,3,4,5,6,7].map(i=>{const q=i&1?B:A,d=i&4?out:-t;return[q[0]+q[2]*d,i&2?Y:y,q[1]+q[3]*d]}),{vis,tint:tint(y),b:.09,out:.07,ero:.35,stain:.55,floor:-9})};
+    M.hexa([0,1,2,3,4,5,6,7].map(i=>{const q=i&1?B:A,d=i&4?out:-t;return[q[0]+q[2]*d,i&2?Y:y,q[1]+q[3]*d]}),{vis,tint:tint((y+Y)/2,(a+b)/2),b:.09,out:.07,ero:.35,stain:.55,floor:-9})};
   for(let y=y0,r=0;y<y1-.1;r++){const Y=Math.min(y+h*(r%4?1:1.22),y1),m=(y+Y)/2,gaps: number[][]=[];
     for(const q of holes){const g=m<q.lo?0:m<q.sp?q.w:m<q.sp+q.w?Math.sqrt(q.w**2-(m-q.sp)**2):0;if(g>.15)gaps.push([q.c-g,q.c+g])}
     let from=0;for(const [a,b] of [...gaps,[L,L]]){if(a-from>.1){const n=Math.max(1,Math.round((a-from)/w+(r&1?.5:0)));for(let i=0;i<n;i++){
         const cut=(k: number)=>k<=0?from:k>=n?a:from+(a-from)*(k+(r&1&&n>1?-.22:.12)*(k%2?1:-.6))/n,s0=cut(i),s1=cut(i+1),stand=top((s0+s1)/2);if(m>stand)continue;
-        const bare=Y+h*1.6>stand;block(s0,s1-.03,y,Y-.03,bare?63:32|(i===0&&from>0?1:0)|(i===n-1&&a<L?2:0)|(gaps.length?8:0))}}from=b}
+        const bare=Y+h*1.6>stand;block(s0,s1-.02,y,Y-.02,bare?63:32|(i===0&&from>0?1:0)|(i===n-1&&a<L?2:0)|(gaps.length?8:0))}}from=b}
     y=Y}
   // the rings of wedge-shaped stones over the openings
   if(!LIGHT)for(const q of holes){if(q.w<.8||q.w<4&&top(q.c)<q.sp+q.w+.6)continue;const n=q.w>4?19:7,R=q.w+(q.w>4?1.7:.75);for(let j=0;j<n;j++){const a=j/n*Math.PI,b=(j+1)/n*Math.PI;if(q.w>4&&top(q.c+Math.cos((a+b)/2)*q.w)<q.sp)continue;
-    M.hexa([0,1,2,3,4,5,6,7].map(i=>{const e=i&1?a:b,r=i&2?R+(j===n>>1?.35:0):q.w,c=at(q.c+Math.cos(e)*r),d=i&4?.22:-t*.8;return[c[0]+c[2]*d,q.sp+Math.sin(e)*r,c[1]+c[3]*d]}),{vis:63,tint:tint(q.sp).multiplyScalar(1.12),b:.06,out:.03,stain:.3,floor:-9})}}
+    M.hexa([0,1,2,3,4,5,6,7].map(i=>{const e=i&1?a:b,r=i&2?R+(j===n>>1?.35:0):q.w,c=at(q.c+Math.cos(e)*r),d=i&4?.30:-t*.9;return[c[0]+c[2]*d,q.sp+Math.sin(e)*r,c[1]+c[3]*d]}),{vis:63,tint:tint(q.sp+q.w,q.c).multiplyScalar(1.3),b:.06,out:.03,stain:.3,floor:-9})}}
 }
 // A course that stands out from the wall.
-function band(M: Masonry,at: Line,L: number,y: number,h: number,out: number,top: (s: number)=>number){const n=Math.round(L/(LIGHT?9:3.1));for(let i=0;i<n;i++){const a=i*L/n,b=(i+1)*L/n-.05,A=at(a),B=at(b);if(top((a+b)/2)<y+h||lr()<.05)continue;
+function band(M: Masonry,at: Line,L: number,y: number,h: number,out: number,top: (s: number)=>number){
+  if(!LIGHT&&out>1.2){band(M,at,L,y-h*.55,h*.55,out*.5,top);// brackets under it
+    const n=Math.round(L/1.5);for(let i=0;i<n;i++){const s=(i+.5)*L/n,q=at(s);if(top(s)>y+h)M.box(.55,h*.6,out*1.5,{p:[q[0]+q[2]*out*.2,y-h*.3,q[1]+q[3]*out*.2],r:[0,Math.atan2(q[2],q[3]),0],tint:NIGRA[1],rough:0,floor:-9})}}
+  const n=Math.round(L/(LIGHT?9:3.1));for(let i=0;i<n;i++){const a=i*L/n,b=(i+1)*L/n-.05,A=at(a),B=at(b);if(top((a+b)/2)<y+h||lr()<.05)continue;
   M.hexa([0,1,2,3,4,5,6,7].map(k=>{const q=k&1?B:A,d=k&4?out:-.4,e=k&2?1:k&4?.55:1;return[q[0]+q[2]*d*e,k&2?y+h:y,q[1]+q[3]*d*e]}),{vis:63,tint:NIGRA[lr(0,5)|0].clone().multiplyScalar(lr(.95,1.2)),b:.08,out:.05,ero:.2,stain:.7,floor:-9})}}
 // A closed outline of a tower: flat behind, swelling out in a half oval towards the enemy's field.
 function oval(cx: number,cz: number,W: number,back: number,bow: number): [Line,number]{
@@ -86,23 +93,29 @@ function oval(cx: number,cz: number,W: number,back: number,bow: number): [Line,n
   return [s=>{s=clamp(s,0,L-1e-3);let i=1;while(S[i]<s)i++;const [a,b]=P[i-1],[c,d]=P[i],l=S[i]-S[i-1],t=(s-S[i-1])/l;return[a+(c-a)*t,b+(d-b)*t,-(d-b)/l,(c-a)/l]},L]}
 const straight=(a: number,b: number,c: number,d: number): [Line,number]=>{const l=Math.hypot(c-a,d-b);return[s=>[a+(c-a)*s/l,b+(d-b)*s/l,-(d-b)/l,(c-a)/l],l]};
 const FLOORS=[0,17.5,31.5,45,57.5];
+// Ledges and broken tops of the ruin where trees have taken root, as [x, y, z] in the world.
+export const ROOTED: XYZ[]=[];
 const HUGE=1.3; // built at the size of the Porta Nigra twice over, then once more by this
 const sited=(x: number,z: number)=>surface(GATE.x+(x-GATE.x)*HUGE,GATE.z+(z-GATE.z)*HUGE)/HUGE;
 export function gatehouse(M: Masonry){
-  const {x:X,z:Z}=GATE;M.m.makeScale(HUGE,HUGE,HUGE).setPosition(X*(1-HUGE),0,Z*(1-HUGE));
+  const {x:X,z:Z}=GATE,own=dealer(55),root=(x: number,y: number,z: number)=>{ROOTED.push([X+(x-X)*HUGE,y*HUGE,Z+(z-Z)*HUGE])};M.plain=true;ROOTED.length=0;M.m.makeScale(HUGE,HUGE,HUGE).setPosition(X*(1-HUGE),0,Z*(1-HUGE));
   for(const e of[-1,1]){
     // The west tower stands to its cornice. The east one has lost a corner and most of its crown.
     const W=15.5,cx=X+e*28,[at,L]=oval(cx,Z+3,W,17,11),n=LIGHT?9:17,bay=L/n,g=sited(cx,Z)-3;
-    const top=(s: number)=>{const [x,z]=at(s),u=(x-cx)/W,v=(z-Z)/14,rough=3.2*(noise(x*.31+e,z*.31)-.5)*2+1.6*(noise(x*1.1,z*1.1)-.5);return e<0?60.5-Math.max(0,24*sstep(.35,1,u)*sstep(.35,-.9,v)+rough*(u>.3&&v<.3?1:0)):Math.min(61,34+17*sstep(.55,-.75,u)-9*sstep(.2,-1,v)+rough*1.3)};
+    const top=(s: number)=>{const [x,z]=at(s),u=(x-cx)/W,v=(z-Z)/14,rough=3.2*(noise(x*.31+e,z*.31)-.5)*2+1.6*(noise(x*1.1,z*1.1)-.5);return e<0?60.5-Math.max(0,24*sstep(.35,1,u)*sstep(.35,-.9,v)+rough*(u>.3&&v<.3?1:0),(15+rough*2)*sstep(.30,.72,u),(7.5+rough)*sstep(.17,.06,Math.abs(u+.52))):Math.min(61,34+17*sstep(.55,-.75,u)-9*sstep(.2,-1,v)+rough*1.7)};
+    if(!LIGHT)for(let i=0;i<30;i++){const s=own(0,L),[x,z,a,b]=at(s),y=top(s);if(y<58&&own()<.62)root(x-a*1.2,y-.3,z-b*1.2);if(own()<.35){const f=FLOORS[own(1,3)|0];if(y>f+3)root(x+a*.7,f+1,z+b*.7)}}
     for(let f=0;f<4;f++){const lo=FLOORS[f],hi=FLOORS[f+1],holes: Hole[]=[];
       for(let i=0;i<n;i++)holes.push(f?{c:(i+.5)*bay,w:f===3?1.45:1.75,lo:lo+2.2,sp:lo+(f===3?6.4:7.6)}:{c:(i+.5)*bay,w:.42,lo:lo+6,sp:lo+10});
-      courses(M,at,L,f?lo+1.1:g,hi,{holes,top});band(M,at,L,hi,1.1,1.05,s=>top(s)-.4);if(f)band(M,at,L,lo+2.9-.9,.55,.35,top);
+      if(!f&&!LIGHT)for(const i of[4,10])holes.push({c:(i+.5)*bay,w:.95,lo:-2,sp:3}); // a door as tall as two men shows how big all this is
+      // The sun is behind the ruin, so its face gets depth from what keeps the sky off it: the cornice above and the columns beside.
+      const shade=(s: number,y: number)=>(1.12-.58*sstep(3.4,.2,hi-y))*(1-.30*sstep(1.5,.7,Math.abs(s/bay-Math.round(s/bay))*bay))*(f?1-.25*sstep(2.2,0,y-lo-1):1);
+      courses(M,at,L,f?lo+1.1:g,hi,{holes,top,shade,t:f?3:1.5});band(M,at,L,hi,1.1,1.6,s=>top(s)-.4);if(f)band(M,at,L,lo+2.9-.9,.55,.35,top);
       if(!LIGHT)for(let i=0;i<n;i++){const s=i*bay,[x,z,a,b]=at(s+.01),h=hi-lo-(f?1.1:0),y=f?lo+1.1:1;if(top(s)<hi)continue;const ry=Math.atan2(a,b),r=f===3?.62:.82;
-        M.drum(r,r*.88,h-1.5-y+(f?lo+1.1:1),{p:[x+a*.35,y+.6,z+b*.35],r:[0,ry,0],seg:10,rows:1,cap:false,tint:NIGRA[2],shade:lr(.9,1.1)});
-        M.box(r*2.7,.7,1.9,{p:[x+a*.3,y+.25,z+b*.3],r:[0,ry,0],tint:NIGRA[0],floor:-9});M.box(r*2.8,.9,2.1,{p:[x+a*.3,hi-.45,z+b*.3],r:[0,ry,0],tint:NIGRA[2],floor:-9})}}
+        M.drum(r,r*.88,h-1.5-y+(f?lo+1.1:1),{p:[x+a*.55,y+.6,z+b*.55],r:[0,ry,0],seg:8,rows:1,cap:false,tint:NIGRA[2],shade:lr(1.05,1.3)});
+        M.box(r*2.7,.7,1.9,{p:[x+a*.45,y+.25,z+b*.45],r:[0,ry,0],tint:NIGRA[0],floor:-9});M.box(r*2.8,.9,2.1,{p:[x+a*.45,hi-.45,z+b*.45],r:[0,ry,0],tint:NIGRA[2],floor:-9})}}
     // Floors and a wall down the middle keep the lower galleries dark. The sky shows through the top one.
     const dark=new T.Color(0x4a4338),inner=e<0?44:32;for(const y of FLOORS.slice(1,e<0?4:3))M.box(W*2-2,.8,24,{p:[cx,y,Z-1],tint:dark,floor:-9});M.box(W*2-2,inner,1.2,{p:[cx,inner/2,Z-3],tint:dark,floor:-9});
-    if(e<0)for(let i=0;i<34;i++){const s=(i+.5)*L/34,[x,z,a,b]=at(s);if(top(s)>59&&i%3!==2)M.box(1.9,2.2,1.4,{p:[x-a*.4,59.6,z-b*.4],r:[0,Math.atan2(a,b),0],tint:NIGRA[lr(0,5)|0],b:.1,floor:-9})}
+    if(e<0&&!LIGHT)for(let i=0;i<34;i++){const s=(i+.5)*L/34,[x,z,a,b]=at(s);if(top(s)>59&&i%3!==2)M.box(1.9,2.2,1.4,{p:[x-a*.4,59.6,z-b*.4],r:[0,Math.atan2(a,b),0],tint:NIGRA[lr(0,5)|0],b:.1,floor:-9})}
   }
   // The gateway between them. Its arch has fallen at the crown, and the gallery above it is gone but for two stumps.
   const half=12.8,R=8.6,sp=14.5;
@@ -124,8 +137,16 @@ export function gatehouse(M: Masonry){
     courses(M,at,L,y0,Y,{top,holes:[2.5,7.2,12].map(c=>({c,w:.7,lo:Y-9,sp:Y-6}))});band(M,at,L,Y-3,.8,.7,top);if(!cut){band(M,at,L,Y,.8,.8,()=>1e9);for(let i=0;i<9;i++){const q=at((i+.5)*L/9);M.box(1.6,1.9,1.1,{p:[q[0],Y+1.6,q[1]],r:[0,Math.atan2(q[2],q[3]),0],tint:NIGRA[2],b:.09,floor:-9})}}};
   way([[X-43,Z-4],[X-62,Z-2],[X-77,Z-8]],-1);turret(X-62,Z-1,21,0);
   way([[X+43,Z-4],[X+66,Z-9],[X+88,Z-16],[X+112,Z-30],[X+134,Z-48]],1);turret(X+67,Z-8,20,5);turret(X+111,Z-29,18,0);
-  M.m.identity()
+  M.plain=LIGHT;M.m.identity()
 }
+// What has settled on the ruin, for the shader of all stone here: snow on every ledge, ivy that climbs from the foot and hangs
+// from the cornices, and the wet dark under them.
+export const RUINED=`if(vW.z<-290.){float up=smoothstep(.55,.85,gn.y),run1=vW.x+vW.z*.73;
+ vec4 v1=texture2D(tN,vec2(run1*.013,vW.y*.0065+.3)),v2=texture2D(tN,vec2(run1*.071,vW.y*.047));float leafy=texture2D(tN,vec2(run1,vW.y)*.137).r*.5+texture2D(tN,vec2(vW.y*.61+run1*.2,run1*.53)).r*.5;
+ col*=vec3(1.10,1.03,.93);
+ float ivy=smoothstep(.0,.05,v1.r*.62+v2.r*.38-.53+.10*smoothstep(26.,0.,vW.y)+(leafy-.5)*.10)*(1.-.6*up);
+ col=mix(col,mix(vec3(.030,.052,.022),vec3(.13,.165,.055),smoothstep(.36,.62,leafy))*(1.+.5*v2.r),ivy*.92);
+ col=mix(col,vec3(.70,.77,.88)*(.85+.2*c.a),up*smoothstep(.40,.52,b.r*.6+a.r*.4+vW.y*.0012)*.95);}`;
 
 // ---------- the waterfall ----------
 // Falling water, the spray around it and the fires in the gate share one mesh. aF: kind (0 water, 1 spray, 2 fire), a seed, and
@@ -213,17 +234,20 @@ export function bridge(M: Masonry){
 }
 
 // ---------- trees and flowers ----------
+// A larch in autumn, against the green of the picture.
+const AMBER=[2.7,1.42,.38];
 // A conifer for the slopes: skirts of boughs, each a photograph, that overlap like tiles around a dark heart, so that no light
 // falls between them from afar. gold is a larch in autumn, thinner and lighter.
-export function conifer(seed: number,tiers: number,round: number,gold=false){
-  const r=dealer(seed),P: number[]=[],N: number[]=[],C: number[]=[],W: number[]=[],UV: number[]=[],I: number[]=[],H=9.2,tone=gold?[3.7,2.0,.30]:[1,1,1];
+// wide: reach of the lowest boughs, sag: how far their tips hang, gaps: how many are missing, bare: how much trunk shows below,
+// full: how far neighbouring boughs overlap.
+export function conifer(seed: number,tiers: number,round: number,gold=false,{wide=gold?1.85:1.95,sag=gold?.16:.42,gaps=0,bare=0,full=1.42}={}){
+  const r=dealer(seed),P: number[]=[],N: number[]=[],C: number[]=[],W: number[]=[],UV: number[]=[],I: number[]=[],H=9.2,tone=gold?AMBER:[1,1,1];
   const put=(p: number[],n: number[],s: number,w: number,u: number,v: number,bark=false)=>{P.push(...p);N.push(...n);C.push(...tone.map(c=>bark?s:s*c));W.push(w);UV.push(u,v);return P.length/3-1};
-  const wide=gold?1.85:1.95;
   // trunk, then the heart
   for(const [y,a] of[[-.6,.21],[H*.9,.05]])for(let i=0;i<5;i++){const t=i*1.2566;put([Math.cos(t)*a,y,Math.sin(t)*a],[Math.cos(t),.1,Math.sin(t)],.6,0,.02,.665,true)}for(let i=0;i<5;i++){const a=i,b=(i+1)%5;I.push(a,a+5,b,b,a+5,b+5)}
-  {const n=6,b=P.length/3,s=gold?.16:.26;for(let i=0;i<n;i++){const t=i/n*6.283;put([Math.cos(t)*wide*.27,1.7,Math.sin(t)*wide*.27],[Math.cos(t),.35,Math.sin(t)],s,.1,.30,.665)}const t=put([0,H*.93,0],[0,1,0],s*1.4,.4,.32,.665);for(let i=0;i<n;i++)I.push(b+i,t,b+(i+1)%n)}
-  for(let t=0;t<tiers;t++){const q=t/(tiers-1),y=1.35+(H-1.75)*q**.94,R=((1-q)**.82*wide+.30)*r(.9,1.1),m=Math.max(4,Math.round(round*(1-.42*q))),drop=R*(gold?.16:.42)*(1-.5*q),lift=.30+.35*q;
-    for(let i=0;i<m;i++){const a=(i+(t&1)*.5+r(-.16,.16))/m*6.283,l=R*r(.80,1.18),w=l*Math.sin(Math.PI/m)*1.42+.10,ca=Math.cos(a),sa=Math.sin(a),s=r(.72,1.08)*(.62+.42*q),d=drop*r(.8,1.25);
+  {const n=6,b=P.length/3,s=gold?.20:.52,core=wide*(gold?.27:.40);for(let i=0;i<n;i++){const t=i/n*6.283;put([Math.cos(t)*core,1.5+bare,Math.sin(t)*core],[Math.cos(t),.35,Math.sin(t)],s,.1,.30,.665)}const t=put([0,H*.93,0],[0,1,0],s*1.4,.4,.32,.665);for(let i=0;i<n;i++)I.push(b+i,t,b+(i+1)%n)}
+  for(let t=0;t<tiers;t++){const q=t/(tiers-1),y=1.35+bare+(H-1.75-bare)*q**.94,R=((1-q)**.82*wide+.30)*r(.9,1.1),m=Math.max(4,Math.round(round*(1-.42*q))),drop=R*sag*(1-.5*q),lift=.30+.35*q;
+    for(let i=0;i<m;i++){if(r()<gaps)continue;const a=(i+(t&1)*.5+r(-.16,.16))/m*6.283,l=R*r(.80,1.18),w=l*Math.sin(Math.PI/m)*full+.10,ca=Math.cos(a),sa=Math.sin(a),s=r(.72,1.08)*(.62+.42*q),d=drop*r(.8,1.25);
       const v=(u: number,e: number,h: number,x: number)=>put([ca*l*u-sa*w*e,y+h,sa*l*u+ca*w*e],[ca*.8-sa*e*.4,.6,sa*.8+ca*e*.4],s*x,u*u*.6,.03+.96*u,.66+e*.31);
       const k=[v(.04,-.55,lift,.5),v(.04,.55,lift,.5),v(1,-1,-d,1.1),v(1,1,-d,1.1)];I.push(k[0],k[2],k[1],k[1],k[2],k[3])}}
   {const k=P.length/3;for(const f of[0,1]){const x=f?.26:0,z=f?0:.26;for(const [e,h,u] of[[-1,H-1.1,.55],[1,H-1.1,.55],[-1,H+.45,.99],[1,H+.45,.99]])put([x*e,h,z*e],[x*e,.8,z*e],1,.5,u,e>0?.93:.42)}for(const o of[0,4])I.push(k+o,k+o+2,k+o+1,k+o+1,k+o+2,k+o+3)}
@@ -235,7 +259,7 @@ export function heart(g: T.BufferGeometry,wide: number){const n=7,m=g.attributes
   const I=[...g.index!.array];for(let i=0;i<n;i++){const a=m+i,b=m+(i+1)%n;I.push(a,a+n,b,b,a+n,b+n)}
   const o=new T.BufferGeometry();for(const k in add){const a=g.attributes[k];o.setAttribute(k,new T.Float32BufferAttribute([...a.array,...add[k]],a.itemSize))}o.setIndex(I);return o}
 // The same tree as a larch: gold needles, the bark left as it is.
-export function golden(g: T.BufferGeometry){const o=g.clone(),c=o.attributes.color,u=o.attributes.uv;for(let i=0;i<c.count;i++)if(!(u.getX(i)<.07&&Math.abs(u.getY(i)-.67)<.02))c.setXYZ(i,c.getX(i)*3.7,c.getY(i)*2.0,c.getZ(i)*.30);return o}
+export function golden(g: T.BufferGeometry){const o=g.clone(),c=o.attributes.color,u=o.attributes.uv;for(let i=0;i<c.count;i++)if(!(u.getX(i)<.07&&Math.abs(u.getY(i)-.67)<.02))c.setXYZ(i,c.getX(i)*AMBER[0],c.getY(i)*AMBER[1],c.getZ(i)*AMBER[2]);return o}
 // A dead trunk with the stubs of its boughs, and a stump.
 export function snag(seed: number,H: number,stubs: number){const r=dealer(seed),P: number[]=[],N: number[]=[],C: number[]=[],W: number[]=[],UV: number[]=[],I: number[]=[];
   const limb=(a: number[],b: number[],ra: number,rb: number,n: number,s: number)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize(),u=V(0,1,0);if(Math.abs(d.y)>.9)u.set(1,0,0);const x=V().crossVectors(d,u).normalize(),z=V().crossVectors(d,x),k=P.length/3;

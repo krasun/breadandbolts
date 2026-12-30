@@ -219,6 +219,12 @@ export function fenceShadows() {
     M = new T.Matrix4(),
     ball = new T.Sphere();
   scene.traverse(((m: T.InstancedMesh) => {
+    if (m.userData.shade) {
+      // Stands in for the ground in the shadow pass and draws nothing anywhere else.
+      m.geometry.setDrawRange(0, 0);
+      m.onBeforeShadow = () => m.geometry.setDrawRange(0, Infinity);
+      m.onAfterShadow = () => m.geometry.setDrawRange(0, 0);
+    }
     if (!m.userData.scatter) return;
     if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
     const inside: T.Matrix4[] = [],

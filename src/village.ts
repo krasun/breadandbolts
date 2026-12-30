@@ -12,28 +12,40 @@ import {Timber,RIG,amphora,block,coil,cord,crate,wheel,paint,sheet} from './wago
 import {pennant} from './banners.ts';
 import {indexed} from './weld.ts';
 import {farm,house,settle,square} from './houses.ts';
-import {bridge,conifer,dealer,falls,gatehouse,golden,heart,posy,relief,snag,surface} from './gates.ts';
+import {ROOTED,bridge,conifer,dealer,falls,gatehouse,golden,heart,posy,relief,snag,surface} from './gates.ts';
 import {BRIDGE,GOAT,HOUSES,PERCHES,PILES,RIVER,at,doorstep,facing,goat,stream} from './place.ts';
-import {COL,Drifts,Leaves,Masonry,OBST,PALMS,RUINS,STATION,STONES,apart,boulder,height,joinStill,layGround,lr,mark,onLane,shrub,skin,tiles,tussock} from './world.ts';
+import {COL,Drifts,Leaves,Masonry,OBST,PALMS,RUINS,STATION,STONES,apart,boulder,height,joinStill,layGround,lr,mark,onLane,shrub,skin,tiles,tussock,uncounted} from './world.ts';
 import type {Built,Part} from './world.ts';
 import type {House} from './place.ts';
 import type {Solid} from './types.ts';
 
 // Meadow, earth, grey limestone and snow, laid over the desert's own ground just before it is lit. Turf, rock and
 // pebbles are photographs (see scans.ts), each read at two sizes so that no pattern repeats in view.
-export const FIELD=`vec3 crackA=vec3(.5),crackB=vec3(.5);
+export const FIELD=`vec3 crackA=vec3(.5),crackB=vec3(.5);float lay=0.;bool alongZ=false;
  {float high=vW.y+(a.r-.5)*30.+(b.r-.5)*12.,lum=dot(col,vec3(.34));
   float stony=clamp(max(wall,scree),0.,1.);
-  if(stony>.01){vec2 q=wu*mix(.055,.42,vI);crackA=texture2D(gC,q).rgb;crackB=texture2D(gC,wu.yx*.013+.3).rgb;
-   float body=crackA.r*.62+crackB.r*.55+(texture2D(gC,wu*.31).r-.55)*.5*smoothstep(70.,14.,vd);
-   // cold grey limestone, stained rust where water runs down and dark in the clefts
-   vec3 stone=mix(vec3(.30,.31,.33),vec3(.62,.58,.52),smoothstep(.25,.95,body))*(.35+1.05*body);
-   // Beds of the rock, bent and tilted: pale hard ones, thin dark ones that weather back, and a crack under each step.
-   float ht=vW.y+.05*p.x-.06*p.y+(a.r-.5)*17.+(b.r-.5)*3.5,bd=texture2D(tN,vec2(ht*.0105,.13)).r,thin=texture2D(tN,vec2(ht*.062,.71)).r;
-   stone*=mix(vec3(.70,.69,.72),vec3(1.20,1.15,1.04),smoothstep(.34,.64,bd))*(.74+.52*smoothstep(.28,.62,thin));stone*=1.-.55*smoothstep(.40,.33,thin)*(1.-smoothstep(180.,420.,vd))*(1.-vI);
-   float run=smoothstep(.50,.66,texture2D(tN,vec2(wu.x*.05,vW.y*.008)).r);stone=mix(stone,stone*vec3(1.05,.80,.60),run*.45);stone*=.80+.42*texture2D(tN,vec2(vW.y*.011+a.r*.2,.4)).r;
-   // runnels where meltwater has cut and blackened the face
-   float rill=texture2D(tN,vec2(wu.x*.021+b.r*.05,vW.y*.0035)).r*.6+texture2D(tN,vec2(wu.x*.083+a.r*.1,vW.y*.011+.5)).r*.4;stone*=mix(1.,.50+.2*c.r,smoothstep(.535,.64,rill)*(1.-vI));
+  if(stony>.01){
+   // Steep rock is read from the side, a slope that lies back from above, and both share the direction along the wall, so
+   // the photograph is never drawn out.
+   lay=(1.-vI)*(1.-sk)*smoothstep(.40,.62,gn.y+(b.r-.5)*.12);alongZ=abs(gn.x)>abs(gn.z);vec2 q=wu*mix(.055,.42,vI),top=vec2(wu.x,(alongZ?p.x:p.y)+vW.y*.35);
+   crackA=mix(texture2D(gC,q).rgb,texture2D(gC,top*.055).rgb,lay);crackB=mix(texture2D(gC,wu.yx*.013+.3).rgb,texture2D(gC,top*.013+.3).rgb,lay);
+   float fine=mix(texture2D(gC,wu*.31).r,texture2D(gC,top*.31).r,lay),body=crackA.r*.62+crackB.r*.55+(fine-.55)*.5*smoothstep(70.,14.,vd);
+   vec3 stone=mix(vec3(.26,.28,.31),vec3(.59,.555,.49),smoothstep(.25,.95,body))*(.38+1.02*body);
+   // Beds of uneven thickness, some pale and proud, some dark and recessed. Faults have shifted them against each other, and
+   // most of the face has weathered until none of it shows.
+   float blk=wu.x*.023+(a.g-.5)*.3+(a.r-.5)*1.6,slip=fract(sin(floor(blk)*91.7)*437.58),edge=min(fract(blk),1.-fract(blk));
+   float ht=vW.y+.05*p.x-.06*p.y+slip*31.+(a.r-.5)*5.+(b.r-.5)*2.2+(crackA.r-.5)*1.6,bd=texture2D(tN,vec2(ht*.0083,.13)).r,thin=texture2D(tN,vec2(ht*.039,.71)).r;
+   vec4 worn=texture2D(tN,vec2(wu.x*.0115+slip*.3,vW.y*.0135+.2));float bare=smoothstep(.47,.60,worn.r+(crackB.r-.5)*.25)*(1.-.6*lay)*(1.-vI);
+   stone*=1.+bare*(.30*smoothstep(.53,.57,bd)-.34*smoothstep(.455,.42,bd));stone*=1.-.40*bare*smoothstep(.43,.38,thin)*(1.-smoothstep(200.,460.,vd));
+   // joints that run down the face, open here and closed there, and the crushed rock along a fault
+   float jt=texture2D(tN,vec2(wu.x*.0145+b.r*.012+slip,vW.y*.0021)).r,open1=smoothstep(.40,.58,texture2D(tN,vec2(wu.x*.031,vW.y*.016+.6)).r),wide=.0045+vd*.000035;
+   stone*=1.-.62*(1.-lay)*(1.-vI)*open1*max(smoothstep(wide*2.4,wide*.5,abs(jt-.5)),smoothstep(.030,.004,edge));
+   // water: rust and black where it seeps, a bloom of lime beside it
+   float seep=texture2D(tN,vec2(wu.x*.021+b.r*.05,vW.y*.0035)).r*.6+texture2D(tN,vec2(wu.x*.083+a.r*.1,vW.y*.011+.5)).r*.4,side_=(1.-vI)*(1.-.92*lay);
+   stone=mix(stone,stone*vec3(1.10,.86,.66),smoothstep(.49,.55,seep)*.55*side_);stone*=mix(1.,.42+.25*c.r,smoothstep(.545,.64,seep)*side_);stone=mix(stone,vec3(.66,.63,.57)*(.45+.75*body),smoothstep(.445,.36,seep)*.45*side_);
+   // lichen: ochre and grey green, in blotches where the rock has stood longest
+   float lich=smoothstep(.52,.64,b.g*.10+b.r*.45+c.r*.45+(worn.g-.8)*.1);stone=mix(stone,mix(vec3(.30,.33,.25),vec3(.46,.36,.15),smoothstep(.5,.62,a.r+(c.a-.5)*.2))*(.35+1.05*body),lich*.42*(1.-bare*.6));
+   stone*=(1.-.40*clamp(vCl.y,0.,1.)*sk)*(.86+.28*a.r);
    col=mix(col,stone,stony*.96);}
   float bare=(1.-wall)*(1.-pv)*(1.-wet);
   // Turf creeps up the rock wherever it can lie, and moss covers the backs of old boulders.
@@ -48,6 +60,8 @@ export const FIELD=`vec3 crackA=vec3(.5),crackB=vec3(.5);
   float cover=smoothstep(.30,.42,a.r*.35+b.r*.45+c.r*.2),rim=(1.-max(yard,way)*.96)*cover*(1.-.85*track)*smoothstep(.60,.80,gn.y+(b.r-.5)*.25);
   float turf=bare*smoothstep(.34,.62,rim+(grain-.5)*.45);
   float dry=smoothstep(.36,.62,mq.r+(c.r-.5)*.35+(b.r-.5)*.3);
+  // At your feet a finer copy of the photograph gives the turf its single blades.
+  if(vd<22.)t1*=mix(1.,clamp(.10+2.9*dot(texture2D(gT,p.yx*1.13+.4).rgb,vec3(.34)),.45,1.9),smoothstep(22.,6.,vd));
   vec3 green=(t1*.8+t2*.35)*mix(vec3(.62,.88,.40),vec3(1.02,.96,.52),dry)*1.02*(.72+.5*b.a);
   float bloom=step(.80,texture2D(tN,p*2.3).a)*smoothstep(.5,.62,texture2D(tN,p*.027+.6).r)*smoothstep(60.,20.,vd);green=mix(green,mix(vec3(.75,.72,.62),vec3(.70,.52,.10),step(.5,b.g)),bloom*.7);
   col=mix(col,green,turf*.97);
@@ -62,6 +76,16 @@ export const FIELD=`vec3 crackA=vec3(.5),crackB=vec3(.5);
 `;
 // The slopes of the photographed rock, for its light.
 export const CRACKS='wn=mix(wn,(crackA.gb-.5)*vec2(2.6,2.6)+(crackB.gb-.5)*2.2,wall)*(1.-snowy*.8);dn*=1.-snowy*.93;';
+// The same for the Gates, whose slopes that lie back are read from above.
+export const LAID='wn=((crackA.gb-.5)*2.6+(crackB.gb-.5)*2.2)*wall*(1.-lay)*(1.-snowy*.8);{float k=max(wall,scree);vec2 e=((crackA.gb-.5)*1.1+(crackB.gb-.5)*.7)*lay*k*k;dn+=alongZ?e.yx:e;}dn*=1.-snowy*.93;';
+// Light on the rock. The west wall stands with its back to the sun: the bright side of the valley and the meadow shine back at
+// it, here and there the sun comes through a gap in its crest and lights a ledge, and thin sheets of mist hang along its foot.
+export const GLOW=`{float west=smoothstep(-28.,-78.,p.x),face=clamp(.30+gn.x*.75+gn.z*.30,0.,1.);
+ vec2 along=p-sun.xz/sun.y*vW.y;float gap=smoothstep(.49,.54,texture2D(tN,along*.0052+.31).r)*smoothstep(30.,75.,vW.y)*west;lit=max(lit,gap*.9);
+ reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.36,.275,.18)*face*(.35+.65*smoothstep(150.,15.,vW.y))+vec3(.16,.19,.23)*max(gn.y,0.)+vec3(1.05,.72,.42)*gap*smoothstep(.15,.75,gn.y))*west*(1.-vI);
+ float hh=vW.y+(texture2D(tN,p*.0031+vec2(driftTime*.0006,0.)).r-.5)*46.,sheet=smoothstep(8.,24.,hh)*smoothstep(52.,28.,hh)*.26+smoothstep(66.,82.,hh)*smoothstep(118.,88.,hh)*.24;
+ sheet*=smoothstep(120.,300.,vd)*(1.-vI);reflectedLight.directDiffuse*=1.-sheet;reflectedLight.indirectDiffuse*=1.-sheet;totalEmissiveRadiance+=vec3(.50,.53,.58)*sheet;}
+`;
 
 export {house};
 export const GREY=[0xb9b2a4,0xa7a196,0xc6bfae,0x989287,0xb0a48f].map(c=>new T.Color(c));
@@ -157,12 +181,15 @@ export function buildVillage(scene: T.Scene,contacts: {convoy:(x: number,z: numb
    const w=new T.Mesh(falls(),skin('fall'));w.renderOrder=2;scene.add(w)}
 
   // ---------- rocks, trees and grass ----------
-  const rough=boulder(LIGHT?0:2,12),fine=boulder(LIGHT?1:5,20);
+  const rough=boulder(LIGHT?0:2,12),fine=boulder(LIGHT?1:5,20);let pebble=rough;if(!LIGHT)uncounted(()=>{pebble=boulder(1,9)});
   const stones=scatter(620,c=>{const near=c<30,x=near?lr(-26,26):lr(-230,230),z=near?lr(-22,28):lr(-420,-42),y=height(x,z);if(near?y<11.5||Math.hypot(x,z-2)<15:onLane(x,z,7))return false;const s=near?lr(.25,.8):.28+lr()**4*3.4;if(!near&&(steep(x,z)>1.1||!open(x,z,s*1.25)))return false;if(s>.3)solid({x,z,r:s*1.25,rock:1,top:s*.75});return[x,z,s,s*.18,1]});
   // more of them on the bed and the banks of the stream
   const bank=scatter(520,()=>{const x=lr(-120,120),z=stream(x)+lr(-1.2,1.2)*RIVER[1],s=.10+lr()**3*.62;if(goat(x,z)[0]<1.4+s*1.2||s>.2&&!free(x,z,s*1.2)||onLanes(x,z,s)&&s>.2||s>.3&&keep.some(([a,b,q])=>(a-x)**2+(b-z)**2<(q+s)**2))return false;if(s>.32)solid({x,z,r:s*1.2,rock:1,top:s*.7});return[x,z,s,s*.25,1]});
+  // The rock that is drawn can be steeper than the ground they were dealt on, and there none may hang.
+  const lies=(m: T.Matrix4)=>{const x=m.elements[12],z=m.elements[14],h=height(x,z),y=h+relief(x,z,h);return Math.abs(y-h)<.5||Math.hypot(surface(x+1.5,z)-y,surface(x,z+1.5)-y)<1.3};
   const span=(m: T.Matrix4)=>Math.hypot(m.elements[8],m.elements[9],m.elements[10]);
-  inst(fine,loose,stones.filter(m=>span(m)>.8));inst(rough,loose,[...stones.filter(m=>span(m)<=.8),...bank]);
+  inst(fine,loose,stones.filter(m=>span(m)>.8&&lies(m)));// pebbles are smaller than their shadow could show
+  const lesser=[...stones.filter(m=>span(m)<=.8&&lies(m)),...bank];if(LIGHT)inst(rough,loose,lesser);else{inst(rough,loose,lesser.filter(m=>span(m)>.42));inst(pebble,loose,lesser.filter(m=>span(m)<=.42),160,false)}
   const leaf=skin(LIGHT?'palm':'fir'),tree=(x: number,z: number,s: number,n: number)=>{solid({x,z,r:.34*s});OBST.push({x,z,r:.5});COL.push({x,z,r:.22*s,y0:height(x,z),y1:height(x,z)+7*s});d.position.set(x,height(x,z)-.1,z);d.rotation.set(0,n*2.4,0);d.scale.setScalar(s);d.updateMatrix();return d.matrix.clone()};
   // Without a graphics card the trees stay plain triangles.
   const tall=LIGHT?pine(7,6,false):heart(fir(20,13,4,true),.62),small=LIGHT?pine(5,5,false):(fir(13,9,2,false),conifer(8,12,9)),larch=LIGHT?tall:golden(tall);
@@ -172,26 +199,38 @@ export function buildVillage(scene: T.Scene,contacts: {convoy:(x: number,z: numb
   // and leave the ways in, the gate and the waterfall clear. From here on nothing is solid, so they draw from their own dice.
   {const R=dealer(9),some=mobile&&!SHARP?.5:1,wood=(n: number,f: ()=>false | [x: number,z: number,s: number])=>{const a: T.Matrix4[]=[];for(let t=0;t<n*12&&a.length<n;t++){const p=f();if(!p)continue;const [x,z,s]=p;d.position.set(x,surface(x,z)-.35*s,z);d.rotation.set(R(-.05,.05),R(0,6.283),R(-.05,.05));d.scale.set(s*R(.8,1.15),s*R(.9,1.3),s*R(.8,1.15));d.updateMatrix();a.push(d.matrix.clone())}return a};
    const slope=(x: number,z: number,y: number)=>Math.hypot(surface(x+1.4,z)-y,surface(x,z+1.4)-y)/1.4;
-   const site=(x: number,z: number)=>{const thick=fbm(x*.021+3,z*.021,3);const sunny=x>58&&z>-215&&z<-60?.07:0;if(thick<.38-sunny||Math.abs(x)<48&&z>-250||Math.abs(x)<30&&z>-330||z<-318&&z>-375&&x>-30&&x<70||z>-60&&Math.abs(x)<56||goat(x,z)[0]<3.4||PILES.some(([a,b])=>Math.hypot(a-x,b-z)<9)||Math.hypot(x,z-4)<46||Math.abs(z-stream(x))<RIVER[1]+3||PERCHES.some(p=>Math.hypot(p.x-x,p.z-z)<19)||Math.hypot(x+60,z+332)<13)return false;
+   // The cheap questions come first, and the shape of the rock last.
+   const site=(x: number,z: number)=>{if(Math.abs(x)<48&&z>-250||Math.abs(x)<30&&z>-330||z<-318&&z>-375&&x>-30&&x<70||z>-60&&Math.abs(x)<56||Math.hypot(x,z-4)<46||Math.abs(z-stream(x))<RIVER[1]+3||Math.hypot(x+60,z+332)<13||PILES.some(([a,b])=>Math.hypot(a-x,b-z)<9)||PERCHES.some(p=>Math.hypot(p.x-x,p.z-z)<19)||x>40&&x<90&&z>-222&&goat(x,z)[0]<3.4)return false;
+     const thick=fbm(x*.021+3,z*.021,3),sunny=x>58&&z>-215&&z<-60?.07:0;if(thick<.38-sunny)return false;
      const y=height(x,z);if(y<1.4||PERCHES.some(p=>{const u=x-p.x,v=z-p.z,l=Math.hypot(u,v),a=facing(p);return l<75&&y+10>p.y-.1*l&&-u*Math.sin(a)-v*Math.cos(a)>.15*l}))return false; // none stands in the view of a post
      const top=y+relief(x,z,y);if(top>66+44*noise(x*.02,z*.02+3)||thick<.37-sunny+.0016*top)return false;const k=slope(x,z,top);return k<1.25&&!onLanes(x,z,6)&&thick>.37-sunny+.0016*top+.12*Math.max(0,k-.8)};
-   // The way each tree is seen decides how much of it is built: close to the field, or across the valley.
-   const all=wood(LIGHT?520:4900*some,()=>{const x=R(-290,290),z=R(-500,40);return site(x,z)&&[x,z,R(.55,1.05)+.55*R()**3]}),near: T.Matrix4[]=[],far: T.Matrix4[]=[],gold: T.Matrix4[]=[],late: T.Matrix4[]=[];
-   for(const m of all){const x=m.elements[12],z=m.elements[14],by=!LIGHT&&Math.abs(x)<100&&z>-215&&z<-55;(noise(x*.03+40,z*.03)*.7+R()*.45>.61?by?late:gold:by?near:far).push(m)}
+   // Trees seed themselves around older ones, so they stand in groups, tallest in the middle, with clearings between.
+   const all: T.Matrix4[]=[],near: T.Matrix4[]=[],far: T.Matrix4[][]=[[],[],[]],gold: T.Matrix4[]=[],late: T.Matrix4[]=[],most=LIGHT?520:4600*some;
+   for(let t=0;t<16000&&all.length<most;t++){const X=R(-290,290),Z=R(-500,40);if(!site(X,Z))continue;const n=1+R()**1.7*11|0,wide=1.6+n*.62,old=R(.72,1.12)+.5*R()**3,amber=noise(X*.03+40,Z*.03)*.7+R()*.5+(Math.abs(X)>105?.03:0)>.69,kind=(noise(X*.017,Z*.017+9)*2.4+R(-.3,.9))%3|0;
+     for(let i=0;i<n;i++){const a=i*2.4+R(-.5,.5),q=i?Math.sqrt(i/n)*R(.8,1.15):0,x=X+Math.cos(a)*q*wide,z=Z+Math.sin(a)*q*wide;if(i&&!site(x,z))continue;const s=old*(1-.5*q)*R(.8,1.1);
+       d.position.set(x,surface(x,z)-.35*s,z);d.rotation.set(R(-.05,.05),R(0,6.283),R(-.05,.05));d.scale.set(s*R(.85,1.15),s*R(.9,1.3),s*R(.85,1.15));d.updateMatrix();const m=d.matrix.clone();all.push(m);
+       // The way each tree is seen decides how much of it is built: close to the field, or across the valley.
+       const by=!LIGHT&&Math.abs(x)<100&&z>-215&&z<-55;(amber!==R()<.06?by?late:gold:by?near:far[R()<.75?kind:R(0,3)|0]).push(m)}}
    if(LIGHT)inst(small,leaf,all,150);
-   else{inst(small,leaf,near,200);inst(conifer(12,11,9,true),leaf,late,200);inst(conifer(3,8,7),leaf,far,200);inst(conifer(5,7,7,true),leaf,gold,200);
+   else{for(const [x,y,z] of ROOTED){d.position.set(x,y,z);d.rotation.set(R(-.1,.1),R(0,6.283),R(-.1,.1));d.scale.setScalar(R(.28,.62));d.updateMatrix();(R()<.3?gold:far[0]).push(d.matrix.clone())}
+    // A young spire, an old spruce with a heavy skirt, and one that wind and snow have thinned.
+    inst(small,leaf,near.filter((_,i)=>i%5<3),200);inst(conifer(15,11,8,false,{wide:2.3,sag:.7,gaps:.12,bare:.9}),leaf,near.filter((_,i)=>i%5>2),200);inst(conifer(12,11,9,true),leaf,late,200);
+    [conifer(3,9,5,false,{wide:1.6,sag:.75,full:1.8}),conifer(23,8,6,false,{wide:2.6,sag:.62,full:1.7}),conifer(31,8,6,false,{wide:2.15,sag:1.0,gaps:.14,bare:.7,full:1.8})].forEach((g,i)=>inst(g,leaf,far[i],300));inst(conifer(5,8,6,true,{gaps:.08,full:1.6}),leaf,gold,300);
     // dead trunks among them, some fallen, and stumps by the village
     const bare=wood(110,()=>{const x=R(-150,150),z=R(-300,-50);return site(x,z)&&[x,z,R(.6,1)]});bare.forEach((m,i)=>{if(i%3===0)m.multiply(new T.Matrix4().makeRotationZ(1.45).setPosition(0,.5,0))});inst(snag(4,7.5,16),leaf,bare,200);
     inst(snag(6,.62,0),leaf,wood(46,()=>{const x=R(-62,62),z=R(-150,-48);return !yard(x,z)&&open(x,z,.6)&&fbm(x*.05,z*.05,2)>.5&&height(x,z)<9&&[x,z,R(.7,1.25)]}),200)}
    // flowers in drifts over the meadow, and tall grass where nobody mows
-   const meadow=(x: number,z: number,off: number)=>{const y=height(x,z);return y>.5&&y<20&&!onLane(x,z,3.8)&&!yard(x,z)&&goat(x,z)[0]>1.5&&steep(x,z)<.8&&fbm(x*.05+off,z*.05+off,2)>.53};
-   [[0xf3efe4,0xe9e2f2],[0xe8b92e,0xf0cf50],[0x5a55b8,0x7a5cc0,0xb06ac0]].forEach((c,i)=>{inst(posy(20+i,c,.40+.07*i),skin('tussock'),wood(LIGHT?70:850*some,()=>{const x=R(-80,80),z=R(-172,-44);return meadow(x,z,i*13)&&fbm(x*.21+i*5,z*.21,2)>.5&&[x,z,R(.7,1.35)]}),160,false);
+   const meadow=(x: number,z: number,off: number)=>{if(fbm(x*.05+off,z*.05+off,2)<=.53||yard(x,z))return false;const y=height(x,z);return y>.5&&y<20&&!onLane(x,z,3.8)&&goat(x,z)[0]>1.5&&steep(x,z)<.8};
+   [[0xf3efe4,0xe9e2f2],[0xe8b92e,0xf0cf50],[0x5a55b8,0x7a5cc0,0xb06ac0]].forEach((c,i)=>{inst(posy(20+i,c,.40+.07*i),skin('tussock'),wood(LIGHT?70:850*some,()=>{const x=R(-80,80),z=R(-172,-44);return fbm(x*.21+i*5,z*.21,2)>.5&&meadow(x,z,i*13)&&[x,z,R(.7,1.35)]}),160,false);
     if(!LIGHT)inst(posy(30+i,c,.20+.04*i,true),skin('tussock'),wood(80,()=>{const x=R(-24,24),z=R(-24,22);return height(x,z)>11.5&&Math.hypot(x,z)>3.5&&fbm(x*.16+i*7,z*.16,2)>.5&&[x,z,R(.7,1.2)]}),160,false)});
-   if(!LIGHT)for(let k=0;k<2;k++)inst(clump(k*3),skin('fir'),wood(3800*some,()=>{const x=R(-95,95),z=R(-186,-44);return meadow(x,z,30+k*9)&&fbm(x*.17+k*5,z*.17,2)>.46&&!onLanes(x,z,1.5)&&PERCHES.every(p=>Math.hypot(p.x-x,p.z-z)>8)&&[x,z,.42+.6*R()**1.6]}),120,false)}
-  const grass=skin('tussock'),seeds=Array.from({length:104},()=>lr()),blade=(c: number,most: number): false | [number,number,number,number]=>{const near=c<most*.03,x=near?lr(-26,26):lr(-105,105),z=near?lr(-24,30):lr(-245,-44),y=height(x,z);if(near&&(y<11.5||Math.hypot(x,z)<5)||!near&&(y<.35||fbm(x*.045,z*.045,2)*.7+fbm(x*.31,z*.31,2)*.3<.46||onLane(x,z,3.6)||yard(x,z)||goat(x,z)[0]<1.6||steep(x,z)>.9))return false;return[x,z,near?lr(.25,.45):lr(.22,.52),.02]};
+   // The turf at the player's feet and on the brow before the breastwork: short blades close together, longer in tufts, so
+   // that the photograph below only fills the gaps.
+   if(!LIGHT)for(let k=0;k<2;k++)inst(clump(k*2+1),skin('fir'),wood(4600*some,()=>{const in_=R()<.22,x=in_?R(-13,13):R(-1,1)*(10+14*R()),z=in_?R(-13,3):-14.6-7*R()**1.25;return Math.hypot(x,z)>1.6&&height(x,z)>10&&fbm(x*.23+k*3,z*.23,2)*.7+R()*.4>.44&&[x,z,.10+.08*R()+.14*R()**7]}),160,false);
+   if(!LIGHT)for(let k=0;k<2;k++)inst(clump(k*3),skin('fir'),wood(3800*some,()=>{const x=R(-95,95),z=R(-186,-44);return fbm(x*.17+k*5,z*.17,2)>.46&&meadow(x,z,30+k*9)&&!onLanes(x,z,1.5)&&PERCHES.every(p=>Math.hypot(p.x-x,p.z-z)>8)&&[x,z,.42+.6*R()**1.6]}),120,false)}
+  const grass=skin('tussock'),seeds=Array.from({length:104},()=>lr()),blade=(c: number,most: number): false | [number,number,number,number]=>{const near=c<most*.03,x=near?lr(-26,26):lr(-105,105),z=near?lr(-24,30):lr(-245,-44),y=near||fbm(x*.045,z*.045,2)*.7+fbm(x*.31,z*.31,2)*.3>=.46?height(x,z):-1;if(near&&(y<11.5||Math.hypot(x,z)<5)||!near&&(y<.35||yard(x,z)||onLane(x,z,3.6)||goat(x,z)[0]<1.6||steep(x,z)>.9))return false;return[x,z,near?lr(.25,.45):lr(.22,.52),.02]};
   if(LIGHT)inst(tussock(seeds,0x4f6a2c,0x9aa04c),grass,scatter(700,c=>blade(c,700)));
   else for(let k=0;k<4;k++)inst(clump(k),skin('fir'),scatter(5200,c=>blade(c,5200)),60,false);
-  inst(shrub(),grass,scatter(LIGHT?90:360,()=>{const x=lr(-120,120),z=lr(-260,-44),y=height(x,z);if(y<.3||fbm(x*.03+9,z*.03,2)<.5||!open(x,z,.4)||steep(x,z)>1)return false;return[x,z,lr(.6,1.9),.03]}));
+  inst(shrub(),grass,scatter(LIGHT?90:360,()=>{const x=lr(-120,120),z=lr(-260,-44),y=height(x,z);if(y<.3||fbm(x*.03+9,z*.03,2)<.5||!open(x,z,.4)||steep(x,z)>1)return false;return[x,z,lr(.6,1.9),.03]}),120,LIGHT);
 
   {const heaps=drifts.geometry();if(!near)part!.heaps!(heaps);else{const bare=near.geometry;if(LIGHT)for(const g of[heaps,bare])g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));near.geometry=mergeGeometries([bare,heaps]);bare.dispose()}}
   if(vast&&near){out.ground=[vast,near];near.userData.dry=true;if(!LIGHT){tiles(scene,vast,70);tiles(scene,near,24,true)}out.water=pools(scene,height)}else{mark(scene,'ground');mark(scene,'water')}

@@ -114,7 +114,9 @@ ${GATES?'r=r*1.15+(texture2D(tM,vec2(p.x+time*1.25,p.y)*vec2(.16,.43)).zw+textur
   water.renderOrder=-1;scene.add(water);
   // Nothing shows through deep water, so one dark sheet stands in for the bed there, see layGround().
   if(SHIP&&!LIGHT){const deep=new T.Mesh(new T.PlaneGeometry(1500,300).rotateX(-Math.PI/2).translate(0,-4.75,-190),new T.MeshBasicMaterial({color:new T.Color(.004,.040,.060),fog:false}));deep.userData.dry=true;scene.add(deep)}
-  const ball=box.getBoundingSphere(new T.Sphere()),view=new T.Frustum(),M=new T.Matrix4(),crop=new T.Matrix4(),eye=new T.PerspectiveCamera(),v=new T.Vector3(),look=new T.Vector3(),cutter=new T.Plane(),clip=new T.Vector4(),Q=new T.Vector4(),ahead=new T.Sphere();let rt: null | T.WebGLRenderTarget=null,hide: T.Object3D[] | null=null,turn=0;
+  const ball=box.getBoundingSphere(new T.Sphere()),view=new T.Frustum(),M=new T.Matrix4(),crop=new T.Matrix4(),eye=new T.PerspectiveCamera(),v=new T.Vector3(),look=new T.Vector3(),cutter=new T.Plane(),clip=new T.Vector4(),Q=new T.Vector4(),ahead=new T.Sphere();let rt: null | T.WebGLRenderTarget=null,hide: T.Object3D[] | null=null,home: T.Object3D[] | null=null,away: T.Object3D[]=[],turn=0;
+  // How far a point lies from the river at the Gates, more than 0 on the side of the village.
+  const side=(x: number,z: number)=>(z+193+.185*x)*.983;
   // Draw the scene as seen from under the water. `calm` is false when frames run late: then every other one is reused.
   water.reflect=(R: T.WebGLRenderer,cam: T.PerspectiveCamera,w: number,h: number,on: boolean,calm: Flag | undefined)=>{
     if(!on){uniforms.on.value=0;if(rt){rt.dispose();rt=null}return}
@@ -125,6 +127,9 @@ ${GATES?'r=r*1.15+(texture2D(tM,vec2(p.x+time*1.25,p.y)*vec2(.16,.43)).zw+textur
     if(!rt||rt.width!==w||rt.height!==h){rt?.dispose();rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:2})}
     // loose stones and flat overlays are lost in the ripples
     hide??=scene.children.filter(m=>m===water||m.userData.scatter||m.userData.dry||(m as T.Mesh).isMesh&&((m as T.Mesh).material as T.Material).transparent);
+    // A view from the village's side of the river can mirror nothing that stands on that side.
+    if(GATES&&side(cam.position.x,cam.position.z)>14){home??=scene.children.filter(m=>{const o=m as T.Mesh & {boundingSphere?: T.Sphere | null;computeBoundingSphere?: ()=>void;isBatchedMesh?: boolean;isInstancedMesh?: boolean};if(!o.isMesh||Array.isArray(o.material)||!/^(rock|stone|timber)$/.test(o.material.userData.skin)||o.position.lengthSq())return false;// only what never moves
+      if(o.isBatchedMesh&&!o.boundingSphere)o.computeBoundingSphere!();const b=o.isBatchedMesh||o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere;return !!b&&side(b.center.x,b.center.z)-b.radius>14});away=home}else away=[];
     const from=cam.position;eye.position.set(from.x,2*LEVEL-from.y,from.z);
     look.set(0,0,-1).applyQuaternion(cam.quaternion);look.y=-look.y;v.set(0,1,0).applyQuaternion(cam.quaternion);eye.up.set(v.x,-v.y,v.z);look.add(eye.position);eye.lookAt(look);
     eye.near=cam.near;eye.far=cam.far;eye.updateMatrixWorld();eye.projectionMatrix.copy(cam.projectionMatrix);
@@ -138,7 +143,7 @@ ${GATES?'r=r*1.15+(texture2D(tM,vec2(p.x+time*1.25,p.y)*vec2(.16,.43)).zw+textur
     // cut away what lies under the surface (Lengyel's oblique near plane)
     cutter.setFromNormalAndCoplanarPoint(v.set(0,1,0),look.set(0,LEVEL-.02,0)).applyMatrix4(eye.matrixWorldInverse);clip.set(cutter.normal.x,cutter.normal.y,cutter.normal.z,cutter.constant);
     const e=eye.projectionMatrix.elements;Q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);clip.multiplyScalar(2/clip.dot(Q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-    const was=hide.map(o=>o.visible);for(const o of hide)o.visible=false;
+    const out=[...hide,...away],was=out.map(o=>o.visible);for(const o of out)o.visible=false;
     // Seen from land, the sea mirrors nothing that stands before it: the houses and rocks this side of the shore are left out.
     const gone: (()=>void)[]=[],before=(b: T.Sphere,m: T.Matrix4)=>{ahead.copy(b).applyMatrix4(m);return ahead.center.z-ahead.radius>box.max.z};
     if(SHIP&&from.z>box.max.z)for(const o of scene.children as T.Mesh[]){if(!o.isMesh||!o.visible||(o as unknown as T.InstancedMesh).isInstancedMesh)continue;
@@ -149,7 +154,7 @@ ${GATES?'r=r*1.15+(texture2D(tM,vec2(p.x+time*1.25,p.y)*vec2(.16,.43)).zw+textur
     const X=x0*w|0,Y=y0*h|0,W=Math.min(w-X,Math.ceil((x1-x0)*w)),H=Math.min(h-Y,Math.ceil((y1-y0)*h)),kx=w/W,ky=h/H;
     crop.set(kx,0,0,kx-1-2*X/W,0,ky,0,ky-1-2*Y/H,0,0,1,0,0,0,0,1);eye.userData.tall=cam.projectionMatrix.elements[5];eye.projectionMatrix.premultiply(crop);eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     rt.scissorTest=true;rt.scissor.set(X,Y,W,H);rt.viewport.set(X,Y,W,H);
-    R.setRenderTarget(rt);R.autoClear=true;R.render(scene,eye);hide.forEach((o,i)=>{o.visible=was[i]});gone.forEach(f=>f());
+    R.setRenderTarget(rt);R.autoClear=true;R.render(scene,eye);out.forEach((o,i)=>{o.visible=was[i]});gone.forEach(f=>f());
     uniforms.mirror.value=rt.texture;uniforms.on.value=1
   };
   return water

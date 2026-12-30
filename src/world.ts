@@ -11,8 +11,8 @@ import {LIGHT,SHARP,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
 import {GATES,GREEN,SHIP,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
-import {buildVillage,CRACKS,FIELD} from './village.ts';
-import {fallMat,relief} from './gates.ts';
+import {buildVillage,CRACKS,FIELD,GLOW,LAID} from './village.ts';
+import {fallMat,relief,RUINED} from './gates.ts';
 import {buildCoast,SHORE} from './coast.ts';
 import {coast,ship} from './strait.ts';
 import {city,saltBlock,heap,mouth,gallery,platform} from './desert.ts';
@@ -53,12 +53,20 @@ function reaching(x: number,z: number,mesas: number[][]){
 // Everything is worked out only where it counts. The squares carry a margin, so a skipped term is exactly 0 or 1.
 // The Mountain Gates: a gorge between steep ridges, a side valley for every way in and a stream.
 const WAYS=[...LANES.map(l=>l.line),[...ORIGINS.east,[62,-214],[36,-200]],[...ORIGINS.west,[-41,-200]]];
+// How far a point lies from the nearest of them, or a very large number where that is more than 46 m, beyond which pass() does
+// not care. Each square of 8 m remembers the few pieces of the ways that can be nearest to a point in it.
+const PIECES=WAYS.flatMap(line=>line.slice(1).map((b,i)=>[line[i],b])),CLOSE=new Map<number,typeof PIECES>();
+function toWays(x: number,z: number){
+  const i=Math.floor(x/8),j=Math.floor(z/8),k=(j+4096)*8192+i+4096;let l=CLOSE.get(k);
+  if(!l){const d=PIECES.map(([a,b])=>toSegment(i*8+4,j*8+4,a,b)),m=Math.min(...d);CLOSE.set(k,l=m>52?[]:PIECES.filter((_,n)=>d[n]<m+11.4))}
+  let m=1e9;for(const [a,b] of l)m=Math.min(m,toSegment(x,z,a,b));return m
+}
 function pass(x: number,z: number){
   const far=sstep(26,100,Math.hypot(x-4,z+60)),ds=Math.abs(z-stream(x))*.98,w=Math.abs(x-10*Math.sin(z*.011));
   let h=.62+Math.max(-.27,(fbm(x*.011+7,z*.011+3,3)-.47)*9*far)+(noise(x*.09,z*.09)-.5)*.22;
   const half=70-42*sstep(-330,-450,z);
   if(w>half-22){
-    const up=sstep(half-22,half+112,w),dl=Math.min(...WAYS.map(line=>{let m=1e9;for(let i=1;i<line.length;i++)m=Math.min(m,toSegment(x,z,line[i-1],line[i]));return m}));
+    const up=sstep(half-22,half+112,w),dl=toWays(x,z);
     // Sharp crests come from noise folded at its middle.
     const f=1-Math.abs(fbm(x*.0062+11,z*.0062+5,4)-.5)*3.4,g=1-Math.abs(noise(x*.021+3,z*.021+8)-.5)*2;
     h+=up*(52+88*Math.max(0,f)**1.5+20*g*g*up+9*(fbm(x*.045,z*.045,3)-.5))*sstep(9,46,dl)*(sstep(13,60,ds)+.95*sstep(250,330,Math.abs(x)))
@@ -107,7 +115,7 @@ export const COL: Collider[]=[];  // bullet colliders: vertical cylinders {x,z,r
 
 const smooth=(g: T.BufferGeometry | T.IcosahedronGeometry)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);g.computeVertexNormals();return g};
 export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.8});
-  m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);if(GREEN)Object.assign(s.uniforms,SCANS);
+  m.onBeforeCompile=s=>{s.uniforms.driftTime=U.time;if(GATES)s.uniforms.sun=U.sun;s.uniforms.tN=U.tN;s.uniforms.tM=U.tM;s.uniforms.tG=U.tG;s.uniforms.tR=U.tR;Object.assign(s.uniforms,PH);if(GREEN)Object.assign(s.uniforms,SCANS);
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aOcc;attribute vec3 aCl;varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
      #ifdef USE_INSTANCING
@@ -121,17 +129,17 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      #else
      vI=0.;
      #endif`);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float driftTime;uniform sampler2D tN,tM,tG,tR,pS,pR,pP,nR,nS,nP;'+(GREEN?'uniform sampler2D gC,gT,gP;':'')+'varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float driftTime;uniform sampler2D tN,tM,tG,tR,pS,pR,pP,nR,nS,nP;'+(GREEN?'uniform sampler2D gC,gT,gP;':'')+(GATES?'uniform vec3 sun;':'')+'varying float vOc,vL,vI;varying vec3 vW,vNw,vCl;')
     .replace('#include <color_fragment>',`
      vec3 gn=normalize(vNw);vec2 p=vW.xz;float vd=length(vViewPosition);
      // cliff skin: vCl is distance along the wall, cavity, and the tone of the bed
      float sk=step(.5,vCl.x);if(sk>.5)gn=normalize(gn+1.4*normalize(cross(dFdx(vW),dFdy(vW))));
      vec4 a=texture2D(tN,p*.0093),b=texture2D(tN,p*.061),c=texture2D(tN,p*.37);
-     vec2 wu=vec2(abs(gn.x)>abs(gn.z)?p.y:p.x,vW.y);wu=mix(wu,vec2(vCl.x+vCl.z*61.,vW.y),sk);vec4 wa=texture2D(tN,wu*vec2(.045,.09)),wb=texture2D(tN,wu*vec2(.21,.5));
+     vec2 wu=vec2(abs(gn.x)>abs(gn.z)?p.y:p.x,vW.y);wu=mix(wu,vec2(vCl.x+vCl.z*61.,vW.y),sk);${GATES?'':'vec4 wa=texture2D(tN,wu*vec2(.045,.09)),wb=texture2D(tN,wu*vec2(.21,.5));'}
      float wall=smoothstep(.80,.62,gn.y+(b.r-.5)*.25);
-     float yy=vW.y+(a.r-.5)*7.+(wa.r-.5)*2.2;float s1=texture2D(tN,vec2(yy*.0135,.31)).r,s2=texture2D(tN,vec2(yy*.071,.77)).r;
+     ${GATES?'vec3 rock=vec3(.3),phR=rock;// FIELD paints the rock here':`float yy=vW.y+(a.r-.5)*7.+(wa.r-.5)*2.2;float s1=texture2D(tN,vec2(yy*.0135,.31)).r,s2=texture2D(tN,vec2(yy*.071,.77)).r;
      vec3 rock=mix(vec3(.36,.115,.085),vec3(.66,.29,.165),smoothstep(.36,.62,s1));rock=mix(rock,vec3(.80,.55,.38),smoothstep(.56,.70,s2)*.75);rock=mix(rock,vec3(.20,.075,.09),smoothstep(.44,.30,s2)*.7);
-     rock*=.55+.62*wb.r+.32*wa.g*wa.r;
+     rock*=.55+.62*wb.r+.32*wa.g*wa.r;`}
      vec3 sand=mix(vec3(.60,.285,.165),vec3(.76,.43,.275),b.r*1.1);sand*=.82+.32*c.a;
      // The pan breaks into plates at two scales, turned against each other, and heals into plain
      // crust here and there. Sand lies in the seams first and leaves the curled rims for last.
@@ -149,7 +157,7 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      // real photographs, tied together by the painted strata and large-scale colour
      // a boulder is metres wide, not hundreds: bring the strata down to its size
      vec2 ru=wu*mix(.062,.52,vI);
-     vec3 phR=texture2D(pR,ru).rgb*.72+texture2D(pR,wu*.017+.37).rgb*.45;rock=phR*mix(vec3(1.),rock/max(dot(rock,vec3(.34)),.05),.20)*(.92+.6*dot(rock,vec3(.34)));
+     ${GATES?'':`vec3 phR=texture2D(pR,ru).rgb*.72+texture2D(pR,wu*.017+.37).rgb*.45;rock=phR*mix(vec3(1.),rock/max(dot(rock,vec3(.34)),.05),.20)*(.92+.6*dot(rock,vec3(.34)));
      if(sk>.5){float s=vCl.x,tn=vCl.z;
       vec3 ph=mix(phR,texture2D(pR,wu*.021+.6).rgb*1.2,.35);
       float lam=texture2D(tN,vec2(s*.006,vW.y*.13)).r*.6+texture2D(tN,vec2(s*.013+.3,vW.y*.47)).r*.4;
@@ -162,7 +170,7 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
       float hd=smoothstep(130.,12.,vd);if(hd>0.){float m0=dot(textureLod(pR,vec2(.5),9.).rgb,vec3(.34)),f1=dot(texture2D(pR,wu.yx*.23+.3).rgb,vec3(.34))/m0,f2=dot(texture2D(pR,wu*.83).rgb,vec3(.34))/m0,f3=dot(texture2D(pS,wu*1.7).rgb,vec3(.34));
        rock*=mix(1.,clamp(.30+.42*f1+.34*f2,.35,1.8),hd)*mix(1.,.72+2.1*f3,hd*.7);}
       float lr=dot(rock,vec3(.35,.5,.15));rock=mix(rock,lr*vec3(1.42,.93,.70),.34);
-      rock*=1.-.78*clamp(vCl.y,0.,1.);}
+      rock*=1.-.78*clamp(vCl.y,0.,1.);}`}
      vec3 phS=texture2D(pS,p*.31).rgb;float lS=dot(texture2D(pS,p*.047+.2).rgb,vec3(.34));sand=mix(sand*vec3(.95,1.12,1.25),phS*vec3(1.95,1.78,1.62),.78)*(.70+1.35*lS);
      salt*=.92+.16*c.a;salt*=mix(vec3(.30,.22,.18),vec3(1.),smoothstep(.06,.50,ph));
      // dry washes wander along one contour of the broad noise: pale silt between bars of gravel
@@ -198,14 +206,14 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      wall=max(wall,.6*vI*smoothstep(-.1,.1,vL));wall=max(wall,sk*min(1.,.3+vCl.y*2.));
      // talus: a fan of broken rock below the cliff, coarse at its head, combed by gullies, thinning into sand
      float scree=(1.-vI)*(1.-sk)*(1.-drift)*smoothstep(.992,.93,gn.y)*smoothstep(1.,5.,vW.y+(a.r-.5)*6.)*smoothstep(.33,.50,a.r*.3+b.r*.4+c.r*.3+(1.-gn.y)*.55)*(1.-.9*smoothstep(260.,430.,vd));
-     if(scree>.01){
+     ${GATES?'':`if(scree>.01){
       // rubble: each lump is bright toward the sun and dark behind
       vec2 q1=p*.0137,q2=p.yx*.043+.4,sd=vec2(-.74,-.36);
       float rl=(texture2D(tN,q1).a-texture2D(tN,q1+sd*.0046).a)*1.5+(texture2D(tN,q2).a-texture2D(tN,q2+sd.yx*.0046).a)*1.1;
       vec3 pr=texture2D(pR,p*.13).rgb;col=mix(col,mix(pr*vec3(1.45,.88,.66),vec3(.34,.135,.075),.6)*(.6+.8*b.r)*clamp(1.-rl*.95,.4,1.7),scree*.92);
       // thin beds still crop out through the fan
       float crop=smoothstep(.50,.56,texture2D(tN,vec2(a.r*.12+dot(p,vec2(.0012)),vW.y*.052)).r+(b.r-.5)*.22);
-      col=mix(col,phR*vec3(1.35,.95,.8)*(.35+1.1*texture2D(tN,vec2(dot(p,vec2(.02)),vW.y*.31)).r),crop*scree*.75);}
+      col=mix(col,phR*vec3(1.35,.95,.8)*(.35+1.1*texture2D(tN,vec2(dot(p,vec2(.02)),vW.y*.31)).r),crop*scree*.75);}`}
      col=mix(col,rock,wall);
      // spilled salt around the mine mouth
      float ms=smoothstep(15.,4.,length((p-vec2(-37.,-57.))*vec2(1.,1.25))+(b.r-.5)*9.)${GREEN?'*0.':''};col=mix(col,vec3(.90,.87,.83)*(.72+.45*c.r),ms*.85*(1.-wall));
@@ -221,11 +229,11 @@ export function rockMat(){const m=new T.MeshStandardMaterial({roughness:.95,meta
      dn.x+=tr*sign(tt)*track*9.;
      if(scree>.01)dn+=smoothstep(360.,150.,vd)*(texture2D(nR,p*.13).xy-.5)*2.4*scree;
      dn*=(1.-wall)*nf;
-     vec4 w1=texture2D(tM,wu*vec2(.045,.09))-.5,w2=texture2D(tM,wu*vec2(.21,.5))-.5;vec2 wn=vec2(0.);if(wall>0.)wn=(w1.zw*1.9+w1.xy*1.1+w2.zw*1.1+(texture2D(nR,ru).xy-.5)*3.2+(sk>.5&&vd<130.?((texture2D(nR,wu.yx*.23+.3).yx-.5)*2.6+(texture2D(nR,wu*.83).xy-.5)*2.2)*smoothstep(130.,12.,vd):vec2(0.)))*wall;
-     ${GREEN?CRACKS:''}vec3 tx=normalize(vec3(gn.z,0.,-gn.x)+vec3(1e-4,0.,0.));
+     ${GATES?'vec2 wn=vec2(0.);':`vec4 w1=texture2D(tM,wu*vec2(.045,.09))-.5,w2=texture2D(tM,wu*vec2(.21,.5))-.5;vec2 wn=vec2(0.);if(wall>0.)wn=(w1.zw*1.9+w1.xy*1.1+w2.zw*1.1+(texture2D(nR,ru).xy-.5)*3.2+(sk>.5&&vd<130.?((texture2D(nR,wu.yx*.23+.3).yx-.5)*2.6+(texture2D(nR,wu*.83).xy-.5)*2.2)*smoothstep(130.,12.,vd):vec2(0.)))*wall;`}
+     ${GATES?LAID:SHIP?CRACKS:''}vec3 tx=normalize(vec3(gn.z,0.,-gn.x)+vec3(1e-4,0.,0.));
      vec3 nw=normalize(gn+vec3(dn.x,0.,dn.y)*1.25+tx*wn.x+vec3(0.,1.,0.)*wn.y);normal=normalize((viewMatrix*vec4(nw,0.)).xyz);`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.95,.62,pan*(1.-wall)*salty),.30,wet);')
-    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nfloat lit=1.-clamp(vOc,0.,1.);reflectedLight.directDiffuse*=lit;reflectedLight.directSpecular*=lit;')};
+    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nfloat lit=1.-clamp(vOc,0.,1.);'+(GATES?GLOW:'')+'reflectedLight.directDiffuse*=lit;reflectedLight.directSpecular*=lit;')};
   return m}
 
 // Dressed stone. Every block is a chamfered hexahedron: 24 corners, one set per face, so the
@@ -244,15 +252,16 @@ export class Masonry{
   declare I: number[];
   declare m: T.Matrix4;
   declare v: T.Vector3;
+  declare plain: boolean; // blocks without worn edges, for walls that nobody comes near
   
-  constructor(){this.P=[];this.N=[];this.C=[];this.S=[];this.U=[];this.I=[];this.m=new T.Matrix4();this.v=V()}
+  constructor(){this.plain=LIGHT;this.P=[];this.N=[];this.C=[];this.S=[];this.U=[];this.I=[];this.m=new T.Matrix4();this.v=V()}
   vert(x: number,y: number,z: number,nx: number,ny: number,nz: number,u: number,w: number,c: T.Color,shade: number,floor: number,stain: number,open=1){
     const v=this.v.set(x,y,z).applyMatrix4(this.m);this.P.push(v.x,v.y,v.z);this.S.push(v.y-floor,stain,open);
     v.set(nx,ny,nz).transformDirection(this.m);this.N.push(v.x,v.y,v.z);this.U.push(u,w);this.C.push(c.r*shade,c.g*shade,c.b*shade);return this.P.length/3-1}
   floor(x: number,z: number){this.v.set(x,0,z).applyMatrix4(this.m);return height(this.v.x,this.v.z)}
   // c: corners indexed by bits x|y<<1|z<<2, right-handed. vis: bit axis*2+side.
   hexa(c: number[][],{vis=63,b=.04,out=.018,chip=1,tint=TINTS[lr(0,TINTS.length)|0],shade=lr(.90,1.06),stain=0,ero=0,floor}: StoneOptions={}){
-    if(LIGHT)b=out=chip=0;
+    if(LIGHT)out=0;if(this.plain)b=chip=0;
     const base=this.P.length/3,n: number[][]=[],push: number[]=[],ou=lr(0,40),ow=lr(0,40),mid=[0,0,0];
     for(const p of c)for(let k=0;k<3;k++)mid[k]+=p[k]/8;floor??=this.floor(mid[0],mid[2]);
     for(let f=0;f<6;f++){const a=f>>1,o=(f&1)<<a,u=1<<(a+1)%3,w=1<<(a+2)%3,O=c[o],A=c[o|u],B=c[o|w],E=c[o|u|w];
@@ -268,9 +277,9 @@ export class Masonry{
     const N=this.N,quad=(i: number,j: number,k: number,l: number)=>{const x=N[i*3]+N[k*3],y=N[i*3+1]+N[k*3+1],z=N[i*3+2]+N[k*3+2];tri(i,j,k,x,y,z);tri(i,k,l,x,y,z)};
     for(let a=0;a<3;a++){const [k,l]=AXES[a];
       for(let s=0;s<2;s++)if(vis>>a*2+s&1){const o=s<<a;quad(...[0,1<<k,1<<k|1<<l,1<<l].map(q=>base+(o|q)*3+a) as [number,number,number,number])}
-      if(LIGHT)continue; // no chamfers to fill
+      if(this.plain)continue; // no chamfers to fill
       for(let s=0;s<4;s++){const i=s&1,j=s>>1;if(!(vis>>k*2+i&1||vis>>l*2+j&1))continue;const q=i<<k|j<<l,r=q|1<<a;quad(base+q*3+k,base+r*3+k,base+r*3+l,base+q*3+l)}}
-    if(!LIGHT)for(let q=0;q<8;q++)if([0,1,2].some(a=>vis>>a*2+(q>>a&1)&1)){const i=base+q*3;tri(i,i+1,i+2,N[i*3]+N[i*3+3]+N[i*3+6],N[i*3+1]+N[i*3+4]+N[i*3+7],N[i*3+2]+N[i*3+5]+N[i*3+8])}}
+    if(!this.plain)for(let q=0;q<8;q++)if([0,1,2].some(a=>vis>>a*2+(q>>a&1)&1)){const i=base+q*3;tri(i,i+1,i+2,N[i*3]+N[i*3+3]+N[i*3+6],N[i*3+1]+N[i*3+4]+N[i*3+7],N[i*3+2]+N[i*3+5]+N[i*3+8])}}
   // an axis-aligned course block from two opposite corners
   slab(x0: number,y0: number,z0: number,x1: number,y1: number,z1: number,o: StoneOptions){this.hexa([0,1,2,3,4,5,6,7].map(q=>[q&1?x1:x0,q&2?y1:y0,q&4?z1:z0]),o)}
   // a loose block, corners knocked about by rough
@@ -319,6 +328,7 @@ export function stoneMat(){if(LIGHT)return lit({side:T.DoubleSide,mats:false,hea
       // moss on what lies level, earth at the foot
       col=mix(col,vec3(.13,.16,.06)*(.5+1.1*k),smoothstep(.55,.95,gn.y)*smoothstep(.46,.60,b.r*.6+a.r*.4)*.75);
       col=mix(col,vec3(.21,.18,.13)*(.5+k),smoothstep(.7,.0,vSt.x+(b.r-.5)*1.2)*.6);}`:''}
+     ${GATES?RUINED:''}
      diffuseColor.rgb=col*(gl_FrontFacing?vSt.z:.1);`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\ntbn=getTangentFrame(-vViewPosition,normal,q);')
     .replace('#include <normal_fragment_maps>',`
@@ -469,8 +479,12 @@ function firMat(){
   m.onBeforeCompile=(s,r)=>{base.call(m,s,r);
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec4 leaf=texture2D(map,vMapUv,-1.6);float vd=length(vViewPosition);
      bool wood=vMapUv.y>.34;leaf.a*=1.+.35*smoothstep(12.,90.,vd);float lum=dot(leaf.rgb,vec3(.3,.6,.1));
-     diffuseColor*=vec4(wood?mix(leaf.rgb,lum*vec3(.72,1.18,.70),.65)*(.62+8.*lum):leaf.rgb*vec3(1.20,1.45,.95)*mix(1.,2.1,smoothstep(12.,75.,vd)),leaf.a);`)
-     .replace('reflectedLight.directDiffuse*=mix(.55,1.,1.-back);reflectedLight.directDiffuse+=reflectedLight.directDiffuse*vec3(.55,.75,.05)*back;','reflectedLight.directDiffuse*=mix(.60,1.,1.-back);reflectedLight.directDiffuse+=reflectedLight.directDiffuse*vec3(.05,.30,.0)*back;')};
+     diffuseColor*=vec4(wood?${GATES?'mix(vec3(.034,.062,.034),vec3(.155,.200,.078),smoothstep(.0,.13,lum))*2.1':'mix(leaf.rgb,lum*vec3(.72,1.18,.70),.65)*(.62+8.*lum)'}:leaf.rgb*vec3(1.20,1.45,.95)*mix(1.,2.1,smoothstep(12.,75.,vd)),leaf.a);`)
+     .replace('reflectedLight.directDiffuse*=mix(.55,1.,1.-back);reflectedLight.directDiffuse+=reflectedLight.directDiffuse*vec3(.55,.75,.05)*back;','reflectedLight.directDiffuse*=mix(.60,1.,1.-back);reflectedLight.directDiffuse+=reflectedLight.directDiffuse*vec3(.05,.30,.0)*back;');
+    // A crown is one body: bright on the side of the sun and on top, blue and dim away from it, never black. Each tree has a green of its own.
+    if(GATES){s.vertexShader=s.vertexShader.replace('vColor.rgb*=mix(vec3(.86,.98,.86),vec3(1.22,1.02,.80),dry);','if(uv.y>.34){float own=fract(dry*37.7);vColor.rgb*=mix(vec3(.80,.95,.94),vec3(1.20,1.10,.78),dry*dry)*(.68+.50*own);}else vColor.rgb*=mix(vec3(.86,.98,.86),vec3(1.22,1.02,.80),dry);');
+     s.fragmentShader=s.fragmentShader.replace('reflectedLight.indirectDiffuse*=.82;',`if(vMapUv.y>.34){vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);float day=.5+.5*dot(wn,normalize(vec3(sun.x,.35,sun.z)));
+      reflectedLight.indirectDiffuse*=.62+.85*day*day+.35*max(wn.y,0.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.30,.25,.15)*day+vec3(.10,.13,.17)*(1.-day));reflectedLight.directDiffuse*=.72;}else reflectedLight.indirectDiffuse*=.82;`)}};
   m.customProgramCacheKey=()=>'fir';return m}
 function palm(R: number[],mid=1){ // mid: how much coarser, for trees that nobody stands beside
   const L=new Leaves(),col=(c: number)=>new T.Color(c),at=(y: number)=>Math.sin(y/.9*.25)*.55,top=7.05,tx=at(top);
@@ -655,8 +669,19 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
   // A phone's picture is too small to show the difference, and it opens sooner.
   const wide=LIGHT?(110/COARSE**.5|0):mobile&&!SHARP?270:SHIP?310:380,close=LIGHT?(100/COARSE**.5|0):mobile&&!SHARP?280:400;
   const wp=(u: number)=>Math.sign(u)*(.42*Math.abs(u)+.58*Math.abs(u)**2.4)*735;
-  const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*WIDE,(u: number)=>u*92-20);near.castShadow=true;
+  const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*WIDE,(u: number)=>u*92-20);near.castShadow=true;if(GATES&&!LIGHT){near.castShadow=false;scene.add(shade(near,close,mat))}
   return {vast,near}
+}
+
+// The shadow of the ground needs a quarter of its triangles, and none where it lies level. This stand-in never shows, see
+// fenceShadows(). It keeps below the ground it stands for, or that would lie in a shadow of its own.
+function shade(near: T.Mesh,n: number,mat: T.Material){
+  const p=near.geometry.attributes.position.array,m=(n>>1)+1,P=new Float32Array(m*m*3),I: number[]=[],B=6,at=(i: number)=>Math.min(n-1,i*2);
+  for(let j=0,k=0;j<m;j++)for(let i=0;i<m;i++,k++){const a=at(i),b=at(j);let y=1e9;for(let v=Math.max(0,b-1);v<=Math.min(n-1,b+1);v++)for(let u=Math.max(0,a-1);u<=Math.min(n-1,a+1);u++)y=Math.min(y,p[(v*n+u)*3+1]);const o=(b*n+a)*3;P[k*3]=p[o];P[k*3+1]=y;P[k*3+2]=p[o+2]}
+  for(let J=0;J<m-1;J+=B)for(let K=0;K<m-1;K+=B){const j1=Math.min(m-1,J+B),i1=Math.min(m-1,K+B);let low=1e9,top=-1e9;for(let j=J;j<=j1;j++)for(let i=K;i<=i1;i++){const y=P[(j*m+i)*3+1];low=Math.min(low,y);top=Math.max(top,y)}
+    if(top-low>.8)for(let j=J;j<j1;j++)for(let i=K;i<i1;i++){const a=j*m+i;I.push(a,a+m,a+1,a+1,a+m,a+m+1)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(I);g.computeBoundingSphere();
+  const o=new T.Mesh(g,mat);o.castShadow=true;o.userData.shade=true;return o
 }
 
 export function buildWorld(scene: T.Scene,contacts: {convoy:(x: number,z: number,yaw: number,ox?: boolean)=>void},part?: Part): Built{
