@@ -193,7 +193,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 .down :is(#dot,#ring,#fuse,#br,#raise,#tut,#walk,#chain,#reward,#hit,#mobile),.pick #reward{display:none}
 .pick .pd{width:44px;height:44px;background:#18212ee6;box-shadow:0 0 0 5px #5fd8c640}.pd em{position:absolute;top:calc(100% + 13px);left:50%;transform:translateX(-50%);font-size:16px;font-style:normal;font-weight:700;line-height:1;white-space:nowrap;color:var(--ink);text-shadow:0 1px 3px #000,0 0 5px #000}
 /* The font sets its digits a little high in their line. */.pd b{transform:translateY(.09em)}#post svg,#mine svg,.crag svg{width:22px}#post em{top:auto;bottom:calc(100% + 9px)}
-@media(max-height:500px){.pick .pd{width:30px;height:30px;box-shadow:0 0 0 3px #5fd8c640}.pd em{font-size:12px}}
+/* A post out of view: the arrow on the rim points to it. */.pd.off::after{content:'';position:absolute;left:50%;top:50%;margin:-4px 0 0 -7px;border:solid transparent;border-width:0 7px 8px;border-bottom-color:var(--cy);transform:rotate(var(--to)) translateY(-23px)}.pick .pd.off::after{transform:rotate(var(--to)) translateY(-31px)}
+@media(max-height:500px){.pick .pd{width:30px;height:30px;box-shadow:0 0 0 3px #5fd8c640}.pd em{font-size:12px}.pick .pd.off::after{transform:rotate(var(--to)) translateY(-22px)}}
 /*TOUCH*/</style></head><body><canvas id="c"></canvas>
 <div id="veil" hidden></div>
 <div id="hud">

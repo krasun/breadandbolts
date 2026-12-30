@@ -3,7 +3,7 @@ import * as T from 'three';
 import {V} from '../core.ts';
 import {eagles} from '../eagle.ts';
 import {LIGHT} from '../light.ts';
-import {GATES} from '../place.ts';
+import {GATES, GREEN, PERCHES, SAY} from '../place.ts';
 import {MOUND, height, mound, STATION} from '../world.ts';
 import {SOLIDS} from '../bodies.ts';
 import {WAVES} from '../waves.ts';
@@ -20,7 +20,7 @@ import {piles} from './logs.ts';
 import {step} from './loop.ts';
 import {present} from './mission.ts';
 import {husks} from './people.ts';
-import {damage, enter, leave, press, setGod} from './player.ts';
+import {damage, enter, leave, ledge, mine, press, setGod} from './player.ts';
 import {alive, boss, killHusk, plan, spawn} from './raiders.ts';
 import {team} from './roster.ts';
 import {begin, send, wave} from './round.ts';
@@ -63,6 +63,11 @@ const handle = () => ({
   light: LIGHT,
   gates: GATES,
   fleet,
+  // Where the marker of each post belongs, by its name.
+  get posts(): Record<string, number[]> {
+    const up = (i?: number) => mine(V(), i).add(V(0, 1.6, 0)).toArray();
+    return {Ledge: ledge(V()).toArray(), ...(GREEN ? Object.fromEntries(PERCHES.map((p, i) => [p.name, up(i)])) : {[SAY.mound]: up()})};
+  },
   get allies() {
     return allies;
   },

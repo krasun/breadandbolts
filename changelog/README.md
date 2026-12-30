@@ -11,6 +11,8 @@ What changed in [Bread and Bolts](https://breadandbolts.dmytrokrasun.com/), newe
 - **Tacfarinas has a galley.** It comes for the ship in the last wave, with a ballista on deck.
 - **See your mission.** While you are new, in all three places the camera opens close to what you protect, says what to do and draws back to you. You can read it while the game loads. Any key skips it.
 - **Real places and trees.** The strait has buildings that stood there in Roman times, and the pines, oaks, olives and plane trees of the region.
+- **Clear markers.** Each post at the sea has its own picture. A post out of view waits at the edge of the screen with an arrow that points to it, and markers no longer cover each other.
+- **A deeper sea.** The strait is dark and deep, with a narrow band of green along the beach.
 - **Shorter links.** Every place is now named after what you protect: [/caravan](https://breadandbolts.dmytrokrasun.com/caravan), [/village](https://breadandbolts.dmytrokrasun.com/village) and [/ship](https://breadandbolts.dmytrokrasun.com/ship). Old links still work.
 
 ## 30 December 2026: faster starts

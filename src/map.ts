@@ -49,7 +49,7 @@ function background(){
   for(let i=-100;i<=100;i+=25){c.beginPath();c.moveTo(x(i),0);c.lineTo(x(i),210);c.moveTo(0,y(i-75));c.lineTo(200,y(i-75));c.stroke()}
   if(SHIP){
     // The sea between the two shores, the moles, the pier, the posts and the houses.
-    c.beginPath();for(let i=-180;i<=180;i+=3)c.lineTo(x(i),y(shore(i)));for(let i=180;i>=-180;i-=3)c.lineTo(x(i),y(farShore(i)));c.closePath();c.fillStyle='#4f8f9ed0';c.fill();c.lineWidth=1.2;c.strokeStyle='#2d5f6b';c.stroke();
+    c.beginPath();for(let i=-180;i<=180;i+=3)c.lineTo(x(i),y(shore(i)));for(let i=180;i>=-180;i-=3)c.lineTo(x(i),y(farShore(i)));c.closePath();c.fillStyle='#2f6379d8';c.fill();c.lineWidth=1.2;c.strokeStyle='#1f4654';c.stroke();
     c.strokeStyle='#8a6b46';c.lineWidth=2.4;for(const [[a,b],[d,e]] of [...MOLES,JETTY]){c.beginPath();c.moveTo(x(a),y(b));c.lineTo(x(d),y(e));c.stroke()}
     for(const [a,b] of GATE){c.fillStyle='#6b4a2e';c.fillRect(x(a)-3,y(b)-3,6,6)}for(const [a,b,r] of STACKS)disk(c,x(a),y(b),r*SCALE*.9,'#c9b58c','#6b4a2e');
     // Her way to the village.

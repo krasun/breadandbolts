@@ -43,6 +43,7 @@ You command the towers and shoot the arbalest yourself. Both jobs run on the sam
 | F or right-click | Turn Focus on or off in archer view |
 | F in tower view | Zoom the map |
 | Click a marker after falling | Return to the ledge, the mine entrance or that tower |
+| Click a marker with an arrow | Go to a post out of view, in the direction of the arrow |
 | Click Ledge in tower view | Return to your opening position on the ledge |
 | Click Mine entrance in tower view | Shoot from the mound by the salt mine |
 | Tab | Switch between archer and tower views |
@@ -101,6 +102,8 @@ Left to themselves, crews shoot at the nearest raider in range. An onager's oper
 On the minimap each raider is a red dot. A siege engine with people at work on it has its own icon in place of its crew's dots, and an onager's shows its throwing arm.
 
 ### The mine entrance
+
+In tower view, a post's marker stands on the post while it is in view. When it is not, the marker waits at the edge of the screen on that side, with an arrow on its rim that points to the post. Markers keep clear of each other, of tower markers and of the buttons.
 
 A low mound of sand near the entrance of the salt mine, on the west side of the field, is a second post that nothing can destroy. A few salt blocks, stacked in a hurry and none of them straight, shield its brow, and some have slid down the slope. Click its Mine entrance marker in tower view, or after falling, to fight from there. It is much closer than the ledge: about 28 metres from the wagons and 95 from the ballista. In return you stand low, so towers, ruins and a palm hide part of the field, and raiders hit you more often. Sit behind the blocks to stop more than half of the shots coming straight at you. You can move about on top but not step off the mound. When it is out of view, its marker waits at the edge of the screen.
 
@@ -397,6 +400,7 @@ What each check covers:
 - **Tower.** The check covers stone damage, breaking timber, repairs, the collapse and the crews' roster circles.
 - **Posts.** The check covers building an archer tower, the reach and pace of its archers, which towers onagers pick, and the mound by the salt mine: its marker, its edges, its cover, shots over the blocks, falling there and phone screens.
 - **Caravan.** The check covers damage from your own bolts, the resulting defeat and safe practice shots.
+- **Markers.** `node tests/markers.ts` pans the tower view in all three places, on a computer and on phones. Every marker must stand on its post, or have an arrow that points to it, and none may cover another one or a button.
 - **Respawn.** The check covers the fall, the five-second wait, returning to the ledge or a tower, the Ledge marker in tower view, keeping your post through Tab, and losing the caravan while down.
 - **Startup.** The check times the opening of the web build on fast and slow connections, and confirms that a slow one opens before the faces arrive and fills them in afterwards; add `-v` to see each step.
 - **Arrivals.** The check watches a full round and confirms that every person and engine first appears out of sight of the ledge and all towers.
@@ -451,11 +455,11 @@ The third location opens at `/ship`, with `#ship` in the single file, or by clic
 
 Beyond the mountains you reach the sea. A merchant ship was to take your group across the strait, but raiders found her first. Her mast is broken and the current carries her towards the village. Eight people are still on board. Bring all of them to the village alive.
 
-It is a bright, windy day in a strait shaped after the Dardanelles: low hills, tan bluffs, a few houses at the water's edge on the far shore, and dark blue water with small whitecaps. Turkish pines, valonia oaks, olives, plane trees and cypresses grow there, each with its own leaves. You start on the ledge above a fishing village that reaches around to the harbour. Three small buildings by the harbour follow real ones or their time: a market porch like the hall of columns at Assos, a fountain house, and the tomb of Publius Varus from Assos. Across the water stand the temple of Athena at Assos, with its 6 by 13 columns, and the burial mound of Protesilaos. The real Assos lies a little south of the strait. The weapons, the time and most of the rules are the same as in the desert, with these differences:
+It is a bright, windy day in a strait shaped after the Dardanelles: low hills, tan bluffs, a few houses at the water's edge on the far shore, and deep water, nearly black in the middle, with small whitecaps and a narrow band of green along the beach. Turkish pines, valonia oaks, olives, plane trees and cypresses grow there, each with its own leaves. You start on the ledge above a fishing village that reaches around to the harbour. Three small buildings by the harbour follow real ones or their time: a market porch like the hall of columns at Assos, a fountain house, and the tomb of Publius Varus from Assos. Across the water stand the temple of Athena at Assos, with its 6 by 13 columns, and the burial mound of Protesilaos. The real Assos lies a little south of the strait. The weapons, the time and most of the rules are the same as in the desert, with these differences:
 
 - **The people.** Six passengers and two sailors are aboard, and the number on the ship's circle counts them. They share one fate: the ship arrives with all eight, or she is lost with all of them. The passengers stand on deck while it is quiet, hide in the cabin when a boat comes within about 48 metres, and come out again once she is safe. A bolt of yours that hits one of the eight costs the ship 10 health.
 - **The ship.** She drifts from the west, passes closest to you about halfway through the round and reaches the two beacons at the harbour's mouth when it ends. Then everyone is safe and you win. Her ring is her health. If it runs out, she sinks and the round is lost. The map shows her way as a dashed line. She recovers up to 28 health at the start of each wave. Each of your own bolts that hits her costs her 4 and breaks your streak.
-- **Posts.** The Lighthouse, the Wreck, the Pier and the Harbour take the place of the mine entrance, and nothing can destroy them. Each is the closest one for a part of her way, so move along with her. The seven foundations are spread along the beach for the same reason: a tower that helps early is out of reach later.
+- **Posts.** The Lighthouse, the Wreck, the Pier and the Harbour take the place of the mine entrance, and nothing can destroy them. Each marker shows a picture of its post. Each is the closest one for a part of her way, so move along with her. The seven foundations are spread along the beach for the same reason: a tower that helps early is out of reach later.
 - **Boats.** Every raider comes by water, out from behind the rocks near the far shore. A skiff has a steersman at the stern, two rowers and up to three fighters. Aim at the steersman to see that he is one. Without him the boat runs wild for six seconds, until another man takes the oar. Fewer rowers make it slower, and an empty boat drifts off with the current.
 - **Hooks.** A boat that comes alongside throws a hook over the ship's rail and ties up, and its men climb over one after the other. Shoot the hook and the boat lets go, and whoever is on the rope falls into the sea. It tries again nine seconds later, at most twice.
 - **Boarders.** Five guards on deck fight them hand to hand, and cut the ropes when nobody is on board. Raiders without an opponent break in the cabin door, behind which the passengers hide: up to three of them take about 0.3 to 0.5 health a second each. Fallen guards are replaced from the hold at the next wave.
