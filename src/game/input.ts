@@ -233,7 +233,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'Escape') {
-    if (e.repeat) return;
+    if (e.repeat || $('menu').inert) return; // Another place is on its way, see moveTo().
     if (asked) return stay();
     if (S.mode === 'pause') {
       keepGraphics();

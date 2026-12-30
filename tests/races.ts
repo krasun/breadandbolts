@@ -106,6 +106,18 @@ const checks: Record<string,() => Promise<void>>={
     assert.equal(await menuOpen(page),false,'the round resumed as the sound stopped');
     assert.equal(await page.evaluate(()=>(window as unknown as {sound: () => string}).sound()),'running','the round goes on in silence')
   },
+  // Esc while the next place gets ready behind the loading picture.
+  async travel(){
+    const page=await play();await page.keyboard.press('Escape');if(!await menuOpen(page))await page.keyboard.press('Escape');
+    await page.locator('#way').waitFor();await page.locator('#at-ship .reach').click();
+    const paused=await page.evaluate(async()=>{
+      document.getElementById('leave')!.click();await new Promise(r=>setTimeout(r,50));
+      window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}));
+      return {leaving:document.getElementById('menu')!.inert,playing:document.getElementById('menu')!.hidden}
+    });
+    assert.deepEqual(paused,{leaving:true,playing:false},'the round goes on behind the loading picture');
+    await page.waitForURL(site+'/ship',{timeout:30000})
+  },
 };
 try{
   // Two at a time, because each draws the whole game.
