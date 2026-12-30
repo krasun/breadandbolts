@@ -240,10 +240,11 @@ function loadFailure(){
 }
 // The world is shaped by three workers that start before the game itself has arrived (see crew.ts).
 // Whatever goes wrong with them, the game shapes the world on its own.
-var CREW,PLACE=/^\/mountain-gates\b/.test(location.pathname)||/mountain-gates/.test(location.hash)?'mountain-gates':'';
+var CREW,PLACE=(at=>/\b(mountain-gates|village)\b/.test(at)?'mountain-gates':'')(/^\/(village|mountain-gates)\/?$/.test(location.pathname)?location.pathname:location.hash);
 if(PLACE)document.title='Bread and Bolts: The Mountain Gates';
-const VIEW={open:'{{GATES}}',village:'{{VILLAGE}}'};var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
-if(PLACE){document.querySelector('#load img').src=VIEW.open;document.querySelector('#caravan img').src=VIEW.village}
+// The opening picture of each other place, and what stands for its people on the roster.
+const VIEW={'mountain-gates':['{{GATES}}','{{VILLAGE}}']};var SCAN={gF:'{{FIR}}',gC:'{{CRAG}}',gT:'{{TURF}}',gP:'{{BED}}'};
+if(PLACE){document.querySelector('#load img').src=VIEW[PLACE][0];document.querySelector('#caravan img').src=VIEW[PLACE][1]}
 // How the world is to be shaped, or nothing where no worker may do it.
 function wish(){
   if(/light/.test(location.hash)||typeof Worker==='undefined')return;

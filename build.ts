@@ -21,7 +21,7 @@ const scored=[music,phoneMusic].every(n=>fs.existsSync('src/'+n));
 if(!scored)console.warn('No music in src/, so this build has none. See Sound in README.md.');
 const opening='shots/opening.webp';
 const wagon='tex/caravan.webp';
-// The Mountain Gates: its own opening picture and a house in place of the wagon.
+// The other places: their own opening pictures, and a house in place of the wagon.
 const gates='shots/gates.webp',hut='tex/village.webp',scans={FIR:'tex/FIR.webp',CRAG:'tex/CRAG.jpg',TURF:'tex/TURF.jpg',BED:'tex/BED.jpg'};
 const scan=(page: string,url: (name: string,type: string)=>string)=>Object.entries(scans).reduce((p,[k,name])=>p.replace('{{'+k+'}}',()=>url(name,name.endsWith('webp')?'image/webp':'image/jpeg')),page);
 const shaper=world.outputFiles[0].text.replaceAll('</script','<\\/script');
@@ -106,11 +106,13 @@ write('dist/index.html',scan(fonts(n=>asset(n,read(n))),n=>asset(n,read(n))).rep
   .replace('{{GAME}}',()=>start+hints+analytics)
   .replace('{{AUDIO}}','preload="none"'+(scored?' data-src="'+asset(music,read(music))+'" data-phone="'+quiet+'"':'')));
 const html=fs.readFileSync('dist/index.html','utf8');
-// The same page again for the Mountain Gates. Nothing links to it and search engines are asked to stay away.
-// It shows its own opening picture from the first moment.
-const wide=asset(opening,read(opening)),pass=asset(gates,read(gates));
-write('dist/mountain-gates.html',html.replace(share,'<meta name="robots" content="noindex,nofollow">').replace('<title>Bread and Bolts','<title>Bread and Bolts: The Mountain Gates').replace('src="'+wide+'"','src="'+pass+'"'));
-// Everything a round in the desert needs, without the pictures of the Mountain Gates. The music and the shouts join once they have been played.
+// The same page again for each place, under the name of what you protect there. Search engines are asked to skip the other
+// places. Each shows its own opening picture from the first moment.
+const wide=asset(opening,read(opening)),another=(name: string,title: string,picture: string)=>
+  write('dist/'+name+'.html',html.replace(share,'<meta name="robots" content="noindex,nofollow">').replace('<title>Bread and Bolts','<title>Bread and Bolts: '+title).replace('src="'+wide+'"','src="'+asset(picture,read(picture))+'"'));
+write('dist/caravan.html',html);
+another('village','The Mountain Gates',gates);another('mountain-gates','The Mountain Gates',gates);
+// Everything a round in the desert needs, without the pictures of the other places. The music and the shouts join once they have been played.
 const own=[...used].filter(f=>!/\.br$|og\.jpg$|icon.*\.png$|webmanifest$|-(gates|village|FIR)\.webp$|-(CRAG|TURF|BED)\.jpg$/.test(f)&&!f.endsWith(music)).map(f=>'/assets/'+f);
 const sound=(f: string)=>f.endsWith('.m4a');
 const worker=read('offline.js').toString().replace('/*START*/[]',JSON.stringify(['/',...own.filter(f=>!sound(f))])).replace('/*LATER*/[]',JSON.stringify(own.filter(sound)));
@@ -123,10 +125,13 @@ write('dist/_headers',`/
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
   Accept-CH: Sec-CH-UA-Platform-Version
-/mountain-gates
+/caravan
+  Cache-Control: public, max-age=0, must-revalidate
+  Accept-CH: Sec-CH-UA-Platform-Version
+${['village','mountain-gates'].map(n=>`/${n}
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex
-/trailer.mp4
+`).join('')}/trailer.mp4
   Cache-Control: public, max-age=86400
 /og.mp4
   Cache-Control: public, max-age=86400

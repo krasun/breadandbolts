@@ -8,7 +8,7 @@ import type {AddressInfo} from 'node:net';
 const root=new URL('../dist',import.meta.url).pathname,types: Record<string,string>={html:'text/html',js:'text/javascript',jpg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',m4a:'audio/mp4'};
 const server=http.createServer((q,r)=>{
   let path=new URL(q.url!,'http://x').pathname;const packed=path.startsWith('/br/');
-  if(path==='/')path='/index.html';if(path==='/mountain-gates')path+='.html';
+  if(path==='/')path='/index.html';if(/^\/(caravan|village|mountain-gates)$/.test(path))path+='.html';
   try{const data=fs.readFileSync(root+(packed?path.replace('/br/','/assets/')+'.br':path));r.writeHead(200,{'content-type':types[path.split('.').pop()!]??'',...packed&&{'content-encoding':'br'}});r.end(data)}
   catch{r.writeHead(404);r.end()}
 }).listen(0);
@@ -36,8 +36,10 @@ try{
   await p.locator('#at-caravan .reach').click({force:true});assert.equal(await asked(p),false,'the place you are in asks nothing');
   await p.focus('#at-village');await p.keyboard.press('Enter');assert.ok(await asked(p),'the keyboard works too');await p.click('#stay');
   assert.equal(p.url(),site+'/');
-  await go(p,'at-village');assert.equal(p.url(),site+'/mountain-gates');assert.equal(await here(p),'at-village');
-  await go(p,'at-caravan');assert.equal(p.url(),site+'/');assert.equal(await here(p),'at-caravan');
+  await go(p,'at-village');assert.equal(p.url(),site+'/village');assert.equal(await here(p),'at-village');
+  // The village keeps its old address.
+  await p.goto(site+'/mountain-gates');await ready(p);await menu(p);assert.equal(await here(p),'at-village');
+  await go(p,'at-caravan');assert.equal(p.url(),site+'/caravan');assert.equal(await here(p),'at-caravan');
   // Worlds and models are stored once. The question already prepares the other place, so going there starts no worker.
   const kept=(p: Page)=>p.evaluate(()=>new Promise<string[]>((done,fail)=>{const q=indexedDB.open('bread-and-bolts',1);q.onerror=fail;q.onsuccess=()=>{
     const names: string[]=[],t=q.result.transaction(['worlds','models']);for(const k of['worlds','models'])t.objectStore(k).getAllKeys().onsuccess=e=>names.push(...(e.target as IDBRequest<string[]>).result.map(n=>k+n.slice(n.indexOf('/'))));
@@ -61,7 +63,7 @@ try{
   const g=await (await browser.newContext()).newPage();g.on('pageerror',e=>errors.push(e.message));
   await g.addInitScript(()=>{IDBFactory.prototype.open=()=>{throw new Error('refused')}});await g.goto(site+'/mountain-gates');await ready(g);
   await p.goto(file);await ready(p);await menu(p);
-  await go(p,'at-village');assert.equal(p.url(),file+'#mountain-gates');assert.equal(await here(p),'at-village');
+  await go(p,'at-village');assert.equal(p.url(),file+'#village');assert.equal(await here(p),'at-village');
   // New graphics restart the round in the same place.
   await p.selectOption('#gfx','full');await Promise.all([p.waitForEvent('load'),p.click('#yes')]);await ready(p);await menu(p);
   assert.equal(await here(p),'at-village','new graphics keep the place');

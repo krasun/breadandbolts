@@ -2,7 +2,8 @@
 import {initAudio} from '../audio.ts';
 import {clamp} from '../core.ts';
 import {LIGHT, choice, choose, keep, recall} from '../light.ts';
-import {address, GATES} from '../place.ts';
+import {address, PLACE, SPOTS} from '../place.ts';
+import type {Place} from '../place.ts';
 import {helpAhead} from '../helpers.ts';
 import {touchControls} from '../touch.ts';
 import {sight} from './bolts.ts';
@@ -40,7 +41,7 @@ $('gfx').value = choice;
 // New graphics reload the page, so a round in progress is only given up after a yes.
 function regraph() {
   choose($('gfx').value);
-  history.replaceState(null, '', address(location, GATES, false));
+  history.replaceState(null, '', address(location, PLACE, false));
   location.reload();
 }
 // The other places on the menu's map. Going to one loads the page again, so it asks first.
@@ -54,7 +55,7 @@ export function offerPlaces() {
     }
     spot.setAttribute('tabindex', '0');
     // Its pictures arrive while the pointer is still on the way, and its world is shaped during the question.
-    spot.onpointerenter = spot.onfocus = () => void prepare(placeOf(spot), false);
+    spot.onpointerenter = spot.onfocus = () => void prepare(plain(placeOf(spot)), false);
     spot.onclick = () => askToMove(spot);
     spot.onkeydown = e => {
       if (e.code !== 'Enter' && e.code !== 'Space') return;
@@ -63,8 +64,10 @@ export function offerPlaces() {
     };
   }
 }
-const placeOf = (spot: HTMLElement | null) => (spot?.id === 'at-village' ? 'mountain-gates' : '');
-const shapeAhead = (place: '' | 'mountain-gates') => Promise.all([prepare(place, !LIGHT), helpAhead()]);
+const placeOf = (spot: HTMLElement | null) => (Object.keys(SPOTS) as Place[]).find(p => SPOTS[p] === spot?.id) ?? 'desert';
+// index.html knows the desert by an empty name.
+const plain = (place: Place) => (place === 'desert' ? '' : place);
+const shapeAhead = (place: Place) => Promise.all([prepare(plain(place), !LIGHT), helpAhead(place)]);
 function askToMove(spot: HTMLElement) {
   stay();
   void shapeAhead(placeOf(spot));
@@ -81,8 +84,8 @@ function askToMove(spot: HTMLElement) {
 }
 // The opening picture of the place shows at once. Whatever is still being shaped finishes behind it, because a new page
 // would have to start over.
-async function moveTo(place: '' | 'mountain-gates') {
-  const picture = SITE?.pictures[place][0];
+async function moveTo(place: Place) {
+  const picture = SITE?.pictures[plain(place)][0];
   if (picture) {
     const img = ld.querySelector('img')!;
     ld.classList.remove('go');
@@ -94,7 +97,7 @@ async function moveTo(place: '' | 'mountain-gates') {
     $('menu').inert = true;
     await Promise.race([shapeAhead(place), new Promise(r => setTimeout(r, 4000))]);
   }
-  history.replaceState(null, '', address(location, place !== ''));
+  history.replaceState(null, '', address(location, place));
   location.reload();
 }
 function stay() {

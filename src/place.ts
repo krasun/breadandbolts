@@ -1,8 +1,10 @@
 // Where the round is fought. The desert is the game. The village at the Mountain Gates, a pass on the road home, opens from
-// the map in the menu, at /mountain-gates, or with #mountain-gates in the single file. index.html sets PLACE before anything
+// the map in the menu, at /village, or with #village in the single file. index.html sets PLACE before anything
 // runs and hands it to the workers.
 import type {XZ} from './types.ts';
-export const GATES=(globalThis as {PLACE?: string}).PLACE==='mountain-gates';
+export type Place='desert'|'mountain-gates';
+export const PLACE=((globalThis as {PLACE?: string}).PLACE||'desert') as Place;
+export const GATES=PLACE==='mountain-gates';
 
 // ---------- the pass ----------
 // The river crosses the valley where the aqueduct stands in the desert. LEVEL: its surface.
@@ -74,12 +76,15 @@ export const STORY=[
   'They have no soldiers of their own, and raiders are coming down the pass.',
   'You have your fellow legionaries, one arbalest and 100 bolts. Protect the people who fed you, then keep going home.'
 ];
-// The mark of this place on the menu's map, which shows every place (way-home.svg).
-export const SPOT=GATES?'at-village':'at-caravan';
-// The address of a place. The site has a page for each. The single file, or a copy under any other path, tells them apart
-// after the #, where flags such as light may stand too.
-export function address(at: {pathname:string;search:string;hash:string},gates: boolean,flags=true): string{
-  const site=/^\/(mountain-gates\/?)?$/.test(at.pathname),rest=flags?at.hash.replace(/^#/,'').replace(/[-,&]?mountain-gates/,''):'';
-  const hash=[rest,gates&&!site?'mountain-gates':''].filter(Boolean).join('&');
-  return (site?gates?'/mountain-gates':'/':at.pathname)+at.search+(hash&&'#'+hash)
+// The mark of each place on the menu's map, which shows every one (way-home.svg), and its address. Each is named after what
+// you protect there. The desert is also the front page.
+export const SPOTS: Record<Place,string>={desert:'at-caravan','mountain-gates':'at-village'};
+const NAMES: Record<Place,string>={desert:'caravan','mountain-gates':'village'};
+export const SPOT=SPOTS[PLACE];
+// The site has a page for each. The single file, or a copy under any other path, tells them apart after the #, where flags
+// such as light may stand too.
+export function address(at: {pathname:string;search:string;hash:string},to: Place,flags=true): string{
+  const site=/^\/((mountain-gates|village|caravan)\/?)?$/.test(at.pathname),rest=flags?at.hash.replace(/^#/,'').replace(/[-,&]?\b(mountain-gates|village|caravan)\b/,'').replace(/^[-,&]/,''):'';
+  const hash=[rest,to!=='desert'&&!site?NAMES[to]:''].filter(Boolean).join('&');
+  return (site?'/'+NAMES[to]:at.pathname)+at.search+(hash&&'#'+hash)
 }

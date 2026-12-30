@@ -20,7 +20,7 @@ declare function stored(kind: 'worlds' | 'models', shelf: [version: string, plac
 declare function forgetStored(): void;
 // Gets a place ready ahead of a visit: its pictures, and with shape its world. The pictures are not waited for.
 declare function prepare(place: '' | 'mountain-gates', shape: boolean): Promise<void>;
-declare const VIEW: {open: string; village: string};
+declare const VIEW: Record<string, string[]>;
 declare const SITE: {pictures: Record<string, string[]>} | undefined;
 // The workers that shape the world, or nothing where they cannot run.
 declare let CREW: {workers: Worker[]; news: {role: string}[]; hear: ((news: {role: string})=>void) | null; done?: boolean} | undefined;

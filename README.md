@@ -242,7 +242,7 @@ The build writes the self-contained `bread-and-bolts.html` and a separate static
 
 ### The Mountain Gates
 
-The game has a second location. It opens at `/mountain-gates`, or by adding `#mountain-gates` to the address of the single file. You can also click the Village on the menu's map, and the Caravan there to go back. Search engines are asked to skip the page. The game still opens in the desert.
+The game has a second location. It opens at `/village`, or by adding `#village` to the address of the single file. The older `/mountain-gates` still works. You can also click the Village on the menu's map. Every place is named there after what you protect, and so is its address: `/caravan` and `/village`. Search engines are asked to skip the village's page. The game still opens in the desert.
 
 The story starts as in the desert: you are on the long road home from the far east. A small village in the mountains takes your group in and gives you food, but it has no soldiers and raiders are coming. Protect its people, then keep going home. The menu and its map are the same as in the desert, but here the Village is the red dot and the Caravan is muted.
 

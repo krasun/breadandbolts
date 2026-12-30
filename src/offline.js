@@ -37,6 +37,6 @@ self.addEventListener('fetch',e=>{
   const {request}=e,url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==location.origin||request.headers.has('range'))return;
   const path=url.pathname.replace(/^\/br\//,'/assets/');
-  if(request.mode==='navigate'&&path==='/')e.respondWith(page(request));
+  if(request.mode==='navigate'&&(path==='/'||path==='/caravan'))e.respondWith(page(request));
   else if(START.includes(path)||LATER.includes(path))e.respondWith(file(request,path))
 });
