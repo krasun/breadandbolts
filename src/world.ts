@@ -7,7 +7,7 @@ import {LANES,ORIGINS,onLanes,toSegment} from './routes.ts';
 import * as T from 'three';
 import {PH,V,U,SUN,Kit,hullMat,clamp,sstep,noise,fbm,rnd,seedNow,reseed} from './core.ts';
 import {grain} from './wagons.ts';
-import {LIGHT,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
+import {LIGHT,SHARP,mobile,COARSE,lit,ground,simplify,split} from './light.ts';
 import type {Collider, Obstacle, Solid, XYZ} from './types.ts';
 import {indexed} from './weld.ts';
 import {GATES,PERCHES,RIVER,SHELF,goat,stream} from './place.ts';
@@ -466,7 +466,7 @@ interface Column{c:number;q:number;s:number;D:number[];Q:number[][];lim:number;t
 function cliffs(occ: (x: number, y: number, z: number) => number){
   const P: number[]=[],O: number[]=[],C: number[]=[],I: number[]=[];
   SKYLINE.forEach(([mx,mz,r,H],id)=>{if(!id)return;
-    const far=Math.hypot(mx,mz+60)-r,ds=clamp(far*(mz>100?.017:.0089),.42,Math.min(2.8,r*.12))*(LIGHT?2.4:mobile?1.4:1),k=clamp(r/42,.42,1.35),base=H*.30+1,n=Math.ceil(r*6.6/ds),step=6.2832/n;
+    const far=Math.hypot(mx,mz+60)-r,ds=clamp(far*(mz>100?.017:.0089),.42,Math.min(2.8,r*.12))*(LIGHT?2.4:mobile&&!SHARP?1.4:1),k=clamp(r/42,.42,1.35),base=H*.30+1,n=Math.ceil(r*6.6/ds),step=6.2832/n;
     // thick cliff-forming beds between packs of thin ledges, thicker on far mesas where thin ones would only shimmer
     const rows: [y: number,hard: number,tone: number,bed: number,big: boolean][]=[],beds: number[]=[];for(let y=base-4*k,j=0;y<H*1.27+4;j++){const big=hash(j,id+40)>.76,t=big?(5+8*hash(j,id))*k:(.4+hash(j,id)**2*2.4)*clamp(ds*1.25,.7,2.3),hard=big?.75+.4*hash(j,id+9):hash(j,id+9)*.9,tone=hash(j,id+21),q=Math.max(1,Math.round(t/ds/1.9));
       beds.push(y);for(const u of[0,...(big?[.1]:[]),...Array.from({length:q},(_,i)=>.1+.82*(i+1)/(q+1)),.92])rows.push([y+u*t,hard-(u===0?.25:u>.9?.18:0),tone,j,big]);y+=t}
@@ -580,7 +580,7 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
     g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m};
   // A phone's picture is too small to show the difference, and it opens sooner.
-  const wide=LIGHT?(110/COARSE**.5|0):mobile?270:380,close=LIGHT?(100/COARSE**.5|0):mobile?280:400;
+  const wide=LIGHT?(110/COARSE**.5|0):mobile&&!SHARP?270:380,close=LIGHT?(100/COARSE**.5|0):mobile&&!SHARP?280:400;
   const wp=(u: number)=>Math.sign(u)*(.42*Math.abs(u)+.58*Math.abs(u)**2.4)*735;
   const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*92,(u: number)=>u*92-20);near.castShadow=true;
   return {vast,near}

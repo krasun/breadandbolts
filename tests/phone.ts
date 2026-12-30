@@ -67,11 +67,12 @@ async function thumbs(){
   assert.ok(Math.abs(sticky/slow-.55)<.06);assert.ok(quick>slow*1.1);
   await p.context().close()
 }
-// Two phones at 30 frames a second: one held there by the browser, one whose card is slow.
-async function rate(name: string,init: ()=>void){
-  const p=await game('#test',init);
+// Phones at 30 frames a second: one held there by the browser, one whose card is slow, and one
+// whose card is slow but whose player chose Full graphics.
+async function rate(name: string,init: ()=>void,hash='#test'){
+  const p=await game(hash,init);
   await p.evaluate(()=>{G.begin();G.god(true)});await p.waitForTimeout(13000);
-  const out=await p.evaluate(()=>({pr:G.pr(),ema:G.ema(),thrift:G.post.thrift}));
+  const out=await p.evaluate(()=>{const c=document.querySelector('canvas')!;return {pr:G.pr(),ema:G.ema(),thrift:G.post.thrift,px:c.width*c.height}});
   console.log(name,out);await p.context().close();return out
 }
 const capped=()=>{
@@ -128,6 +129,9 @@ try{
   const [held,slow]=[await rate('held at 30',capped),await rate('slow card',weak)];
   assert.ok(held.pr===1&&!held.thrift,'a held rate must not cost sharpness');
   assert.ok(slow.pr<1&&slow.thrift,'a slow card still gets a lighter picture');
+  assert.ok(held.px>1.2e6&&held.px<=1.4e6,'adaptive phones start sharper');
+  const sharp=await rate('slow card, Full',weak,'#test-full');
+  assert.ok(sharp.pr===1&&!sharp.thrift&&sharp.px>2.4e6&&sharp.px<2.6e6,'Full on a phone keeps a computer\'s picture');
   await visits();await computer();
   assert.deepEqual(errors,[]);
   console.log('Passed: thumbs, a held frame rate, the packed game, offline, full screen, vibration, and nothing new on a computer.')

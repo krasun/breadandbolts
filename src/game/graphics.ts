@@ -1,7 +1,7 @@
 // Drawing a frame, and keeping frames fast enough.
 import * as T from 'three';
 import {SUN, V, clamp, sstep} from '../core.ts';
-import {LIGHT, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
+import {LIGHT, SHARP, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
 import {height} from '../world.ts';
 import {gun} from './gun.ts';
 import {say} from './notices.ts';
@@ -79,7 +79,10 @@ export function requestResize() {
 export function resize() {
   const width = Math.max(1, innerWidth),
     height = Math.max(1, innerHeight);
-  const density = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt((mobile ? 800000 : 2560000) / (width * height)));
+  // Adaptive phones start sharp and give it back if frames run late: at the least resolution they draw
+  // about 800,000 pixels, as Light graphics do. Full graphics on a phone draw as many as a computer.
+  const [most, budget] = SHARP ? [3, 2560000] : mobile && !LIGHT ? [2, 1400000] : mobile ? [1.5, 800000] : [1.5, 2560000];
+  const density = Math.min(devicePixelRatio || 1, most, Math.sqrt(budget / (width * height)));
   const w = Math.max(2, Math.round(width * density)),
     h = Math.max(2, Math.round(height * density));
   if (LIGHT) {
@@ -117,6 +120,8 @@ export function adapt(raw: number) {
   qt += raw;
   if (qt < 1500) return;
   qt = 0;
+  // Full graphics on a phone were chosen over speed, so nothing is taken away.
+  if (SHARP) return;
   // Drawn by the processor, half the display rate is the goal.
   if (ema < 26) capped = false;
   const late = SOFTWARE ? 36 : capped ? 40 : 21.5,
@@ -291,7 +296,7 @@ export function draw() {
   // It leaves out the ground, so it must not redraw the shadows: cliffs would lose theirs every time it is taken.
   const due = sun.shadow.needsUpdate;
   sun.shadow.needsUpdate = false;
-  if (gun) W?.water?.reflect!(R, cam, post.w, post.h, !post.lean && !post.thrift && !mobile, ema < 14 || S.manual);
+  if (gun) W?.water?.reflect!(R, cam, post.w, post.h, !post.lean && !post.thrift && (!mobile || SHARP), ema < 14 || S.manual);
   sun.shadow.needsUpdate = due;
   R.setRenderTarget(post.rt);
   R.autoClear = true;

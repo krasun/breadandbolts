@@ -26,6 +26,8 @@ export const SUPPORTED=renderer!==null;
 export const SOFTWARE=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer||'');
 const forced=typeof document==='undefined'?'full':/light|full/.exec(location.hash)?.[0];
 export const choice=forced||recall(KEY)||'auto';
+// Full graphics on a phone draw as on a computer, with nothing taken away for speed. index.html tells a worker in SHARP.
+export const SHARP=mobile&&(typeof document==='undefined'?!!(globalThis as {SHARP?:boolean}).SHARP:choice==='full');
 export const LIGHT=choice==='light'||choice!=='full'&&(SOFTWARE||!!recall(SLOW));
 // Without a card every triangle counts, and the picture is small enough to hide coarser shapes.
 export const COARSE=SOFTWARE?1.7:1;

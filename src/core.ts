@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loosen,roundedBox} from './fast.ts';
-import {LIGHT,hull} from './light.ts';
+import {LIGHT,SHARP,hull} from './light.ts';
 import {GATES} from './place.ts';
 import type {Geometry, PartOptions, Uniforms, XYZ} from './types.ts';
 export const V=(x=0,y=0,z=0):T.Vector3=>new T.Vector3(x,y,z);
@@ -131,7 +131,7 @@ function bakeGround(r:T.WebGLRenderer){
     const o={depthBuffer:false,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping},raw=new T.WebGLRenderTarget(n,n,{...o,type:T.HalfFloatType}),out=new T.WebGLRenderTarget(n,n,{...o,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});out.texture.anisotropy=8;
     const m=fsm(lib+'void main(){'+height+'}',{s:{value:null}}),q=fsm(`varying vec2 v;uniform sampler2D t;void main(){float e=1./${n}.;vec4 c=texture2D(t,v);vec2 d=vec2(texture2D(t,v-vec2(e,0)).r-texture2D(t,v+vec2(e,0)).r,texture2D(t,v-vec2(0,e)).r-texture2D(t,v+vec2(0,e)).r);gl_FragColor=vec4(d*${k}+.5,c.g,c.b);}`,{t:{value:raw.texture}});
     pass(r,m,raw);pass(r,q,out);raw.dispose();m.dispose();q.dispose();return out.texture};
-  U.tG.value=go(matchMedia('(pointer: coarse)').matches?1024:2048,'2.4',`
+  U.tG.value=go(matchMedia('(pointer: coarse)').matches&&!SHARP?1024:2048,'2.4',`
    vec2 w=v+(vec2(fb(v,14.),fb(v+.37,14.))-.5)*.034+(vec2(vn(v*90.,90.),vn(v*90.+31.,90.))-.5)*.0032;
    vec2 A=vo(w*8.,8.),B=vo(w*23.,23.),C=vo(w*61.,61.);float n=fb(v,6.),f=fb(v,40.);
    float k1=smoothstep(.004,.026+.05*n*n,A.x),p2=smoothstep(.30,.56,fb(v+.6,9.)),k2=mix(1.,smoothstep(.004,.045,B.x),p2),k3=mix(1.,smoothstep(0.,.05,C.x),smoothstep(.50,.66,n)*.30);
@@ -392,7 +392,7 @@ export class Post{
     // Gaps in the clouds break the light into beams that all lean the way of the sun.
     vec2 b=p.xz-sun.xz/sun.y*p.y;b=vec2(dot(b,vec2(.8,-.6)),dot(b,vec2(.6,.8)))-time*vec2(.22,.05);float gap=texture2D(tN,b*vec2(.0042,.0016)).r*.70+texture2D(tN,b*vec2(.013,.006)+.3).r*.30;s*=.06+2.6*smoothstep(.465,.575,gap);
     lit+=w*s;all+=w;}
-   float g=dot(r,sun),ph=.06+.40*pow(.5+.5*g,2.5)+.55*pow(max(g,0.),12.);gl_FragColor=vec4(lit*ph,all-lit,0.,1.);}`.replace('void main','#include <packing>\n   bool all3(vec3 q){return q.x>0.&&q.y>0.&&q.z>0.&&q.x<1.&&q.y<1.&&q.z<1.;}\n   void main'),{sm:S(null),rim:S(null),tN:U.tN,smat:S(new T.Matrix4()),eye:S(new T.Matrix4()),k:S(new T.Vector2()),sun:U.sun,time:U.time,near:S(1),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())},{defines:{STEPS:matchMedia('(pointer: coarse)').matches?9:14}});
+   float g=dot(r,sun),ph=.06+.40*pow(.5+.5*g,2.5)+.55*pow(max(g,0.),12.);gl_FragColor=vec4(lit*ph,all-lit,0.,1.);}`.replace('void main','#include <packing>\n   bool all3(vec3 q){return q.x>0.&&q.y>0.&&q.z>0.&&q.x<1.&&q.y<1.&&q.z<1.;}\n   void main'),{sm:S(null),rim:S(null),tN:U.tN,smat:S(new T.Matrix4()),eye:S(new T.Matrix4()),k:S(new T.Vector2()),sun:U.sun,time:U.time,near:S(1),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())},{defines:{STEPS:matchMedia('(pointer: coarse)').matches&&!SHARP?9:14}});
   this.calm=fsm(`varying vec2 v;uniform sampler2D t;uniform vec2 hp;${LZ}void main(){float c=lz(v),w=0.;vec2 s=vec2(0.);for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(abs(x)+abs(y)>2)continue;vec2 u=v+vec2(x,y)*hp*1.3;float k=exp(-abs(lz(u)-c)/(c*.06+.05));s+=texture2D(t,u).xy*k;w+=k;}gl_FragColor=vec4(s/w,0.,1.);}`,{t:S(null),hp:S(new T.Vector2()),z:S(null),nf:S(new T.Vector2()),px:S(new T.Vector2())});
   // A wide aperture. The first pass keeps the size of the blur in alpha, below zero in front of the focus.
   // lens: focus in metres, blur behind it, blur before it, blur of the weapon.
@@ -403,7 +403,7 @@ export class Post{
    for(int i=0;i<TAPS;i++){float f=sqrt((float(i)+.5)/float(TAPS)),a=float(i)*2.3999632+j;vec4 q=texture2D(t,v+vec2(cos(a),sin(a))*rad*f);
     // what is sharp and behind does not smear over the blur, and what is blurred in front does spread
     float r=q.a>c.a?min(abs(q.a),abs(c.a)):abs(q.a),k=smoothstep(f-.18,f+.04,r);s+=q.rgb*k;w+=k;if(q.a<-.03)cover+=k;}
-   gl_FragColor=vec4(s/w,max(smoothstep(.02,.14,abs(c.a)),smoothstep(.05,.5,cover/float(TAPS)*2.)));}`,{t:S(null),rad:S(new T.Vector2())},{defines:{TAPS:matchMedia('(pointer: coarse)').matches?18:36}});
+   gl_FragColor=vec4(s/w,max(smoothstep(.02,.14,abs(c.a)),smoothstep(.05,.5,cover/float(TAPS)*2.)));}`,{t:S(null),rad:S(new T.Vector2())},{defines:{TAPS:matchMedia('(pointer: coarse)').matches&&!SHARP?18:36}});
   this.fin=fsm(`uniform sampler2D rays,soft;uniform float softOn,raysOn,lean;uniform sampler2D ao,dz;uniform float gunOn,blur,exposure;uniform mat4 iVP,pVP;uniform vec2 pxl;varying vec2 v;uniform sampler2D t,b;uniform float time,asp,hurt,dark,flash,kick;uniform vec2 sunP;uniform float sunV;
    // AgX: highlights bleach smoothly toward white instead of clipping by channel.
    vec3 film(vec3 c){c=mat3(.842479,.0423282,.0423757,.0784336,.878469,.0784336,.0792237,.0791661,.879143)*c*exposure;

@@ -1,7 +1,7 @@
 // Textures, and the bar while they arrive.
 import * as T from 'three';
 import {PH} from '../core.ts';
-import {LIGHT, SOFTWARE} from '../light.ts';
+import {LIGHT, SHARP, SOFTWARE} from '../light.ts';
 import {wake} from './loop.ts';
 import {R} from './stage.ts';
 import {$, S, mobile} from './state.ts';
@@ -53,7 +53,7 @@ async function picture(url: string) {
 export async function texture(k: TextureKey) {
   const t = await picture(TEX[k]);
   t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.anisotropy = LIGHT && SOFTWARE ? 1 : mobile ? 2 : 8;
+  t.anisotropy = LIGHT && SOFTWARE ? 1 : mobile && !SHARP ? 4 : 8;
   if (k[0] === 'p') t.colorSpace = T.SRGBColorSpace;
   if (k === 'sky') {
     t.wrapT = T.ClampToEdgeWrapping;

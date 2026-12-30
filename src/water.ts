@@ -1,6 +1,6 @@
 // Shallow brine that stands in two hollows of the salt pan. It mirrors the arches, palms and cliffs
 // with a second, clipped drawing of the scene, taken only while a pool is in view. Weak cards and
-// phones reflect the sky alone. The hollows are part of the old ground, so nobody's path changes.
+// phones reflect the sky alone, unless they draw Full graphics. The hollows are part of the old ground, so nobody's path changes.
 import * as T from 'three';
 import {U,SKY,clamp} from './core.ts';
 import {FILM,LIGHT} from './light.ts';

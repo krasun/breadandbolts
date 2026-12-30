@@ -247,9 +247,10 @@ function hireCrew(source){
   try{
     if(/light/.test(location.hash)||typeof Worker==='undefined')return;
     try{if(!/full/.test(location.hash)&&(localStorage.getItem('bread-and-bolts-graphics')==='light'||localStorage.getItem('bread-and-bolts-slow')))return}catch{}
+    let sharp=/full/.test(location.hash);try{sharp=sharp||localStorage.getItem('bread-and-bolts-graphics')==='full'}catch{}
     const crew=CREW={workers:[],news:[],hear:null},tell=n=>crew.hear?crew.hear(n):crew.news.push(n),fail=()=>tell({role:'failed'});
     source.then(text=>{
-      const url=URL.createObjectURL(new Blob(['var PHONE='+matchMedia('(pointer: coarse)').matches+',PLACE='+JSON.stringify(PLACE)+';',text],{type:'text/javascript'})),a=new MessageChannel(),b=new MessageChannel();
+      const url=URL.createObjectURL(new Blob(['var PHONE='+matchMedia('(pointer: coarse)').matches+',SHARP='+sharp+',PLACE='+JSON.stringify(PLACE)+';',text],{type:'text/javascript'})),a=new MessageChannel(),b=new MessageChannel();
       for(const [role,ports] of [['ground',[a.port1]],['convoy',[b.port1]],['rest',[a.port2,b.port2]]]){
         if(crew.done)return;
         const w=new Worker(url);crew.workers.push(w);w.onerror=fail;w.onmessage=e=>tell(e.data);w.postMessage({role,port:ports[0]},ports)
