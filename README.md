@@ -245,6 +245,7 @@ npm ci
 npm run music      # optional, needs access to the private bucket
 npm run build      # the game, as one file and as a site
 npm run check      # types, then the unit tests
+npm run verify     # the models of the rules, see below
 ```
 
 The build writes the self-contained `bread-and-bolts.html` and a separate static site in `dist/`. Neither is kept in git. For a smaller file to share, run `zip -9 bread-and-bolts.zip bread-and-bolts.html` after building. Edit the source files and rebuild to preserve changes.
@@ -331,6 +332,14 @@ The pools are drawn a second time only while one is in view, at half resolution 
 People far from the camera are drawn with a simpler body, which also casts their shadow. Boulders, pebbles and grass that lie outside the shadow area are left out of the shadow pass in archer view. The siege engines and the footprints are built and drawn once behind the loading screen, so nothing stalls when the first engine rolls in. If the browser stops the game for more than a second, for example while the computer wakes up, the round continues from where it was.
 
 What was measured and tried is in [PERFORMANCE.md](PERFORMANCE.md).
+
+### Models
+
+`npm run verify` checks small models of the game's rules with [TLA-ts](https://tla-ts.com), which tries every order of events and prints the steps to any state that breaks a rule. It downloads the checker on first use and needs no browser. The models are in [tests/models](tests/models), and each names the code it follows. Keep a model in step with that code, because only `quiver` runs the game's own functions.
+
+- **Life.** You are never down after the round, never alive without health and never in a tower that fell, and the bolt camera runs only while you fight.
+- **Quiver.** Hits never outnumber shots, the quiver never holds fewer than none or more than all, and every bolt is loaded before it flies, also one that the training board gives back.
+- **Awake.** A phone's screen may sleep while the menu is open.
 
 ### Browser checks
 
