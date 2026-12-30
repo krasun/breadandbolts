@@ -8,7 +8,8 @@ import {buildWorld,layGround,tiles,joinStill,heights,OBST,COL,STATION,skin,heigh
 import {flood} from './water.ts';
 import {pack,strip,revive} from './crew.ts';
 import {indexed} from './weld.ts';
-import {GREEN} from './place.ts';
+import {GREEN,SHIP} from './place.ts';
+import {cliffs} from './coast.ts';
 import {store} from './shelf.ts';
 import type {Part,Shelf} from './shelf.ts';
 import type {Job} from './crew.ts';
@@ -36,9 +37,9 @@ async function work(e: MessageEvent){
     near.geometry=mergeGeometries([near.geometry,revive(await heaps)]);tiles(scene,near,24,true);
     const p=pack(scene),rim=out.rim.image.data;await send({role,...p.data,rim,times:times()},[...p.list,rim.buffer as ArrayBuffer])
   }else if(role==='convoy'&&GREEN){
-    // No wagons here, so this one shapes the river or the sea.
-    const river=flood(height);
-    await send({role,...pack(scene).data,after:[],river,times:times()},[river.P.buffer as ArrayBuffer,river.D.buffer as ArrayBuffer,river.I.buffer as ArrayBuffer])
+    // No wagons here, so this one shapes the river, or the sea and its cliffs.
+    const river=flood(height);if(SHIP)cliffs(scene);
+    const p=pack(scene);await send({role,...p.data,after:[],river,times:times()},[...p.list,river.P.buffer as ArrayBuffer,river.D.buffer as ArrayBuffer,river.I.buffer as ArrayBuffer])
   }
   else if(role==='convoy'){
     // The body of the ox needs no dice, so it is ready by the time they arrive.

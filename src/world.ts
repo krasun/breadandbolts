@@ -17,6 +17,7 @@ import {buildCoast,SHORE} from './coast.ts';
 import {coast,ship} from './strait.ts';
 import {city,saltBlock,heap,mouth,gallery,platform} from './desert.ts';
 import {SCANS} from './scans.ts';
+import {sprigMat} from './foliage.ts';
 import type {Water} from './water.ts';
 import type {Court} from './desert.ts';
 // Dressing draws from its own generator. The shared rnd() also drives the fight.
@@ -66,7 +67,7 @@ function pass(x: number,z: number){
   for(const p of PERCHES){const u=x-p.x,v=z-p.z;if(u*u+v*v<400){const r=Math.hypot(u,v),k=1-sstep(SHELF,SHELF+8.5+4*noise(x*.16+5,z*.16),r);if(k)h=r<SHELF?p.y:Math.max(h,h+(p.y-h)*k+1.3*(noise(x*.55,z*.55)-.5)*k*(1-k)*4)}}
   const bed=1-sstep(RIVER[0],RIVER[1],ds);return bed?h+(-.42+.12*noise(x*.4,z*.4)-h)*bed:h
 }
-function terrain(x: number,z: number,mesas=MESAS){const e=(x-4)*(x-4)+(z+62)*(z+62),far=e>8101?1:e<255.9?0:sstep(16,90,Math.hypot(x-4,z+62));
+export function terrain(x: number,z: number,mesas=MESAS){const e=(x-4)*(x-4)+(z+62)*(z+62),far=e>8101?1:e<255.9?0:sstep(16,90,Math.hypot(x-4,z+62));
   let h=SHIP?coast(x,z):GATES?pass(x,z):(far?(fbm(x*.006+7,z*.006+3,3)-.5)*7*far:0)+(noise(x*.09,z*.09)-.5)*.25,w=-1;
   mesas=reaching(x,z,mesas);
   for(let i=0;i<mesas.length;i++){const m=mesas[i],r=m[2],H=m[3],dx=x-m[0],dz=z-m[1];if(dx*dx+dz*dz>r*r*4.5)continue;if(w<0)w=noise(x*.034+5,z*.034)*.5+noise(x*.11,z*.11+8)*.16+noise(x*.3,z*.3)*.05;const d=Math.sqrt(dx*dx+dz*dz)/(r*(.72+w*.8));if(d>1.6)continue;
@@ -617,7 +618,7 @@ export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
 // Materials by name, so that a worker can shape the world and the page can dress it.
 const wear=(m: T.Material,name: string)=>{m.userData.skin=name;return m};
 const PALM='float gust=.6+.4*sin(time*.37+ph*.05);transformed+=aW*gust*vec3(.10*sin(time*1.1+ph+position.z*.8),.07*sin(time*1.9+ph+position.x*1.3),.08*cos(time*1.3+ph+position.x));';
-const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,fall:fallMat,awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
+const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMat,ruin:ruinMat,tussock:()=>leafMat(GRASS),palm:()=>leafMat(PALM),timber:()=>{const m=hullMat();m.userData.soil=1;return m},fir:firMat,fall:fallMat,sprig:()=>sprigMat(PALM),awning:()=>{const m=hullMat({side:T.DoubleSide});m.shadowSide=T.DoubleSide;return m}};
 export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
 // Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
 export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}

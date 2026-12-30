@@ -71,7 +71,6 @@ const flat=(c: number,o={})=>({c,m:0,ro:.95,w:.02,...o});
 type Put=(k: Timber,x: number,z: number,ry?: number,dy?: number)=>void;
 type Stand=(x: number,z: number,ry?: number,dy?: number)=>unknown;
 
-}
 
 // ---------- trees ----------
 // A fir built from photographed boughs: whorls of long cards that bend down at the tip, a second one tilted against

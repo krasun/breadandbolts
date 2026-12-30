@@ -12,6 +12,8 @@ export const shore=(x: number)=>-83+3*Math.sin(x*.045+1)+1.6*Math.sin(x*.11)-50*
 export const farShore=(x: number)=>-264+8*Math.sin(x*.03+2)+5*Math.sin(x*.09)-22*sstep(120,165,x);
 // Rocks in the sea that hide the boats until they set out: [x, z, reach, height].
 export const STACKS: [number,number,number,number][]=[[-124,-240,9,7.5],[-60,-236,8.5,6.5],[14,-229,9,7],[84,-232,8.5,6.5],[150,-226,14,15]];
+// Great rocks far outside the way of any boat, only to look at: [x, z, reach, height, how much longer than wide, turn].
+export const SPIRES: [number,number,number,number,number,number][]=[[-236,-196,14,54,1.15,.5],[-262,-228,11,38,1.2,-.3],[-259,-163,7,25,1.1,.2],[272,-236,13,40,1.2,.4],[299,-207,6.5,21,1.1,0]];
 // Out of sight behind each, as seen from the ledge.
 export const COVES: XZ[]=STACKS.map(([x,z,r])=>{const l=Math.hypot(x,z+13);return[x+x/l*(r+8),z+(z+13)/l*(r+8)]});
 // The two moles of the harbour, and the towers at their ends.
@@ -44,7 +46,7 @@ export function coast(x: number,z: number){
   }
   // Far to both sides the shores close, so the strait ends in hills and not in nothing.
   const far=Math.abs(x);if(far>330)h=Math.max(h,h+sstep(330,560,far)*(24+34*fbm(x*.006,z*.006+4,3)));
-  for(const [a,b,r,top] of STACKS){const d=Math.hypot(x-a,z-b)/(r*(.75+.5*noise(x*.16+a,z*.16)));if(d<1.25)h=Math.max(h,-6+(top+6)*(sstep(1.25,.86,d)*.72+sstep(.7,.45,d)*.28)+(noise(x*.5,z*.5)-.5)*1.4)}
+  for(const [a,b,r,top] of STACKS){if((x-a)**2+(z-b)**2>r*r*2.45)continue;const d=Math.hypot(x-a,z-b)/(r*(.75+.5*noise(x*.16+a,z*.16)));if(d<1.25)h=Math.max(h,-6+(top+6)*(sstep(1.25,.86,d)*.72+sstep(.7,.45,d)*.28)+(noise(x*.5,z*.5)-.5)*1.4)}
   const strip=(line: [XZ,XZ],half: number,top: number,skirt: number)=>{const k=1-sstep(half,half+skirt,along(x,z,line));if(k)h=h!+(Math.max(top,h!)-h!)*k};
   if(x>100&&z<-90){for(const m of MOLES)strip(m,2.1,2,2.6);for(const [a,b] of GATE)strip([[a,b],[a,b]],5,2.1,2.8)}
   if(Math.abs(x-36)<8)strip(JETTY,1.5,1.9,.9);

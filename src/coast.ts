@@ -13,40 +13,63 @@ import {indexed} from './weld.ts';
 import {HOUSES,LOOK,PERCHES,doorstep} from './place.ts';
 import {BEACHES,FOUNTAIN,GATE,JETTY,MOLES,PORCH,SHRINE,SITES,STACKS,TEMPLE,TOMB,farShore,shore} from './strait.ts';
 import {clump,house} from './village.ts';
-import {COL,Drifts,Leaves,Masonry,OBST,boulder,height,joinStill,layGround,lr,mark,shrub,skin,tiles,tussock} from './world.ts';
+import {faces,ranges,stacks} from './crags.ts';
+import {bush,grow} from './foliage.ts';
+import {COL,Drifts,Leaves,Masonry,OBST,boulder,height,joinStill,layGround,lr,mark,shrub,skin,terrain,tiles,tussock} from './world.ts';
 import type {Built,Part} from './world.ts';
 import type {XZ} from './types.ts';
 
-// Tan clay and sandstone, dry summer grass, dark scrub and a pale beach, as along the Dardanelles, laid over the desert's
-// own ground just before it is lit.
+// Pale limestone with ochre and grey streaks, dry summer grass, thyme and scrub, trodden earth and a beach of sand and pebbles,
+// laid over the desert's own ground just before it is lit.
 export const SHORE=`vec3 crackA=vec3(.5),crackB=vec3(.5);
- {float stony=clamp(max(wall,scree),0.,1.),lum=0.;
+ {// fine noise repeats too often to be of use far away, and there the next coarser one is turned
+  if(vd>50.)c=mix(c,vec4(.5),smoothstep(50.,170.,vd));if(vd>150.)b=mix(b,texture2D(tN,pr*.027+.4),smoothstep(150.,330.,vd));
+  // cliffs of their own carry no width along the wall, so they are mapped by the way they face
+  if(sk>.5){wu=vec2(abs(gn.x)+(c.r-.5)*.7>abs(gn.z)?p.y:p.x,vW.y);ru=wu*.062;}
+  float up=smoothstep(.66,.88,gn.y+(b.r-.5)*.3),stony=clamp(max(wall,scree*smoothstep(330.,150.,vd)),0.,1.);if(sk>.5)stony=1.-up*smoothstep(.36,.52,b.r*.6+c.r*.4);
+  float hy=vW.y+(b.r-.5)*1.1+(c.r-.5)*.55;vec3 t1=texture2D(gT,p*.27).rgb;float grain=dot(t1,vec3(.34))*2.4;
   if(stony>.01){vec2 q=wu*mix(.055,.42,vI);crackA=texture2D(gC,q).rgb;crackB=texture2D(gC,wu.yx*.013+.3).rgb;
-   float body=crackA.r*.62+crackB.r*.55+(texture2D(gC,wu*.31).r-.55)*.5*smoothstep(70.,14.,vd);
-   vec3 stone=mix(vec3(.43,.33,.21),vec3(.84,.69,.47),smoothstep(.2,.9,body))*(.52+.70*body);
-   // beds of clay and darker streaks where rain runs down
-   float bed=texture2D(tN,vec2(vW.y*.021+a.r*.16,.4)).r,run=smoothstep(.54,.68,texture2D(tN,vec2(wu.x*.05,vW.y*.008)).r);
-   stone*=.74+.50*bed;stone=mix(stone,stone*vec3(1.02,.80,.58),run*.5);
-   // dark and weedy where the waves reach
-   stone=mix(stone,stone*vec3(.34,.36,.28),smoothstep(.95,.25,vW.y+(b.r-.5)*.8));
-   col=mix(col,stone,stony*.97);}
-  float bare=(1.-wall)*(1.-stony);
-  vec3 t1=texture2D(gT,p*.27).rgb,t2=texture2D(gT,mat2(.8,-.6,.6,.8)*p*.043+.2).rgb;float grain=dot(t1,vec3(.34))*2.4;
-  vec3 beach=mix(vec3(.74,.65,.49),vec3(.90,.83,.68),b.r)*(.72+.42*c.a)*(.80+.9*dot(texture2D(pS,p*.31).rgb,vec3(.34)));
-  col=mix(col,beach,bare);
-  float yard=smoothstep(15.,8.,length((p-vec2(0.,-55.))*vec2(.36,1.))+(b.r-.5)*9.);
-  float high=vW.y+(a.r-.5)*1.6+(b.r-.5)*1.2,cover=smoothstep(.36,.50,a.r*.35+b.r*.45+c.r*.2);
-  float rim=smoothstep(1.35,2.1,high)*cover*(1.-.94*yard)*smoothstep(.60,.80,gn.y+(b.r-.5)*.25),turf=bare*smoothstep(.34,.62,rim+(grain-.5)*.45);
-  float dry=smoothstep(.27,.50,mq.r+(c.r-.5)*.35+(b.r-.5)*.3);
-  vec3 green=(t1*.8+t2*.35)*mix(vec3(.80,1.02,.42),vec3(1.86,1.42,.72),dry)*1.10*(.76+.5*b.a);
-  float bloom=step(.80,texture2D(tN,p*2.3).a)*smoothstep(.5,.62,texture2D(tN,p*.027+.6).r)*smoothstep(60.,20.,vd);green=mix(green,mix(vec3(.80,.16,.10),vec3(.86,.70,.16),step(.5,b.g)),bloom*.7);
-  col=mix(col,green,turf*.97);
-  // Scrub covers the hills. Close by it stands as bushes, so its colour fades in with distance.
-  float maquis=smoothstep(.385,.485,a.r*.45+mq.r*.35+b.r*.22+(c.r-.5)*.16)*smoothstep(3.,8.,vW.y)*smoothstep(26.,110.,vd)*(1.-stony*.7);
-  col=mix(col,mix(vec3(.060,.095,.036),vec3(.135,.165,.066),c.a)*(.6+.8*b.a),maquis*.95);
-  // pebbles and weed along the waterline
-  float line=smoothstep(.75,.1,abs(vW.y-.25+(b.r-.5)*.5))*bare;col=mix(col,texture2D(gP,p*.42).rgb*1.35*(.8+.4*b.r),line*.62*smoothstep(.42,.6,c.r*.5+a.r*.5));
-  col*=mix(1.,.93,smoothstep(0.,-3.,vW.y));col=mix(col,col*vec3(.55,.70,.62),smoothstep(-2.2,-5.,vW.y)*.7);}
+   float body=crackA.r*.62+crackB.r*.55+(texture2D(gC,wu*.31).r-.55)*.6*smoothstep(90.,14.,vd);body=mix(body,.30+a.r*.35+b.r*.25,.75*smoothstep(250.,700.,vd));
+   vec3 stone=mix(vec3(.33,.285,.215),vec3(.80,.715,.565),smoothstep(.15,.9,body))*(.52+.68*body)*mix(1.,.50,smoothstep(.40,.22,crackA.r)*smoothstep(260.,60.,vd));
+   // beds differ in tone, ochre comes out of the joints in broad stains, and rain draws grey streaks down
+   float bed=texture2D(tN,vec2(vW.y*.027+a.r*.16,.4)).r*mix(1.,.72+.6*vCl.z,sk),run=texture2D(tN,vec2(wu.x*.07,vW.y*.009)).r,st=texture2D(tN,wu*vec2(.017,.011)+.21).r;
+   stone*=.70+.60*bed;stone=mix(stone,stone*vec3(1.06,.86,.62),smoothstep(.50,.76,st+(bed-.5)*.25)*.40);
+   stone=mix(stone,stone*vec3(.54,.52,.47),smoothstep(.50,.70,run+(crackB.r-.5)*.15)*.60*(1.-.6*vI));
+   stone*=1.-.62*vCl.y*sk;
+   // moss and herbs hold on where the rock is less than sheer
+   stone=mix(stone,vec3(.105,.125,.050)*(.6+.8*c.a),smoothstep(.40,.66,gn.y+(b.r-.5)*.5)*smoothstep(.50,.60,b.r*.5+a.r*.5)*(1.-vI)*smoothstep(2.5,5.,vW.y)*.75);
+   // a dark weedy belt where the waves reach, and rock bleached by salt above it
+   float reach=vW.y+(b.r-.5)*.9;stone=mix(stone,stone*vec3(1.22,1.22,1.18),smoothstep(3.2,1.3,reach)*.7);stone=mix(stone,vec3(.055,.058,.036)*(.6+.9*crackA.r),smoothstep(.85,.35,reach)*.92);
+   col=mix(col,stone,stony);}
+  float bare=1.-stony;grit*=.3;trod*=.4;
+  if(bare>.01){
+   float soil=dot(texture2D(pS,p*.31).rgb,vec3(.34))*3.1,far1=smoothstep(26.,110.,vd);
+   // sand by the water, coarser and paler towards the top of the beach, with bands of pebbles left by the waves
+   vec3 sand1=mix(vec3(.53,.43,.29),vec3(.68,.58,.42),b.r*.7+c.r*.3)*(.55+.45*soil)*(.84+.3*c.a);
+   float band=sin(vW.y*9.+a.r*22.+b.r*5.),peb=smoothstep(.25,.8,band*.45+c.r*.9+b.a*.3-.15)*smoothstep(-1.5,.1,vW.y);
+   vec3 shingle=texture2D(gP,p*.40).rgb;sand1=mix(sand1,shingle*vec3(1.42,1.30,1.10),peb*.72*smoothstep(75.,25.,vd));sand1=mix(sand1,vec3(.42,.37,.30),peb*.35*smoothstep(25.,75.,vd));
+   // what the last storm left: a thin line of dry weed
+   sand1=mix(sand1,vec3(.115,.080,.045),smoothstep(.10,.0,abs(vW.y-.98+(b.r-.5)*.8))*smoothstep(.44,.60,c.r)*.75);
+   vec3 earth=mix(vec3(.33,.235,.140),vec3(.50,.385,.245),b.r*.6+a.r*.4)*(.50+.50*soil)*(.82+.36*c.a);
+   float beach=smoothstep(1.75,1.10,hy);
+   // people have worn a yard before the houses, a way along the shore and tracks between
+   float yard=smoothstep(17.,5.,length((p-vec2(0.,-56.))*vec2(.36,1.))+(b.r-.5)*9.),way=p.y+61.5+2.2*sin(p.x*.071)+.03*p.x,w2=p.y+69.+(p.x-84.)*.12;
+   float track=max(max(smoothstep(2.3,.7,abs(way)+(c.r-.5)*1.2)*smoothstep(-66.,-52.,p.x)*smoothstep(74.,60.,p.x),smoothstep(2.6,.8,abs(w2)+(c.r-.5)*1.4)*smoothstep(70.,84.,p.x)*smoothstep(184.,170.,p.x)),smoothstep(.030,.012,abs(mq.r+(b.r-.5)*.10-.52))*smoothstep(2.,3.,vW.y));
+   float worn=max(yard*.80,track);
+   // dry grass grows in drifts of every size, greener where water lingers
+   float g0=a.r*.30+b.r*.42+c.r*.20+mq.r*.12,grass=smoothstep(.415,.60,g0+(grain-.5)*.16-worn*.24)*smoothstep(.45,.80,gn.y+(b.r-.5)*.2),dry=smoothstep(.34,.60,mq.r*.6+b.r*.45+(c.a-.5)*.2);
+   vec3 straw=mix(vec3(.17,.185,.066),vec3(.47,.365,.165),dry)*(.42+.82*grain)*(.78+.44*b.a);straw=mix(straw,straw*vec3(.62,.78,.55),smoothstep(.55,.72,c.r)*.6);
+   vec3 field=mix(earth,straw,grass*.94);
+   float gravel=smoothstep(.54,.68,c.a*.5+b.a*.5)*(1.-grass)*smoothstep(40.,12.,vd);field=mix(field,shingle*vec3(1.05,.92,.72),gravel*.55);
+   // cushions of thyme: grey-green, some in flower
+   float thyme=smoothstep(.585,.66,c.r*.62+b.g*.10+a.r*.32)*(1.-worn)*smoothstep(1.7,2.4,hy);field=mix(field,mix(vec3(.125,.145,.085),vec3(.205,.165,.170),smoothstep(.45,.6,texture2D(tN,p*.027+.6).r)*.7)*(.55+.9*c.a),thyme*.72);
+   // scrub covers the hills. Close by it stands as bushes, so its colour fades in with distance
+   float high=smoothstep(2.5,8.,vW.y),maquis=smoothstep(.40,.49,a.r*.30+mq.r*.22+b.r*.30+(c.r-.5)*.34+.075)*high*far1;
+   field=mix(field,mix(vec3(.034,.050,.020),vec3(.100,.120,.046),c.a)*(.55+.9*b.a),maquis*.92);
+   // slabs of the same limestone lie bare among it
+   float slab=smoothstep(.56,.63,b.r*.55+c.r*.25+(1.-gn.y)*.9*smoothstep(400.,150.,vd)+.05*far1)*high*(1.-maquis);field=mix(field,vec3(.52,.48,.41)*(.55+.7*texture2D(gC,p*.09).r),slab*.85);
+   col=mix(col,mix(field,sand1,beach),bare);}
+  col*=mix(1.,.93,smoothstep(0.,-3.,vW.y));col=mix(col,col*vec3(.42,.60,.50),smoothstep(-1.4,-4.,vW.y)*.7+.55*smoothstep(-.6,-1.6,vW.y)*smoothstep(.52,.60,a.r*.5+b.r*.5));}
 `;
 
 const WOOD=0x6b482d,DARK=0x4a3222,PALE=0x86603d,ROPE=0xc7a878;
@@ -180,7 +203,7 @@ function tomb(M: Masonry,stand: Stand){
 interface Kind{bark:number[];stem:number[][];thick:number;crown:number[][];leaf:[long:number,wide:number];tones:number[];coat:number;squash?:number}
 // What grows along the Dardanelles: Turkish pine, valonia oak, olive, oriental plane and cypress.
 const KINDS={
-  pine:{bark:[0x6b4a35,0x7d5a40],stem:[[0,0,0],[.15,1.8,.05],[-.05,3.6,.1],[.1,5.4,0]],thick:.2,crown:[[-.9,3.1,.3,.95],[1.0,3.5,-.4,1.05],[.1,3.9,1.0,1.0],[-.5,4.6,-.6,1.1],[.6,5.2,.3,1.0],[.05,6.1,0,.8]],leaf:[.42,.10],tones:[0x55752f,0x67873a,0x466528],coat:1.25,squash:.72},
+  pine:{bark:[0x7d5239,0x8f6146],stem:[[0,0,0],[.1,1.6,.05],[.5,3.4,.2],[.6,5.2,.2]],thick:.24,crown:[[-1.1,5.6,.3,1.25],[2.1,5.6,-.2,1.25],[.5,5.7,1.7,1.25],[.4,5.7,-1.5,1.25],[.6,6.2,.2,1.5]],leaf:[.42,.10],tones:[0x55752f,0x67873a,0x466528],coat:1.25,squash:.40},
   oak:{bark:[0x5d5043,0x6f6152],stem:[[0,0,0],[.1,1.1,0],[-.05,2.2,.05],[.1,3.2,0]],thick:.3,crown:[[-1.5,2.9,.2,1.35],[1.4,3.0,.5,1.4],[.2,2.9,-1.5,1.3],[-.2,3.1,1.5,1.3],[-.6,4.1,-.3,1.4],[.7,4.2,.2,1.35]],leaf:[.36,.19],tones:[0x4d6b2c,0x5f7f38,0x3e5a26,0x77873f],coat:1.1,squash:.8},
   olive:{bark:[0x776a5a,0x8b7d6b],stem:[[0,0,0],[.22,.6,.1],[-.05,1.2,.15],[.25,1.9,0]],thick:.27,crown:[[-1.0,2.0,.2,.85],[.95,2.1,.4,.9],[.2,2.0,-.95,.8],[-.1,2.75,.2,1.0],[.5,2.7,-.4,.8]],leaf:[.30,.085],tones:[0x7c8c62,0x98a583,0x65784c,0xaab596],coat:1.35,squash:.85},
   plane:{bark:[0xb5a88c,0x9c8f72,0xcfc4aa],stem:[[0,0,0],[-.1,1.6,0],[.1,3.2,.1],[0,5,0]],thick:.38,crown:[[-1.9,3.9,.4,1.6],[1.9,4.0,-.3,1.65],[.3,3.8,1.9,1.5],[-.3,4.0,-1.9,1.5],[-.9,5.6,.2,1.7],[1.0,5.8,.3,1.6],[.1,6.6,-.2,1.6]],leaf:[.27,.19],tones:[0x64883a,0x7a9d48,0x54762f],coat:1.05,squash:.88},
@@ -215,15 +238,30 @@ function leafy(o: Kind,fine: boolean){
   return L.geometry()
 }
 
+// The cliffs, the stacks with what grows on them, and the mountains beyond the strait.
+export function cliffs(scene: T.Scene,mat=skin('rock') as T.Material){
+  const {rock,tops}=stacks(height,LIGHT),// what this was made for is loose stones, so the picture on it is stretched to the size of a cliff
+    plain=(k: string)=>{const m=ground(true);m.fragmentShader=m.fragmentShader.replace('*.4)',k);m.vertexShader=m.vertexShader.replace('vec3(.62,.60,.56)','vec3(.98,.92,.80)');return m},
+    lay=(g: T.BufferGeometry,size: number,cast=true)=>{const m=new T.Mesh(g,LIGHT?plain(cast?'*.05)':'*.0045)'):mat);m.castShadow=cast&&!LIGHT;m.receiveShadow=!LIGHT;if(size&&!LIGHT)tiles(scene,m,size);else scene.add(m)};
+  lay(rock,300);lay(ranges(LIGHT),0,false);if(LIGHT)return;
+  lay(faces(terrain,-160,212,-140,-18,.42,3.2),190);lay(faces(terrain,20,66,-246,-198,.42,3),190);lay(faces(terrain,-270,250,-420,-256,.9,5),400);
+  const d=new T.Object3D(),leaf=skin('sprig');
+  const q=new T.InstancedMesh(bush('mastic'),leaf,tops.length);
+  tops.forEach(([x,y,z],i)=>{d.position.set(x,y-.15,z);d.rotation.set(0,i*2.4,0);d.scale.setScalar(1.4*(.6+.7*(i*.37%1))*(Math.abs(x)>200?1.9:1));d.updateMatrix();q.setMatrixAt(i,d.matrix)});
+  q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();q.userData.scatter=true;scene.add(q)
+}
+
 export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number,yaw: number,ox?: boolean)=>void},part?: Part): Built{
   const out={cover:[],solid:[]} as unknown as Built,mat=skin('rock') as T.MeshStandardMaterial,{vast,near}=part?{} as Partial<ReturnType<typeof layGround>>:layGround(scene,mat,out);
   const loose=LIGHT?ground(true):mat,d=new T.Object3D(),drifts=new Drifts();
   const steep=(x: number,z: number)=>Math.hypot(height(x+.6,z)-height(x-.6,z),height(x,z+.6)-height(x,z-.6))/1.2;
+  // The same for looks alone, straight from the shape of the land: height() keeps every corner it is asked for.
+  const tilt=(x: number,z: number,y: number)=>Math.hypot(terrain(x+.8,z)-y,terrain(x,z+.8)-y)/.8;
   const inst=(g: T.BufferGeometry,m: T.Material,list: T.Matrix4[],size=120,cast=true)=>{
     if(m===loose&&LIGHT){const n=g.attributes.position.count;g.setAttribute('aOcc',new T.BufferAttribute(new Float32Array(n),1));g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(n*3),3))}
-    const patch=new Map<string,T.Matrix4[]>();for(const k of list){const e=k.elements,q=Math.floor(e[12]/size)+','+Math.floor(e[14]/size);(patch.get(q)||patch.set(q,[]).get(q)!).push(k)}
+    const patch=new Map<string,T.Matrix4[]>();for(const k of list){const e=k.elements,q=size?Math.floor(e[12]/size)+','+Math.floor(e[14]/size):'';(patch.get(q)||patch.set(q,[]).get(q)!).push(k)}
     for(const L of patch.values()){const q=new T.InstancedMesh(g,m,L.length);L.forEach((k,i)=>q.setMatrixAt(i,k));q.castShadow=cast;q.receiveShadow=!LIGHT;q.computeBoundingSphere();q.userData.scatter=true;q.userData.small=!!g.attributes.aW||list.length>1500;scene.add(q)}};
-  const scatter=(n: number,f: (c: number)=>false | [x: number,z: number,s: number,sink?: number,flat?: number,thin?: number])=>{const a: T.Matrix4[]=[];for(let t=0;t<n*14&&a.length<n;t++){const p=f(a.length);if(!p)continue;const [x,z,s,sink=0,flat=0,thin=1]=p;d.position.set(x,height(x,z)-sink,z);d.rotation.set(flat*lr(-.3,.3),lr(0,6.283),flat*lr(-.3,.3));d.scale.set(s*lr(.85,1.2)*thin,s*lr(.8,1.15),s*lr(.85,1.2)*thin);d.updateMatrix();a.push(d.matrix.clone())}return a};
+  const scatter=(n: number,f: (c: number)=>false | [x: number,z: number,s: number,sink?: number,flat?: number,thin?: number])=>{const a: T.Matrix4[]=[];for(let t=0;t<n*14&&a.length<n;t++){const p=f(a.length);if(!p)continue;const [x,z,s,sink=0,flat=0,thin=1]=p;d.position.set(x,(z<-262||Math.abs(x)>140?terrain:height)(x,z)-sink,z);d.rotation.set(flat*lr(-.3,.3),lr(0,6.283),flat*lr(-.3,.3));d.scale.set(s*lr(.85,1.2)*thin,s*lr(.8,1.15),s*lr(.85,1.2)*thin);d.updateMatrix();a.push(d.matrix.clone())}return a};
   // Where raiders find cover on the beach: boats pulled ashore, walls and stacked cargo. [x, z, kind]
   const COVER: number[][]=[[-82,-73,0],[-66,-66,1],[-45,-70,2],[-24,-73,0],[-13,-66,1],[8,-69,2],[27,-67,0],[45,-73,1],[63,-68,2],[78,-70,0],[95,-83,1]];
   const pads=[[-58,-73],[-32,-71],[-3,-74],[24,-75],[54,-72],[82,-79],[104,-93]];
@@ -283,6 +321,9 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
   temple(put);
   {const m=new T.Mesh(LIGHT?simplify(M.geometry(),(_x,_y,z: number)=>(z<-100?.4:.10)*COARSE):M.geometry(),skin('stone') as T.MeshStandardMaterial);m.castShadow=m.receiveShadow=true;if(LIGHT)split(scene,m,m.material);else tiles(scene,m,40)}
 
+  // The worker that shapes the sea does the cliffs as well, and what it made comes in here.
+  if(part)mark(scene,'batch');else cliffs(scene,mat);
+
   // ---------- rocks, trees and grass ----------
   const rough=boulder(LIGHT?0:2,12),fine=boulder(LIGHT?1:5,20);
   const stones=scatter(520,c=>{const near=c<30,x=near?lr(-26,26):lr(-190,200),z=near?lr(-22,28):lr(-120,-42),y=height(x,z);if(near?y<11.5||Math.hypot(x,z-2)<15:y<.2)return false;const s=near?lr(.25,.8):.22+lr()**5*2.6;if(!near&&(steep(x,z)>1.1||!open(x,z,s*1.25)))return false;if(s>.3)solid({x,z,r:s*1.25,rock:1,top:s*.75});return[x,z,s,s*.14,1]});
@@ -291,19 +332,27 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
   const foot=scatter(LIGHT?30:110,c=>{const [a,b,r]=STACKS[c%STACKS.length],t=lr(0,6.283),q=r*lr(.9,1.3),x=a+Math.cos(t)*q,z=b+Math.sin(t)*q;return[x,z,lr(.8,2.6),.3,1]});
   const span=(m: T.Matrix4)=>Math.hypot(m.elements[8],m.elements[9],m.elements[10]);
   inst(fine,loose,[...stones,...surf].filter(m=>span(m)>.8));inst(rough,loose,[...[...stones,...surf].filter(m=>span(m)<=.8),...foot]);
-  const leaf=skin('palm'),grown=(k: keyof typeof KINDS,fine: boolean)=>leafy(KINDS[k],fine);
+  const leaf=skin(LIGHT?'palm':'sprig'),grown=(k: keyof typeof KINDS,fine: boolean,form=0)=>LIGHT?leafy(KINDS[k],fine):grow(k,fine,form);
   const tree=(g: T.BufferGeometry,x: number,z: number,s: number,thin: number,n: number)=>{solid({x,z,r:.32*s});OBST.push({x,z,r:.5});COL.push({x,z,r:.22*s,y0:height(x,z),y1:height(x,z)+5*s});d.position.set(x,height(x,z)-.1,z);d.rotation.set(0,n*2.4,0);d.scale.set(s*thin,s,s*thin);d.updateMatrix();inst(g,leaf,[d.matrix.clone()])};
-  for(const [kind,list] of GROVE){const g=grown(kind,!LIGHT);list.forEach(([x,z,k],n)=>tree(g,x,z,k,1,n))}
+  for(const [kind,list] of GROVE){const g=[0,1].map(f=>LIGHT&&f?null!:grown(kind,!LIGHT,f));list.forEach(([x,z,k],n)=>tree(g[LIGHT?0:n%2],x,z,k,1,n))}
   const slope=(x: number,z: number,s: number)=>{const y=height(x,z),k=steep(x,z);return y>2.6&&y<70&&k<1.05&&fbm(x*.024+3,z*.024,3)>.43&&(z<farShore(x)-12||z>shore(x)+15)&&Math.hypot(x,z-4)>36&&PERCHES.every(p=>Math.hypot(p.x-x,p.z-z)>8+s)&&Math.hypot(x+107,z+96)>8&&!yard(x,z)&&SITES.every(([a,b,r])=>Math.hypot(a-x,b-z)>r+s)};
-  const far=()=>[lr(-260,260),lr()<.62?lr(-470,-262):lr(-128,60)] as XZ;
+  const far=()=>[lr()<.2?lr(-430,430):lr(-260,260),lr()<.62?lr(-470,-262):lr(-128,60)] as XZ;
   // Pines on the heights, oaks lower down and olives in the last fields above the beach.
-  const wild=(kind: keyof typeof KINDS,n: number,a: number,b: number,s0: number,s1: number,seed: number)=>inst(grown(kind,false),leaf,scatter(LIGHT?n*.22|0:n,()=>{const [x,z]=far(),s=lr(s0,s1),y=height(x,z);return y>=a&&y<=b&&slope(x,z,s)&&fbm(x*.03+seed,z*.03,2)>.44&&[x,z,s,.15]}));
-  wild('pine',560,7,70,.85,1.6,3);wild('oak',360,3,34,.8,1.4,11);wild('olive',230,2.6,16,.9,1.5,23);wild('cypress',80,3,30,.8,1.3,41);
+  const wild=(kind: keyof typeof KINDS,n: number,a: number,b: number,s0: number,s1: number,seed: number)=>inst(grown(kind,false,seed),leaf,scatter(LIGHT?n*.22|0:n,()=>{const [x,z]=far(),s=lr(s0,s1),y=height(x,z);return y>=a&&y<=b&&slope(x,z,s)&&fbm(x*.03+seed,z*.03,2)>.44&&[x,z,s,.15]}),LIGHT?120:420);
+  wild('pine',480,7,70,.85,1.5,3);if(!LIGHT)wild('pine',330,5,70,.8,1.3,4);wild('oak',360,3,34,.8,1.4,11);wild('olive',230,2.6,16,.9,1.5,23);wild('cypress',80,3,30,.8,1.3,41);
   const grass=skin('tussock'),seeds=Array.from({length:104},()=>lr()),blade=(c: number,most: number): false | [number,number,number,number]=>{const near=c<most*.05,x=near?lr(-26,26):lr(-125,125),z=near?lr(-24,30):lr(-110,-40),y=height(x,z);
-    if(near&&(y<11.5||Math.hypot(x,z)<5)||!near&&(y<1.5||fbm(x*.045,z*.045,2)*.7+fbm(x*.31,z*.31,2)*.3<.47)||!near&&!open(x,z,.2)||steep(x,z)>1.1)return false;return[x,z,near?lr(.25,.55):lr(.35,.95),.03]};
+    if(near&&(y<11.5||Math.hypot(x,z)<5)||!near&&(y<1.5||fbm(x*.045,z*.045,2)*.7+fbm(x*.31,z*.31,2)*.3<.47)||!near&&!open(x,z,.2)||(near?steep(x,z)>1.1:tilt(x,z,y)>.8))return false;return[x,z,near?lr(.25,.5):lr(.35,.95)*(LIGHT?1:.8),.03]};
   if(LIGHT)inst(tussock(seeds,0x7d7a34,0xb8a657),grass,scatter(600,c=>blade(c,600)));
-  else for(let k=0;k<4;k++)inst(clump(k),skin('fir'),scatter(3000,c=>blade(c,3000)),60,false);
-  inst(shrub(),grass,scatter(LIGHT?160:1500,()=>{const x=lr(-190,190),z=lr()<.45?lr(-380,-268):lr(-125,30),y=height(x,z);if(y<1.7||y>46||fbm(x*.03+9,z*.03,2)<.40||!open(x,z,.4)||steep(x,z)>1.3)return false;return[x,z,lr(.7,2.3)*(z<-200?1.5:1),.05]}));
+  else{for(let k=0;k<4;k++){const g=clump(k),c=g.attributes.color,t=k%2?[1.62,1.02,.72]:[1.05,.86,.62];for(let i=0;i<c.count;i++)c.setXYZ(i,c.getX(i)*t[0],c.getY(i)*t[1],c.getZ(i)*t[2]);
+     inst(g,skin('fir'),scatter(3600,c=>blade(c,3600)),200,false)}}
+  // Scrub on the slopes and along every edge: round mastic, cushions of thyme and broom.
+  const scrub=(most: number,low: number,s0: number,s1: number,seed: number)=>scatter(most,()=>{const x=lr(-195,205),z=lr()<.42?lr(-400,-268):lr(-128,34);if(fbm(x*.045+seed,z*.045,2)<.42)return false;const y=terrain(x,z);if(y<low||y>50||!open(x,z,.4)||tilt(x,z,y)>1.25||Math.hypot(x,z-4)<(z<4?40:15)||PERCHES.some(p=>Math.hypot(p.x-x,p.z-z)<11))return false;return[x,z,lr(s0,s1)*(z<-200?1.35:1),.05]});
+  if(LIGHT)inst(shrub(),grass,scrub(160,1.7,.7,2.3,9));
+  else{inst(bush('mastic'),leaf,scrub(1500,2.2,.9,2.5,9),0);inst(bush('thyme'),leaf,scrub(1500,1.7,.7,1.5,21),0);inst(bush('broom'),leaf,scrub(700,2,.8,1.7,33),0);
+    // shingle in drifts along the waterline, and reeds where the ground is wet
+    inst(boulder(0,8),loose,scatter(2600,()=>{const x=lr(-125,185),z=shore(x)+lr(-1.5,7),y=terrain(x,z);if(y<-.5||y>1.9||fbm(x*.16,z*.16,2)<.47||GATE.some(([a,b])=>Math.hypot(a-x,b-z)<8))return false;return[x,z,.05+.22*lr()**3,.01,1]}),0,false);
+    const reed=clump(2),rc=reed.attributes.color;for(let i=0;i<rc.count;i++)rc.setXYZ(i,rc.getX(i)*1.5,rc.getY(i)*1.2,rc.getZ(i)*.9);
+    const reeds=scatter(420,c=>{const [a,b]=([[-88,-72],[118,-83],[156,-82],[-60,-79],[99,-80]] as XZ[])[c%5],x=a+lr(-7,7),z=b+lr(-3,3),y=terrain(x,z);return y>.35&&y<2.6&&tilt(x,z,y)<.7&&keep.every(([p,q,r])=>Math.hypot(p-x,q-z)>r)&&[x,z,lr(.9,1.4),.05]});for(const m of reeds)m.scale(V(1,1.9,1));inst(reed,skin('fir'),reeds,0,false)}
 
   {const heaps=drifts.geometry();if(!near)part!.heaps!(heaps);else{const bare=near.geometry;if(LIGHT)for(const g of[heaps,bare])g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));near.geometry=mergeGeometries([bare,heaps]);bare.dispose()}}
   if(vast&&near){out.ground=[vast,near];near.userData.dry=true;if(!LIGHT){tiles(scene,vast,70);tiles(scene,near,24,true)}out.water=pools(scene,height)}else{mark(scene,'ground');mark(scene,'water')}

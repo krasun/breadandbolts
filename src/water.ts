@@ -5,7 +5,7 @@ import * as T from 'three';
 import {U,SKY,clamp} from './core.ts';
 import {FILM,LIGHT} from './light.ts';
 import {GATES,SHIP,LEVEL as BROOK} from './place.ts';
-import {SWELL} from './strait.ts';
+import {SPIRES,SWELL} from './strait.ts';
 import type {Flag, Height} from './types.ts';
 
 // Centre, reach and level. The lowest ground lies about fifteen and thirty centimetres under water.
@@ -19,16 +19,18 @@ const RAPIDS=`float s1=texture2D(tN,vec2(p.x+time*1.5,p.y)*vec2(.045,.33)).r,s2=
  float white=smoothstep(.20,.02,d+(s4-.5)*.22)*smoothstep(.44,.60,s2*.5+s3*.5)*.9+smoothstep(mix(.60,.485,step0),mix(.72,.62,step0),line)*(.35+.5*step0)*smoothstep(.0,.10,d);
  white=clamp(white,0.,1.)*smoothstep(.26,.58,s3*.75+white*.22);
  c=mix(c,vec3(.50,.54,.58)*(.50+.7*s3),white*.75);a=max(a,white*.78);`;
-// A narrow band of green by the beach, then deep water, nearly black in the middle of the strait.
-const DEEP='mix(mix(vec3(.05,.30,.32),vec3(.008,.125,.20),smoothstep(.1,1.1,bed)),vec3(.002,.030,.078),smoothstep(.8,3.4,bed))*(.86+.30*gust)';
-// Foam: what runs up the beach and breaks at the rocks, and whitecaps where the wind touches the long waves.
-const SURF=`float f1=texture2D(tN,p*.17+time*vec2(.02,-.01)).r,f2=texture2D(tN,p*.61+time*vec2(-.03,.02)).r,f3=texture2D(tN,p*.045+time*vec2(.012,.004)).r;
- float lace=smoothstep(.40,.66,f1*.55+f2*.45),lap=.5+.5*sin(bed*7.5-time*1.15+f3*9.);
- float white=smoothstep(.75,.0,bed+(f1-.5)*.5)*mix(.35,1.,lap)*smoothstep(.34,.60,f1*.5+f2*.5)*1.1;
- white+=smoothstep(.20,.36,sw.x+(f3-.5)*.42)*smoothstep(.52,.68,f1*.6+f2*.4)*.34*smoothstep(1.,3.,bed)*smoothstep(420.,120.,far);
- // small caps all over the dark water
- white+=smoothstep(.655,.71,texture2D(tN,p*vec2(.21,.34)+time*vec2(-.035,.012)).r*.6+f3*.25+sw.x*.35)*.8*smoothstep(1.5,4.,bed)*smoothstep(520.,200.,far);
- white=clamp(white,0.,1.)*(.75+.25*lace);c=mix(c,vec3(.86,.93,.95)*(.72+.4*f2),white);a=max(a,white*.94);`;
+// Clear over the sand, turquoise over the shelf, then the deep blue of the strait. Weed darkens the shelf in patches.
+const DEEP='mix(mix(vec3(.10,.50,.47),vec3(.012,.225,.30),smoothstep(.25,1.7,bed+weed)),vec3(.0035,.052,.128),smoothstep(1.3,5.2,bed+weed*1.6))*(.80+.36*gust)+vec3(.0,.070,.075)*smoothstep(.02,.34,sw.x+chop.x*.5)*(.4+.6*pow(.5+.5*dot(e,sun),2.))';
+// Short waves ride on the long ones. Each is [height, length, way x, way z, speed], with a crest sharper than its trough.
+const CHOP=[[.082,6.1,.86,.51],[.056,3.7,.99,-.12],[.036,2.3,.55,.83]].map(([a,l,x,z])=>{const k=6.2832/l;return `q=(p.x*${(x*k).toFixed(4)}+p.y*${(z*k).toFixed(4)})+bend*${(1.1+2/l).toFixed(2)}-time*${(Math.sqrt(9.8*k)*.9).toFixed(4)};o=exp(sin(q)-1.)*${a};s+=vec3(o,o*cos(q)*vec2(${(x*k).toFixed(4)},${(z*k).toFixed(4)}));`}).join('');
+// Foam: waves that break on the beach one behind another and leave lace, white water round the rocks, and crests where the wind blows.
+const SURF=`float f1=texture2D(tN,p*.19+time*vec2(.016,-.010)).r,f2=texture2D(tN,p*.83+time*vec2(-.03,.02)).r,net=1.-smoothstep(.0,.075,abs(f1*.55+f2*.45-.49));
+ float roll=bed*1.15+time*.13+(wide-.5)*2.2,w=fract(roll),brk=smoothstep(.62,.985,w)*smoothstep(1.,.985,w),lace=max(net*.8,smoothstep(.50,.66,f1*.5+f2*.5));
+ float near1=smoothstep(1.9,.25,bed),white=near1*(brk*(.55+.45*smoothstep(.36,.52,f2))+smoothstep(.0,.62,w)*lace*.55)+smoothstep(.20,.02,bed+(f2-.5)*.22)*.8;
+ float wash=surf*(.55+.45*sin(time*1.1+wide*21.+sw.x*9.));white+=smoothstep(.62-.52*wash,.78-.40*wash,f1*.5+f2*.5+.10*net)*smoothstep(.02,.4,surf)*1.1;
+ // whitecaps are short, lie along a crest and trail a little lace behind it
+ float cap=smoothstep(.142,.178,chop.x+sw.x*.05)*smoothstep(.50,.60,wide*.62+f1*.38)*smoothstep(.40,.60,f2+.25*net);white+=cap*smoothstep(.25,.8,gust)*smoothstep(1.2,3.,bed)*smoothstep(330.,110.,far)*.85;
+ white=clamp(white,0.,1.);c=mix(c,vec3(.80,.87,.89)*(.46+.8*f2),white*.92);a=max(a,white*.92);`;
 // How deep the water is at a point, or nil.
 export function depthAt(x: number,z: number){for(const p of POOLS)if((x-p.x)**2+(z-p.z)**2<p.r*p.r){const d=p.y-ground!(x,z);if(d>.015)return d}return 0}
 
@@ -36,14 +38,19 @@ export interface Water extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
   reflect?:(R: T.WebGLRenderer,cam: T.PerspectiveCamera,w: number,h: number,on: boolean,calm: Flag | undefined)=>void;
 }
 // Which ground stands under water: corners, depths and triangles. For the river that takes a while, so a worker does it.
-export interface Flood{P:Float32Array;D:Float32Array;I:Uint32Array}
+// S: how much white water stands there, because rock is close.
+export interface Flood{P:Float32Array;D:Float32Array;I:Uint32Array;S?:Float32Array}
 // The sea is one sheet, fine where the boats row and coarse towards the horizon.
 function sea(height: Height): Flood{
   const nx=LIGHT?130:300,nz=LIGHT?64:130,X=(i: number)=>{const u=i/(nx-1)*2-1;return 640*Math.sign(u)*(.34*Math.abs(u)+.66*Math.abs(u)**3)},Z=(j: number)=>-62-j/(nz-1)*248;
-  const P=new Float32Array(nx*nz*3),D=new Float32Array(nx*nz),I: number[]=[];
+  const P=new Float32Array(nx*nz*3),D=new Float32Array(nx*nz),S=new Float32Array(nx*nz),I: number[]=[];
   for(let j=0,k=0;j<nz;j++)for(let i=0;i<nx;i++,k++){const x=X(i),z=Z(j);P[k*3]=x;P[k*3+2]=z;D[k]=-height(x,z)}
+  // The bed falls away at a rock and slopes gently at a beach.
+  for(let j=0,k=0;j<nz;j++)for(let i=0;i<nx;i++,k++){const x=P[k*3],z=P[k*3+2];if(D[k]<-1||Math.abs(x)>420)continue;let s=0;
+    for(let v=Math.max(0,j-3);v<=Math.min(nz-1,j+3);v++)for(let u=Math.max(0,i-3);u<=Math.min(nx-1,i+3);u++){const q=v*nx+u,rise=Math.min(.3,D[k])-D[q];if(rise<.6)continue;const l=Math.hypot(P[q*3]-x,P[q*3+2]-z);if(rise>l*.42)s=Math.max(s,1.35-l*.24)}
+    for(const [a,b,r] of SPIRES){const d=Math.hypot(x-a,z-b)-r*.95;if(d<5)s=Math.max(s,1-Math.max(0,d-1)/4)}S[k]=Math.min(1,s)}
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i,c=[k,k+1,k+nx,k+nx+1];if(c.every(q=>D[q]<-.5))continue;I.push(k,k+1,k+nx,k+1,k+nx+1,k+nx)}
-  return{P,D,I:new Uint32Array(I)}
+  return{P,D,S,I:new Uint32Array(I)}
 }
 export function flood(height: Height): Flood{
   if(SHIP)return sea(height);
@@ -58,26 +65,28 @@ export function flood(height: Height): Flood{
   }
   return{P:new Float32Array(P),D:new Float32Array(D),I:new Uint32Array(I)}
 }
-export function pools(scene: T.Scene,height: Height,{P,D,I}=flood(height)){
+export function pools(scene: T.Scene,height: Height,{P,D,I,S}=flood(height)){
   ground=height;const box=new T.Box3().setFromArray(P);
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('deep',new T.BufferAttribute(D,1));g.setIndex(new T.BufferAttribute(I,1));
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('deep',new T.BufferAttribute(D,1));if(S)g.setAttribute('foam',new T.BufferAttribute(S,1));g.setIndex(new T.BufferAttribute(I,1));
   const uniforms={sun:U.sun,time:U.time,fogD:U.fogD,tM:U.tM,tN:U.tN,mirror:{value:null as T.Texture | null},place:{value:new T.Matrix4()},on:{value:0}};
   const water: Water=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms,defines:LIGHT?{LIGHT:1}:{},
-    vertexShader:`${SHIP?'uniform float time;'+SWELL:''}attribute float deep;varying float d;varying vec3 w;varying vec4 q;uniform mat4 place;void main(){d=deep;w=position;q=place*vec4(position,1.);${SHIP?'w.y+=swell(position.xz,time).x*calm(deep);':''}gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader:`varying float d;varying vec3 w;varying vec4 q;uniform vec3 sun;uniform float time,fogD,on;uniform sampler2D tM,tN,mirror;${SKY}${LIGHT?FILM:''}${SHIP?SWELL:''}
+    vertexShader:`${SHIP?'uniform float time;attribute float foam;varying float surf;'+SWELL:''}attribute float deep;varying float d;varying vec3 w;varying vec4 q;uniform mat4 place;void main(){${SHIP?'surf=foam;':''}d=deep;w=position;q=place*vec4(position,1.);${SHIP?'w.y+=swell(position.xz,time).x*calm(deep);':''}gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:`varying float d;varying vec3 w;varying vec4 q;uniform vec3 sun;uniform float time,fogD,on;uniform sampler2D tM,tN,mirror;${SKY}${LIGHT?FILM:''}${SHIP?'varying float surf;'+SWELL+`
+vec3 chops(vec2 p,float bend){vec3 s=vec3(0.);float q,o;${CHOP}return s;}`:''}
 void main(){
  vec3 e=w-cameraPosition;float far=length(e);e/=far;
  // two trains of ripples, and cat's paws where the wind touches down
  vec2 p=w.xz;float gust=smoothstep(.42,.62,texture2D(tN,p*.012+time*vec2(-.006,.002)).r);
- vec2 r=(texture2D(tM,p*.21+time*vec2(-.020,.007)).zw+texture2D(tM,p*.47+vec2(.3)+time*vec2(-.031,-.012)).zw-1.)*mix(.05,.20,gust);
- ${SHIP?'vec3 sw=swell(p,time)*calm(d);r=r*1.5+(texture2D(tM,p*.055+time*vec2(-.016,.005)).zw-.5)*.34;r*=mix(1.,.45,smoothstep(80.,420.,far));r-=sw.yz*mix(1.5,.6,smoothstep(60.,300.,far));':''}${GATES?'r=r*1.15+(texture2D(tM,vec2(p.x+time*1.25,p.y)*vec2(.16,.43)).zw+texture2D(tM,vec2(p.x+time*1.7,p.y)*vec2(.5,1.1)).xy-1.)*.17*smoothstep(260.,30.,far);':''}vec3 n=normalize(vec3(r.x,1.,r.y));float see=max(-dot(n,e),.02),mir=clamp(.03+.97*pow(1.-see,5.),0.,.96);
- ${SHIP?'mir*=.52;':''}vec3 up=reflect(e,n);up.y=abs(up.y);vec3 c=skyBase(up,sun)*.92;
+ vec2 r=(texture2D(tM,p*.21+time*vec2(-.020,.007)).zw+texture2D(tM,p*.47+vec2(.3)+time*vec2(-.031,-.012)).zw-1.)*mix(${SHIP?'.12':'.05'},.20,gust);
+ ${SHIP?`float wide=texture2D(tN,p*.031+time*vec2(.007,.003)).r;vec3 sw=swell(p,time)*calm(d),chop=chops(p,(wide-.5)*6.)*calm(d)*(.45+.85*gust);r=r*1.35+(texture2D(tM,p*1.37+time*vec2(-.09,.05)).zw-.5)*.42*smoothstep(70.,8.,far);r*=mix(1.,.55,smoothstep(60.,400.,far));r-=sw.yz*mix(1.3,.7,smoothstep(60.,300.,far))+chop.yz*mix(1.5,.5,smoothstep(40.,260.,far));`:''}${GATES?'r=r*1.15+(texture2D(tM,vec2(p.x+time*1.25,p.y)*vec2(.16,.43)).zw+texture2D(tM,vec2(p.x+time*1.7,p.y)*vec2(.5,1.1)).xy-1.)*.17*smoothstep(260.,30.,far);':''}vec3 n=normalize(vec3(r.x,1.,r.y));float see=max(-dot(n,e),.02),mir=clamp(.03+.97*pow(1.-see,5.),0.,.96);
+ ${SHIP?'mir*=.62;':''}vec3 up=reflect(e,n);up.y=abs(up.y);vec3 c=skyBase(up,sun)*.92;
  #ifndef LIGHT
  if(on>.5){vec2 u=q.xy/q.w+r*vec2(${SHIP?'.16,.42':'.10,.26'})*clamp(8./sqrt(far),.25,1.);c=mix(c,texture2D(mirror,u).rgb,on);}
  #endif
- float glint=pow(max(dot(up,sun),0.),${SHIP?'260.)*2.4':'420.)*9.'};
+ float glint=pow(max(dot(up,sun),0.),${SHIP?'240.)*4.':'420.)*9.'};${SHIP?`{vec3 u2=reflect(e,normalize(vec3(r.x*.55,1.,r.y*.55)));float lobe=pow(max(dot(u2,sun),0.),36.),sp=texture2D(tN,p*.55+time*vec2(.031,-.019)).a+texture2D(tN,p*.43-time*vec2(.017,.027)).a;glint=glint*.5+lobe*smoothstep(1.22,1.36,sp+chop.x*1.)*mix(5.,2.,smoothstep(20.,200.,far));}`:''}
  // brine is milky green over a pale bed, and goes brown where it runs out
- float bed=max(d,0.),murk=1.-exp(-bed*${SHIP?'1.5':GATES?'4.6':'11.'});vec3 body=${SHIP?DEEP:GATES?'mix(vec3(.10,.145,.125),vec3(.024,.105,.118),smoothstep(.05,.42,bed))':'mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed))'};
+ float bed=max(d,0.),murk=1.-exp(-bed*${SHIP?'1.15':GATES?'4.6':'11.'});${SHIP?'float weed=smoothstep(.50,.60,texture2D(tN,p*.043+.7).r)*1.3*smoothstep(.7,1.6,bed);':''}vec3 body=${SHIP?DEEP:GATES?'mix(vec3(.10,.145,.125),vec3(.024,.105,.118),smoothstep(.05,.42,bed))':'mix(vec3(.30,.21,.13),vec3(.11,.215,.19),smoothstep(.02,.11,bed))'};
+ ${SHIP?'// the side of every ripple that faces the sun is lighter, also where you look straight down\n body*=clamp(1.+2.6*dot(n.xz,sun.xz),.5,2.);':''}
  float shore=smoothstep(.0,.022,d+(texture2D(tN,p*.31).r-.5)*.035);
  c=c*mir+vec3(1.,.8,.55)*glint+body*murk*.92*(1.-mir);float a=1.-(1.-mir)*(1.-murk*${SHIP?'.97':'.8'});
  ${SHIP?SURF:GATES?RAPIDS:''}
