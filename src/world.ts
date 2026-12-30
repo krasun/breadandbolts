@@ -609,7 +609,7 @@ export function tiles(scene: T.Scene,mesh: T.Mesh,size: number,lie?: boolean){
   scene.remove(mesh);
   return all.map(b=>{const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new T.BufferAttribute(b.ix,1));t.boundingBox=b.box;t.boundingSphere=b.box.getBoundingSphere(new T.Sphere());
     const m=new T.Mesh(t,mesh.material);// level sand casts nothing
-    m.castShadow=mesh.castShadow&&(!lie||b.box.max.y-b.box.min.y>1.2);m.receiveShadow=mesh.receiveShadow;Object.assign(m.userData,mesh.userData);scene.add(m);return m})
+    m.castShadow=mesh.castShadow&&(!lie||(SHIP?b.box.max.y>2&&b.box.max.y-b.box.min.y>4:b.box.max.y-b.box.min.y>1.2));m.receiveShadow=mesh.receiveShadow;Object.assign(m.userData,mesh.userData);scene.add(m);return m})
 }
 // Everything that never moves is drawn as one batch.
 export function joinStill(still: [T.BufferGeometry,T.Matrix4][]){
@@ -644,14 +644,16 @@ export function layGround(scene: T.Scene,mat: T.MeshStandardMaterial,out: {rim: 
   const grid=(n: number,fx: (u: number) => number,fz: (u: number) => number,sink?: boolean,skin?: { P: number[]; O: number[]; C: number[]; I: number[]; })=>{const P=new Float32Array(n*n*3),O=new Float32Array(n*n),I=new Uint32Array((n-1)*(n-1)*6);
     for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const x=fx(i/(n-1)*2-1),z=fz(j/(n-1)*2-1),y=lay(x,z);P[k*3]=x;P[k*3+1]=y-(sink&&Math.abs(x)<88&&Math.abs(z+20)<88?2.5:0);P[k*3+2]=z;O[k]=occ(x,y+.4,z)}
     const buried=(a: number)=>Math.abs(P[a*3])<WIDE-6&&Math.abs(P[a*3+2]+20)<86;
-    for(let j=0,q=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;if(sink&&buried(a)&&buried(a+n+1))continue;I[q++]=a;I[q++]=a+n;I[q++]=a+1;I[q++]=a+1;I[q++]=a+n;I[q++]=a+n+1}
-    let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('aOcc',new T.BufferAttribute(O,1));g.setIndex(new T.BufferAttribute(I,1));
+    // the sea hides its bed where it is deep
+    const deep=(a: number)=>SHIP&&!LIGHT&&P[a*3+1]<-4.9;let q=0;
+    for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;if(sink&&buried(a)&&buried(a+n+1)||deep(a)&&deep(a+1)&&deep(a+n)&&deep(a+n+1))continue;I[q++]=a;I[q++]=a+n;I[q++]=a+1;I[q++]=a+1;I[q++]=a+n;I[q++]=a+n+1}
+    let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('aOcc',new T.BufferAttribute(O,1));g.setIndex(new T.BufferAttribute(SHIP?I.slice(0,q):I,1));
     // the skin goes first, so that depth rejects the drums behind it before they are shaded
     if(skin){let s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(skin.P,3));s.setAttribute('aOcc',new T.Float32BufferAttribute(skin.O,1));s.setIndex(skin.I);s.setAttribute('aCl',new T.Float32BufferAttribute(skin.C,3));if(LIGHT){s.computeVertexNormals();s=simplify(s,3.2*COARSE);s.deleteAttribute('normal')}g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(n*n*3),3));g=mergeGeometries([s,g])}
     g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m};
   // A phone's picture is too small to show the difference, and it opens sooner.
-  const wide=LIGHT?(110/COARSE**.5|0):mobile&&!SHARP?270:380,close=LIGHT?(100/COARSE**.5|0):mobile&&!SHARP?280:400;
+  const wide=LIGHT?(110/COARSE**.5|0):mobile&&!SHARP?270:SHIP?310:380,close=LIGHT?(100/COARSE**.5|0):mobile&&!SHARP?280:400;
   const wp=(u: number)=>Math.sign(u)*(.42*Math.abs(u)+.58*Math.abs(u)**2.4)*735;
   const vast=grid(wide,wp,(u: number)=>wp(u)-190,true,cliffs(occ));const near=grid(close,(u: number)=>u*WIDE,(u: number)=>u*92-20);near.castShadow=true;
   return {vast,near}

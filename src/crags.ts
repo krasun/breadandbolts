@@ -85,12 +85,12 @@ function arch(R: Rock,x0: number,z0: number,x1: number,z1: number,top: number,th
 // The stacks that hide the boats, higher than they are for a bolt, and the great ones far out to either side.
 const CROWNS=[16,12,8.4,8,24];
 export function stacks(height: Ground,light: boolean){
-  const R=new Rock(),tops: XYZ[]=[],q=light?.42:1;
+  const R=new Rock(),tops: XYZ[]=[],q=light?.55:1;
   STACKS.forEach(([x,z,r],id)=>{const N=48,Y=26,far=new Float32Array(N*Y);
     for(let i=0;i<N;i++){const a=i/N*6.2832,c=Math.cos(a),s=Math.sin(a);let d=1.7*r;for(let k=0;k<Y;k++){const y=-5+k*.95;while(d>0&&height(x+c*d,z+s*d)<y)d-=.35;far[i*Y+k]=Math.max(0,d)}}
-    spire(R,{x,z,r:r*.86,H:CROWNS[id],id:id+1},Math.round(88*q),Math.round(40*q),tops,(a,y)=>{const i=a/6.2832*N|0,k=clamp((y+5)/.95,0,Y-1.01),l=k|0,at=(i: number)=>far[(i%N)*Y+l]+(far[(i%N)*Y+l+1]-far[(i%N)*Y+l])*(k-l),g=a/6.2832*N-i;return at(i)+(at(i+1)-at(i))*g})});
-  SPIRES.forEach(([x,z,r,H,long,turn],i)=>spire(R,{x,z,r,H,id:i+11,long,turn},Math.round(120*q),Math.round(66*q),tops));
-  arch(R,SPIRES[0][0]-4,SPIRES[0][1]+5,SPIRES[2][0],SPIRES[2][1],23,5,5,Math.round(70*q),Math.round(34*q));
-  arch(R,SPIRES[3][0],SPIRES[3][1],SPIRES[4][0],SPIRES[4][1],19,4.4,8,Math.round(60*q),Math.round(30*q));
+    spire(R,{x,z,r:r*.86,H:CROWNS[id],id:id+1},Math.round(72*q),Math.round(32*q),tops,(a,y)=>{const i=a/6.2832*N|0,k=clamp((y+5)/.95,0,Y-1.01),l=k|0,at=(i: number)=>far[(i%N)*Y+l]+(far[(i%N)*Y+l+1]-far[(i%N)*Y+l])*(k-l),g=a/6.2832*N-i;return at(i)+(at(i+1)-at(i))*g})});
+  SPIRES.forEach(([x,z,r,H,long,turn],i)=>spire(R,{x,z,r,H,id:i+11,long,turn},Math.round(88*q),Math.round(48*q),tops));
+  arch(R,SPIRES[0][0]-4,SPIRES[0][1]+5,SPIRES[2][0],SPIRES[2][1],23,5,5,Math.round(52*q),Math.round(24*q));
+  arch(R,SPIRES[3][0],SPIRES[3][1],SPIRES[4][0],SPIRES[4][1],19,4.4,8,Math.round(44*q),Math.round(22*q));
   return{rock:R.geometry(),tops}
 }

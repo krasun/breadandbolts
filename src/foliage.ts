@@ -83,8 +83,8 @@ export function grow(kind: Kind,fine: boolean,form=0){
   if(kind==='pine'){// Pinus pinea: a bare, leaning trunk that forks high up and carries flat, billowing layers
     const H=own(6.2,7.2),lx=own(-.9,.9),lz=own(-.7,.7),bark=color(0x8d6650),fork=[lx*.8,H*.56,lz*.8],arms=fine?8:6,boughs: number[][]=[];
     L.limb([[0,-.5,0],[lx*.05,H*.14,lz*.35],[lx*.45,H*.32,lz*.75],[lx*.72,H*.46,lz*.72],fork],.27,.18,seg,bark,.05,.5);
-    for(let i=0;i<arms;i++){const a=i/arms*6.283+own(-.3,.3),R=own(1.5,2.5)*(i%3===2?.55:1),y=H*(i%3===2?.97:.86)+own(-.22,.22),t=[lx+Math.cos(a)*R,y,lz+Math.sin(a)*R];L.limb(bow([fork[0],fork[1]-own(0,.6),fork[2]],[t[0],y-.25,t[2]],.35,3),.10,.04,fine?6:3,bark);boughs.push([t[0],t[1],t[2],own(1.0,1.35)]);if(i%2)boughs.push([lx+Math.cos(a+.4)*R*1.35,y-.18,lz+Math.sin(a+.4)*R*1.35,own(.7,.95)])}
-    boughs.push([lx,H*.99,lz,1.35]);leaves(L,boughs,0,fine?38:7.5,fine?.86:1.55,[0xbfca8c,0xa9b67a,0xd2da9e].map(color),.36,{lift:.75})
+    for(let i=0;i<arms;i++){const a=i/arms*6.283+own(-.3,.3),R=own(1.5,2.5)*(i%3===2?.55:1),y=H*(i%3===2?.97:.86)+own(-.22,.22),t=[lx+Math.cos(a)*R,y,lz+Math.sin(a)*R];L.limb(bow([fork[0],fork[1]-own(0,.6),fork[2]],[t[0],y-.25,t[2]],.35,fine?3:1),.10,.04,fine?6:3,bark);boughs.push([t[0],t[1],t[2],own(1.0,1.35)]);if(i%2)boughs.push([lx+Math.cos(a+.4)*R*1.35,y-.18,lz+Math.sin(a+.4)*R*1.35,own(.7,.95)])}
+    boughs.push([lx,H*.99,lz,1.35]);leaves(L,boughs,0,fine?38:6,fine?.86:1.72,[0xbfca8c,0xa9b67a,0xd2da9e].map(color),.36,{lift:.75})
   }else if(kind==='olive'){// a hollow, twisted trunk, and an open crown of silver twigs
     const bark=color(0x91867a),boughs: number[][]=[],n=fine?3:2;
     for(let i=0;i<n;i++){const a=i/n*6.283+form,x=Math.cos(a),z=Math.sin(a),o=own(.7,1.1);L.limb([[x*.15,-.4,z*.15],[x*.13-z*.10,.25,z*.13+x*.10],[x*.16+z*.05,.75,z*.16-x*.05],[x*.42*o,1.25,z*.42*o],[x*.85*o,1.75,z*.85*o]],.21,.09,seg,bark,.22,.55);
@@ -93,11 +93,19 @@ export function grow(kind: Kind,fine: boolean,form=0){
   }else if(kind==='cypress'){// a dark flame, never quite straight
     const H=own(7.6,9),bark=color(0x6d5a49),tones=[0xa8c088,0x92ac78,0xb6c890].map(color),lx=own(-.2,.2);L.limb([[0,-.4,0],[0,.6,0],[lx*.5,H*.5,0],[lx,H*.9,0]],.13,.03,fine?7:4,bark,.05,.4);
     const rows=fine?22:13,m=fine?9:4,sz=fine?.95:1.9;for(let j=0;j<rows;j++){const t=j/(rows-1),y=.55+(H-.75)*t,r=.60*Math.sin(Math.min(1,.16+t*1.9)*1.5708)*(1-t**2.3*.97)+.03,k=Math.max(3,Math.round(m*(.45+r)));for(let i=0;i<k;i++){const a=i/k*6.283+j*1.1+own(-.2,.2),x=Math.cos(a),z=Math.sin(a),q=r*own(.62,1.02);L.card([lx*t+x*q,y+own(-.3,.3)*(1-t),z*q],V(x+own(-.5,.5),own(.05,.35),z+own(-.5,.5)),[x*.9,.35,z*.9],sz*(.55+.5*r),3,tones[i%3],own(.72,1.1)*(.62+.42*t),.1+.35*t*t,0,1.35,true)}}
-  }else{// holm oak and plane: many rounded boughs around a short, forked trunk
-    const big=kind==='plane',bark=color(big?0xc9bfa6:0x74685a),H=big?6.6:4.6,R=big?2.3:1.75,n=big?11:9,boughs: number[][]=[];
-    L.limb([[0,-.5,0],[.06,H*.15,.05],[-.08,H*.30,.1],[.05,H*.44,0]],big?.36:.27,big?.24:.17,seg,bark,.07,.5);
-    for(let i=0;i<n;i++){const t=(i+.5)/n,a=i*2.39996+form,q=Math.sqrt(1-(t*1.15-.35)**2),x=Math.cos(a)*R*q*own(.72,1.02),z=Math.sin(a)*R*q*own(.72,1.02),y=H*(.50+.44*t)+own(-.2,.2);L.limb(bow([0,H*.36,0],[x,y,z],-.2,2),big?.11:.085,.03,fine?5:3,bark);boughs.push([x,y,z,own(.42,.60)*R])}
-    boughs.push([0,H*.72,0,R*.6]);leaves(L,boughs,2,fine?(big?30:34):(big?6:8),fine?(big?.80:.70):1.35,(big?[0xe8ff9c,0xd2ee84,0xf4ffb4]:[0xb4c890,0xa0b67c,0xc6d49c]).map(color),.82,{air:1.04})
+  }else if(kind==='plane'){// an oriental plane: a short, thick, flaking trunk that parts low into a few heavy limbs, each with a crown of its own
+    const bark=[0x9a8f7a,0x857a66].map(color),boughs: number[][]=[],arms=fine?5:4;
+    L.limb([[0,-.5,0],[.05,.25,.04],[-.05,.8,.07],[.02,1.3,.03],[.02,1.75,.02]],.31,.23,seg,bark[0],.2,.45);
+    for(let i=0;i<arms;i++){const a=i/arms*6.283+form*1.3+own(-.35,.35),x=Math.cos(a),z=Math.sin(a),far=own(1.5,2.5)*(i===1?.45:1),H=own(4.2,5.5)+(i===1?1.0:0),knee=[x*far*.45,own(2.4,2.9),z*far*.45],tip=[x*far,H,z*far];
+      L.limb([[x*.05,.75,z*.05],[x*.16,1.45,z*.16],[x*far*.24,1.95,z*far*.24],knee,[x*far*.68+own(-.2,.2),(knee[1]+H)/2,z*far*.68+own(-.2,.2)],tip],.235,.05,fine?7:4,bark[i&1],.14);
+      boughs.push([tip[0],H,tip[2],own(.85,1.25)]);
+      for(let k=0;k<3;k++){const b=a+(k-1)*own(.7,1.1),R=own(.8,1.35),t=[knee[0]+Math.cos(b)*R*1.25,own(3.1,4.5),knee[2]+Math.sin(b)*R*1.25];if(fine)L.limb(bow(knee,t,-.12,2),.07,.02,4,bark[1]);boughs.push([...t,own(.55,.95)])}}
+    boughs.push([.2,4.7,-.2,1.2]);leaves(L,boughs,2,fine?32:8,fine?.74:1.35,[0xb9c48e,0xa3b17c,0xccd09a,0x97a874].map(color),.78,{air:1.12})
+  }else{// holm oak: many rounded boughs around a short, forked trunk
+    const bark=color(0x74685a),H=4.6,R=1.75,n=9,boughs: number[][]=[];
+    L.limb([[0,-.5,0],[.06,H*.15,.05],[-.08,H*.30,.1],[.05,H*.44,0]],.27,.17,seg,bark,.07,.5);
+    for(let i=0;i<n;i++){const t=(i+.5)/n,a=i*2.39996+form,q=Math.sqrt(1-(t*1.15-.35)**2),x=Math.cos(a)*R*q*own(.72,1.02),z=Math.sin(a)*R*q*own(.72,1.02),y=H*(.50+.44*t)+own(-.2,.2);L.limb(bow([0,H*.36,0],[x,y,z],-.2,2),.085,.03,fine?5:3,bark);boughs.push([x,y,z,own(.42,.60)*R])}
+    boughs.push([0,H*.72,0,R*.6]);leaves(L,boughs,2,fine?34:8,fine?.70:1.35,[0xb4c890,0xa0b67c,0xc6d49c].map(color),.82,{air:1.04})
   }
   return L.geometry()
 }

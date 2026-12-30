@@ -36,8 +36,10 @@ void main(){float age=(time-at.w)/max(how.y,.01);q=position.xz;s=at.xy+q*how.x;k
  float r=how.x*(1.+how.w*sqrt(clamp(age,0.,1.))),c=cos(at.z),n=sin(at.z);vec2 p=at.xy+vec2(c*q.x+n*q.y,c*q.y-n*q.x)*r;
  gl_Position=k<=0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p.x,swell(p,time).x+.05,p.y,1.);}`,
       fragmentShader: `varying vec2 q,s;varying float k;uniform sampler2D tN;
-void main(){float d=length(q),f=texture2D(tN,s*.23).r*.55+texture2D(tN,s*.71+.3).r*.45;float a=smoothstep(1.,.35,d)*smoothstep(.70-.34*k,.82-.24*k,f+.06)*min(k*1.3,1.);
- if(a<.01)discard;gl_FragColor=vec4(vec3(.88,.94,.96)*(.75+.35*f),a*.8);
+void main(){// a net of threads that closes where the foam is fresh and thins out as it ages, like that of the sea in water.ts
+ vec4 f1=texture2D(tN,s*.16),f2=texture2D(tN,s.yx*.52+.3);float net=(1.-f1.g)*.42+(1.-f2.g)*.40+(f1.r-.5)*.55+(f2.r-.5)*.75+f2.a*.22,much=min(k*1.05,.95)*smoothstep(1.,.15,length(q));
+ float a=smoothstep(.0,.46,net-(.80-1.05*much))*smoothstep(.0,.22,much);
+ if(a<.01)discard;gl_FragColor=vec4(vec3(.80,.87,.89)*(.62+.5*f2.r+.2*f2.a),a*.85);
  #include <colorspace_fragment>
 }`
     })
