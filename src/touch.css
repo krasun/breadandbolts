@@ -34,19 +34,24 @@
 .touch #landing{font-size:12px}.touch #landing:not(.target,.friendly,.human){opacity:.7}.touch #landing:not(.target,.friendly,.human):before{border:1px dashed}
 .touch #br .bar{width:84px;margin:5px 0}
 .touch #shoot{display:block;width:88px;height:88px;margin:0;padding:0;font-size:19px;border:2px solid var(--hot);border-radius:50%}
-/* Shoot is the hub at --fx, --fy from the corner. Focus, Jump and Cover lie on an arc around it, one short thumb move away. */
+/* Shoot is the hub at --fx, --fy from the corner. Jump, Cover and, in portrait, Focus lie on an arc around it, one short thumb move away. */
 .touch #hud{--fx:calc(64px + var(--sr));--fy:calc(89px + var(--sb))}
 #actions{position:absolute;right:var(--fx);bottom:var(--fy)}
 #focus{right:54px;bottom:-30px}#jump{right:30px;bottom:30px}#pose{right:-30px;bottom:54px}
 .touch.cmd #focus{right:-30px}
+/* Held sideways, Focus sits by the stick, so the right thumb can keep aiming and shooting. On tall screens it keeps under the map. */
+@media(orientation:landscape){
+  .touch:not(.cmd) #focus{position:fixed;right:auto;left:calc(112px + var(--sl));bottom:calc(var(--fy) + 29px)}
+}
+@media(orientation:landscape) and (min-height:501px){.touch:not(.cmd) #focus{left:calc(134px + var(--sl));bottom:calc(var(--fy) - 10px)}}
 #stick{position:absolute;bottom:calc(var(--fy) - 54px);left:calc(18px + var(--sl));width:108px;height:108px;border-radius:50%;border:1px solid #fffaf088;background:#18212e55;pointer-events:auto;display:grid;place-items:center}
 #stick i{width:42px;height:42px;border-radius:50%;background:#fffaf099;pointer-events:none}
 .touch #chain{bottom:calc(84px + var(--sb))}
 .touch #pn{max-height:55dvh;overflow:auto;overscroll-behavior:contain}.touch #pn,.touch #pn *{touch-action:pan-y}
 /* The menu's controls, large enough for a thumb. */
 .touch .set>*{grid-template-rows:auto 44px}.touch .set>.tick{min-height:44px}.touch #mute{width:44px;height:44px;margin-left:-12px}.touch .set :is(select,input[type=range]){height:44px}
-/* On low screens the map stands beside the stick, or makes way. */
-@media(max-height:500px){.touch #chart{left:calc(142px + var(--sl));bottom:calc(var(--fy) - 58px)}}
+/* On low screens the map stands beside the stick and Focus, or makes way. */
+@media(max-height:500px){.touch #chart{left:calc(182px + var(--sl));bottom:calc(var(--fy) - 58px)}}
 @media(max-height:390px),(max-height:500px) and (max-width:580px){.touch #chart{display:none}}
 @media(max-width:580px){
   /* Clear of the buttons, also when the roster takes two rows. */

@@ -60,8 +60,10 @@ try{
       const round=['stick','shoot','focus','jump','pose'].map(id=>{const r=box(id);return {id,x:r.x+r.width/2,y:r.y+r.height/2,r:r.width/2}}),out: string[]=[];
       if(Math.abs(mid('tm')-mid('tr'))>1)out.push('kills not level with the time');
       round.forEach((a,i)=>round.slice(i+1).forEach(b=>{if(Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r)out.push(a.id+' over '+b.id)}));
-      const left=['help','speaker','modes','chart','stick'].map(id=>({id,r:box(id)})).filter(({r})=>r.width);
-      left.forEach((a,i)=>left.slice(i+1).forEach(b=>{if(a.r.left<b.r.right&&b.r.left<a.r.right&&a.r.top<b.r.bottom&&b.r.top<a.r.bottom)out.push(a.id+' over '+b.id)}));
+      const left=['help','speaker','modes','chart','stick','focus'].map(id=>({id,r:box(id)})).filter(({r})=>r.width);
+      left.forEach((a,i)=>left.slice(i+1).forEach(b=>{if(a.id+b.id!=='stickfocus'&&a.r.left<b.r.right&&b.r.left<a.r.right&&a.r.top<b.r.bottom&&b.r.top<a.r.bottom)out.push(a.id+' over '+b.id)}));
+      // The left thumb takes Focus in landscape. In portrait one thumb reaches it beside Shoot.
+      if((box('focus').left+box('focus').width/2<innerWidth/2)!==(innerWidth>innerHeight))out.push('focus on the wrong side');
       return out
     });
     assert.deepEqual(over,[],`${width}x${height} layout`);
@@ -70,6 +72,15 @@ try{
   await clear(390,844,{top:47,bottom:34});
   await clear(320,560,{});
   await clear(667,375,{});
+  await clear(1180,820,{bottom:20});
+  // Focus works under the left thumb while the right one aims.
+  const zoom=await p.locator('#focus').boundingBox(),was=await p.evaluate(()=>[G.S.want,G.S.yaw] as const);
+  const tap={x:zoom!.x+30,y:zoom!.y+30,id:2};
+  await touch('touchStart',{x:700,y:300,id:1});
+  await touch('touchStart',{x:700,y:300,id:1},tap);
+  await touch('touchMove',{x:760,y:300,id:1},tap);
+  await touch('touchEnd');
+  assert.ok(await p.evaluate(([want,yaw])=>!!G.S.want!==!!want&&G.S.yaw<yaw,was),'focus while aiming');
   await clear(932,430,{left:59,right:59,bottom:21});
   await clear(844,390,{left:59,right:59,bottom:21});
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
