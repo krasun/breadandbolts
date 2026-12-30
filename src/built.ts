@@ -6,6 +6,7 @@ export interface Built{
   parts?:Shapes;
   swatches?:Uint8Array<ArrayBuffer>;
   arbalest?:{farm:BufferGeometry;stock:BufferGeometry;bolt:BufferGeometry;string:BufferGeometry;lever:BufferGeometry[]};
+  vessels?:Shapes;
   engines?:Record<string,{shapes:BufferGeometry[];grain:number}>;
 }
 export const BUILT: Built={};

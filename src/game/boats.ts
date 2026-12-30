@@ -3,6 +3,7 @@
 // vessel, and are carried along with it. On land they fight as everywhere else, see brains.ts.
 import * as T from 'three';
 import {U, V, clamp, hullMat, lerp, rnd, sstep, upload} from '../core.ts';
+import {BUILT as MADE} from '../built.ts';
 import {indexed} from '../weld.ts';
 import {PERCHES, ROCK, SAY, SHIP} from '../place.ts';
 import {BEACHES, COVES, SOULS, STACKS, shore, ship as wayOf, swell} from '../strait.ts';
@@ -1064,16 +1065,17 @@ export function meetVessels(o: Vec, d: Vec, max: number, who: Side, accept: (t: 
 // ---------- drawing ----------
 let models: Record<string, T.InstancedMesh> | null = null;
 function makeModels() {
-  const many = (make: () => T.BufferGeometry, n: number) => {
-    const m = new T.InstancedMesh(indexed(make()), hullMat({side: T.DoubleSide}), n);
+  const mat = hullMat({side: T.DoubleSide});
+  const many = (k: keyof typeof MODELS, n: number) => {
+    const m = new T.InstancedMesh(MADE.vessels?.[k] ?? indexed(MODELS[k]()), mat, n);
     m.frustumCulled = false;
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
     return m;
   };
   models = {
-    ship: many(MODELS.ship, 1), galley: many(MODELS.galley, 1), skiff: many(MODELS.skiff, 40), load: many(MODELS.load, 10),
-    oar: many(MODELS.oar, 160), hook: many(MODELS.hook, 12), rope: many(MODELS.rope, 40)
+    ship: many('ship', 1), galley: many('galley', 1), skiff: many('skiff', 40), skiff2: many('skiff2', 40), load: many('load', 10),
+    oar: many('oar', 160), hook: many('hook', 12), rope: many('rope', 40)
   };
   makeFoam();
 }
@@ -1082,6 +1084,10 @@ const oarAt = (v: Vessel, side: number, w: number, y: number, sweep: number, dip
   Q.setFromEuler(E.set(0, side > 0 ? -sweep : Math.PI + sweep, -dip, 'YXZ'));
   return M.compose(a1.set(side * beam(v.hull, w) * 0.98, y, w), Q, ONE).premultiply(v.m);
 };
+// Skiffs are painted in two ways, in turn.
+const paints = new WeakMap<Vessel, number>();
+let painted = 0;
+const paintOf = (v: Vessel) => paints.get(v) ?? (paints.set(v, painted++ % 2), paints.get(v)!);
 export function drawBoats() {
   if (!models || !ship) return;
   for (const k in models) models[k].count = 0;
@@ -1095,7 +1101,7 @@ export function drawBoats() {
       if (v.st === 'row') put('load', v.m);
       continue;
     }
-    put(v.kind, v.m);
+    put(v.kind === 'skiff' && paintOf(v) ? 'skiff2' : v.kind, v.m);
     if (v.kind === 'ship') continue;
     const pull = Math.cos(v.stroke),
       wet = Math.sin(v.stroke) > 0,
