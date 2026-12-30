@@ -297,7 +297,7 @@ function trader(still: Still,x: number,z: number,ry: number,l: number,hullC: num
   both(still,k,c,at(x,0,z,ry),.12)
 }
 // A crane for heavy blocks: two legs, a block and tackle and a wheel that men walk in.
-function crane(still: Still,x: number,y: number,z: number,ry: number){
+export function crane(still: Still,x: number,y: number,z: number,ry: number){
   const k=new Timber(),c=new Cut(),t=[0,7.4,3.0];for(const e of[-1,1]){k.bar([e*1.5,-.1,-.6],[e*.12,t[1],t[2]],.17,wood(e>0?WOOD:PALE,{r2:.12}),8);k.box(.4,.25,2.6,{p:[e*1.5,.1,-.5],...wood(DARK)})}
   for(const h of[.2,.5,.78])k.bar([-1.5*(1-h)-.1,h*t[1],h*3.6-.6],[1.5*(1-h)+.1,h*t[1],h*3.6-.6],.09,wood(DARK),6);cord(k,[t,[0,4,-3],[0,.2,-6]],.03,{},4,4);cord(k,[[.1,7.2,2.9],[.6,4,-3],[1.2,.2,-6]],.03,{},4,4);
   for(const e of[-1,1]){k.tor(1.55,.07,{p:[1.5+e*.42+.6,1.75,-.4],r:[0,1.5708,0],...wood(WOOD)},26);for(let i=0;i<6;i++){const a=i*1.047;k.bar([2.1+e*.42,1.75,-.4],[2.1+e*.42,1.75+Math.cos(a)*1.55,-.4+Math.sin(a)*1.55],.05,wood(DARK),5)}}

@@ -1,7 +1,7 @@
 // Raiders: how they arrive, choose where to go, take fright, turn on you and fall. Their every step is in brains.js.
 import {free, near} from '../bodies.ts';
 import {V, clamp, rnd} from '../core.ts';
-import {GATES, PERCHES, SHIP} from '../place.ts';
+import {ARENA, GATES, PERCHES, SHIP} from '../place.ts';
 import {PACE, arrival, entry, flank, hideout, openGround, origin, takeCover, wallLane} from '../tactics.ts';
 import {BEARER} from '../waves.ts';
 import {OBST, STATION, height} from '../world.ts';
@@ -288,7 +288,7 @@ const armed = (h: Husk) =>
 // A bolt struck or passed him at p.
 function startle(h: Husk, p: Vec) {
   h.stag = Math.max(h.stag, 0.25);
-  if (h.boat) return; // Nowhere to run.
+  if (ARENA || h.boat) return; // No retreat to the open field.
   if (h.st === 'crew') return;
   if (h.grudge || armed(h)) {
     h.scare = SCARE;

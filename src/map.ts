@@ -1,5 +1,6 @@
 import type * as T from 'three';
-import {GATES,SHIP,GOAT,HOUSES,ISLANDS,PERCHES,stream} from './place.ts';
+import {COLUMNS,RX,RZ} from './arena.ts';
+import {ARENA,GATES,SHIP,GOAT,HOUSES,ISLANDS,PERCHES,stream} from './place.ts';
 import {GATE,JETTY,LONG,MOLES,STACKS,farShore,ship,shore} from './strait.ts';
 import {chart as fleet} from './game/boats.ts';
 import type {Engine, GameState, Husk, Pad} from './types.ts';
@@ -11,7 +12,7 @@ const canvas=document.getElementById('map') as HTMLCanvasElement,ctx=canvas.getC
 const chart=document.createElement('canvas');
 chart.width=canvas.width;chart.height=canvas.height;
 // The strait is wide, so its map shows more.
-const SCALE=SHIP?.6:.94,x=(v: number)=>100+v*SCALE,y=(v: number)=>(SHIP?172:182)+v*SCALE;
+const SCALE=ARENA?1.74:SHIP?.6:.94,x=(v: number)=>100+v*SCALE,y=(v: number)=>(ARENA?105:SHIP?172:182)+v*SCALE;
 const ink='#47281b',gold='#f9d989',sea='#035259',red='#ad2315';
 function disk(c: CanvasRenderingContext2D,u: number,v: number,r: number,fill: string|null,stroke?: string|null,width=1){
   c.beginPath();c.arc(u,v,r,0,2*Math.PI);
@@ -47,6 +48,14 @@ function background(){
   }
   c.strokeStyle='#71351125';c.lineWidth=.65;
   for(let i=-100;i<=100;i+=25){c.beginPath();c.moveTo(x(i),0);c.lineTo(x(i),210);c.moveTo(0,y(i-75));c.lineTo(200,y(i-75));c.stroke()}
+  if(ARENA){
+    for(const r of [3,0]){
+      c.beginPath();c.ellipse(x(0),y(0),(RX+r)*SCALE,(RZ+r)*SCALE,0,0,2*Math.PI);
+      c.strokeStyle=ink;c.lineWidth=r?1:2;c.stroke()
+    }
+    for(const o of COLUMNS)disk(c,x(o.x),y(o.z),3,ink);
+    wear(c);return
+  }
   if(SHIP){
     // The sea between the two shores, the moles, the pier, the posts and the houses.
     c.beginPath();for(let i=-180;i<=180;i+=3)c.lineTo(x(i),y(shore(i)));for(let i=180;i>=-180;i-=3)c.lineTo(x(i),y(farShore(i)));c.closePath();c.fillStyle='#2f6379d8';c.fill();c.lineWidth=1.2;c.strokeStyle='#1f4654';c.stroke();
@@ -105,10 +114,12 @@ export function map(s: GameState,raiders: Husk[],pads: Pad[],station: T.Vector3,
     c.fillStyle=sea;c.fillRect(u-3.5,v-4,7,8);
     for(let i=-4;i<=4;i+=3)c.fillRect(u+i,v-6,2.1,3)
   }
-  const u=x(station.x),v=y(station.z);
-  disk(c,u,v,7,ink,gold);c.fillStyle=gold;
-  if(SHIP){c.beginPath();c.moveTo(u-4.6,v);c.lineTo(u+4.6,v);c.lineTo(u+3,v+3);c.lineTo(u-3,v+3);c.closePath();c.fill();c.fillRect(u-.5,v-4.4,1,4)}
-  else{c.fillRect(u-4,v-3,8,4);for(const i of [-2.5,2.5])disk(c,u+i,v+2.6,1.25,gold)}
+  if(!ARENA){
+    const u=x(station.x),v=y(station.z);
+    disk(c,u,v,7,ink,gold);c.fillStyle=gold;
+    if(SHIP){c.beginPath();c.moveTo(u-4.6,v);c.lineTo(u+4.6,v);c.lineTo(u+3,v+3);c.lineTo(u-3,v+3);c.closePath();c.fill();c.fillRect(u-.5,v-4.4,1,4)}
+    else{c.fillRect(u-4,v-3,8,4);for(const i of [-2.5,2.5])disk(c,u+i,v+2.6,1.25,gold)}
+  }
   // Boats with anyone aboard stand for their crews. A fire ship is orange.
   if(SHIP)for(const b of fleet()){const k=b.kind==='galley'?1.9:1;c.save();c.translate(hold(x(b.p.x),200),hold(y(b.p.z),210));c.rotate(-b.yaw);c.scale(big*k,big*k);c.beginPath();c.moveTo(0,5);c.quadraticCurveTo(2.6,1,1.8,-4);c.lineTo(-1.8,-4);c.quadraticCurveTo(-2.6,1,0,5);c.fillStyle=b.kind==='fire'?'#f07a1c':red;c.strokeStyle='#ffde9a';c.lineWidth=.85/k;c.fill();c.stroke();c.restore()}
   for(const h of raiders)if(h.st!=='dead'&&!h.gone&&h.st!=='crew'&&!(h.boat&&h.boat.kind!=='ship'))

@@ -1,7 +1,7 @@
 // The ways in, kept apart from the world so that scenery can stay clear of them.
 // Newcomers gather behind rocks 270 to 340 m out, where neither the ledge nor any tower can
 // see even a siege engine, then come around the side. [hiding place, first corner]
-import {GATES,SHIP} from './place.ts';
+import {ARENA,GATES,SHIP} from './place.ts';
 import type {Origin, WaveType, XZ} from './types.ts';
 export const ORIGINS: Record<Origin,[XZ,XZ]>={
   west:[[-186,-228],[-140,-222]],northwest:[[-82,-292],[-60,-282]],
@@ -23,7 +23,7 @@ if(GATES){
   ARRIVALS.wall!['-8']=['northwest',4.6,[-3.6,-207],[-3.6,-184],[-8,-167]]
 }
 // Everyone comes by boat to the Crossing, see game/boats.ts.
-if(SHIP)for(const k in ARRIVALS)delete ARRIVALS[k as WaveType];
+if(SHIP||ARENA)for(const k in ARRIVALS)delete ARRIVALS[k as WaveType];
 // After the last corner the ram and the shield walls go straight on to these lines.
 const ONWARD: Partial<Record<string,number>>={ram:-66,wall:-113};
 const LANES: {type:string;line:XZ[];half:number}[]=[];

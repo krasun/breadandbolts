@@ -4,10 +4,10 @@
 import * as T from 'three';
 import {GUST,U,PH,SKY,pass} from './core.ts';
 import {GRADE,TOSUN} from './mood.ts';
-import {GATES,SHIP} from './place.ts';
+import {ARENA,GATES,SHIP} from './place.ts';
 import type {Geometry, Vec, XYZ} from './types.ts';
 // Sunlight, and the light from below and above. A low golden sun at the Mountain Gates, a white one over the sea.
-const [SUNLIT,LOW,HIGH]=SHIP?['vec3(1.74,1.44,1.06)','vec3(.22,.21,.19)','vec3(.28,.40,.56)']:GATES?['vec3(1.62,1.08,.62)','vec3(.20,.18,.15)','vec3(.28,.35,.46)']:['vec3(1.78,1.27,.77)','vec3(.26,.18,.12)','vec3(.30,.36,.48)'];
+const [SUNLIT,LOW,HIGH]=SHIP||ARENA?['vec3(1.74,1.44,1.06)','vec3(.22,.21,.19)','vec3(.28,.40,.56)']:GATES?['vec3(1.62,1.08,.62)','vec3(.20,.18,.15)','vec3(.28,.35,.46)']:['vec3(1.78,1.27,.77)','vec3(.26,.18,.12)','vec3(.30,.36,.48)'];
 
 const KEY='bread-and-bolts-graphics',SLOW='bread-and-bolts-slow';
 export const recall=(k: string)=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -96,7 +96,7 @@ export const hull=(o: {color?:T.ColorRepresentation;side?:T.Side}={})=>lit({...o
  col=mix(col,vec3(.03,.026,.024),burn*.85);`});
 
 // The ground, once painted. Steep faces and loose rock keep a photograph of stone.
-const PATCH: Record<'near'|'far',XYZ>={near:[0,-88,230],far:[0,-150,1500]},painted: Record<'near'|'far',T.IUniform>={near:{value:null},far:{value:null}};
+const PATCH: Record<'near'|'far',XYZ>={near:ARENA?[0,0,128]:[0,-88,230],far:[0,-150,1500]},painted: Record<'near'|'far',T.IUniform>={near:{value:null},far:{value:null}};
 export function ground(rock=false){
   // Around an island the wall turns quickly. Blend the two projections, not their unrelated coordinates.
   const coast=SHIP&&!rock;

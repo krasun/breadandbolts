@@ -27,7 +27,7 @@ const wagon='tex/caravan.webp';
 // The other places: their own opening pictures, and a house and a ship in place of the wagon.
 const gates='shots/gates.webp',pass='shots/gates-ledge.webp',shore='shots/ship-ledge.webp',hut='tex/village.webp',strait='shots/ship.webp',vessel='tex/ship.webp',scans={FIR:'tex/FIR.webp',CRAG:'tex/CRAG.jpg',TURF:'tex/TURF.jpg',BED:'tex/BED.jpg'};
 const scan=(page: string,url: (name: string,type: string)=>string)=>Object.entries(scans).reduce((p,[k,name])=>p.replace('{{'+k+'}}',()=>url(name,name.endsWith('webp')?'image/webp':'image/jpeg')),page);
-const views=(page: string,url: (name: string,type: string)=>string)=>Object.entries({OPEN:opening,LEDGE:ledge,WAGON:wagon,GATES:gates,PASS:pass,VILLAGE:hut,STRAIT:strait,SHORE:shore,SHIP:vessel})
+const views=(page: string,url: (name: string,type: string)=>string)=>Object.entries({ARENA:'shots/arena.webp',OPEN:opening,LEDGE:ledge,WAGON:wagon,GATES:gates,PASS:pass,VILLAGE:hut,STRAIT:strait,SHORE:shore,SHIP:vessel})
   .reduce((p,[k,name])=>p.replace('{{'+k+'}}',()=>url(name,'image/webp')),page);
 const shaper=world.outputFiles[0].text.replaceAll('</script','<\\/script');
 const code=result.outputFiles[0].text.replaceAll('</script','<\\/script');
@@ -104,7 +104,7 @@ document.head.append(Object.assign(document.createElement('link'),{rel:'manifest
 if(navigator.serviceWorker&&!location.hash.includes('test'))setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),12000)})()</script>`;
 // Where the shaper and the scans of each place are, so the page can prepare a place ahead.
 const web=(n: string)=>asset(n,read(n)),shaping=script('shaper.js',shaper);
-const crew=`<script>SITE={version:${JSON.stringify(shaping.slice(7,23))},scans:${JSON.stringify({'':[],'mountain-gates':Object.values(scans).map(web),ship:Object.values(scans).map(web)})},
+const crew=`<script>SITE={version:${JSON.stringify(shaping.slice(7,23))},scans:${JSON.stringify({'':[],arena:[],'mountain-gates':Object.values(scans).map(web),ship:Object.values(scans).map(web)})},
 async shaper(){const plain=${JSON.stringify(shaping)};for(const url of[plain.replace("assets/","br/"),plain]){const r=await fetch(url,{priority:"high"});if(r.ok)return r.text()}throw 0}};
 hireCrew(SITE.shaper())</script>`;
 write('dist/index.html',views(scan(fonts(web),web),web).replace('{{SHARE}}',share).replace('{{CREW}}',()=>crew).replace('{{ICON}}',inline('share/icon.svg','image/svg+xml'))
@@ -116,9 +116,9 @@ const html=fs.readFileSync('dist/index.html','utf8');
 const another=(name: string,title: string)=>
   write('dist/'+name+'.html',html.replace(share,'<meta name="robots" content="noindex,nofollow">').replace('<title>Bread and Bolts','<title>Bread and Bolts: '+title));
 write('dist/caravan.html',html);
-another('village','The Mountain Gates');another('mountain-gates','The Mountain Gates');another('ship','The Crossing');
+another('village','The Mountain Gates');another('mountain-gates','The Mountain Gates');another('ship','The Crossing');another('arena','Arena');
 // Everything a round in the desert needs, without the pictures of the other places. The music and the shouts join once they have been played.
-const own=[...used].filter(f=>!/\.br$|og\.jpg$|icon.*\.png$|webmanifest$|-(gates|village|ship|gates-ledge|ship-ledge|FIR)\.webp$|-(CRAG|TURF|BED)\.jpg$/.test(f)&&!f.endsWith(music)).map(f=>'/assets/'+f);
+const own=[...used].filter(f=>!/\.br$|og\.jpg$|icon.*\.png$|webmanifest$|-(arena|gates|village|ship|gates-ledge|ship-ledge|FIR)\.webp$|-(CRAG|TURF|BED)\.jpg$/.test(f)&&!f.endsWith(music)).map(f=>'/assets/'+f);
 const sound=(f: string)=>f.endsWith('.m4a');
 const worker=read('offline.js').toString().replace('/*START*/[]',JSON.stringify(['/',...own.filter(f=>!sound(f))])).replace('/*LATER*/[]',JSON.stringify(own.filter(sound)));
 write('dist/sw.js',worker.replace('{{VERSION}}','bread-and-bolts-'+createHash('sha256').update(html+worker).digest('hex').slice(0,12)));
@@ -133,7 +133,7 @@ write('dist/_headers',`/
 /caravan
   Cache-Control: public, max-age=0, must-revalidate
   Accept-CH: Sec-CH-UA-Platform-Version
-${['village','mountain-gates','ship'].map(n=>`/${n}
+${['village','mountain-gates','ship','arena'].map(n=>`/${n}
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex
 `).join('')}/trailer.mp4

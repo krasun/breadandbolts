@@ -3,7 +3,7 @@ import * as T from 'three';
 import {SUN, V, clamp, lerp, sstep} from '../core.ts';
 import {LIGHT, SHARP, SOFTWARE, choice, hands, tooSlow} from '../light.ts';
 import {STATION, height} from '../world.ts';
-import {SHIP} from '../place.ts';
+import {ARENA, SHIP} from '../place.ts';
 import {gun} from './gun.ts';
 import {say} from './notices.ts';
 import {F, R, UP, W, ca, cam, gc, gs, gsun, post, safe, scene, sun} from './stage.ts';
@@ -13,9 +13,9 @@ import {$, S, mobile, reduced} from './state.ts';
 
 // Archer view keeps one box from the ledge to the aqueduct, so aiming never moves shadows.
 export function shadows() {
-  let r = 112,
+  let r = ARENA ? 66 : 112,
     x = 0,
-    z = -98,
+    z = ARENA ? 0 : -98,
     y = 4;
   if (S.view == 'cmd') {
     r = clamp(S.cz * 1.05, 40, 95);

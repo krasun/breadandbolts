@@ -23,6 +23,7 @@ From a ledge above the wagons, you can see scouts coming through the arches. Beh
 - [Combat rules](#combat-rules)
 - [Look and sound](#look-and-sound)
 - [Development](#development)
+- [Arena](#arena)
 - [Built with AI](#built-with-ai)
 - [License](#license)
 
@@ -30,9 +31,11 @@ From a ledge above the wagons, you can see scouts coming through the arches. Beh
 
 Play online at [breadandbolts.dmytrokrasun.com](https://breadandbolts.dmytrokrasun.com/), or offline: `npm run build` makes `bread-and-bolts.html`, a single file that opens in a desktop or mobile browser with WebGL 2. It also runs, with lighter graphics, where the graphics card is turned off.
 
+For a solo survival fight in the unfinished amphitheatre at Pula, [play Arena](https://breadandbolts.dmytrokrasun.com/arena) or [read its rules](#arena).
+
 ## How to play
 
-You command the towers and shoot the arbalest yourself. Both jobs run on the same clock. A round lasts five minutes. **The caravan must survive.** Losing it is the only way to lose the round. If you fall, you return to the fight after a short wait. Killing Tacfarinas earns you a kill, but the fight continues until dawn.
+In the desert you command the towers and shoot the arbalest yourself. Both jobs run on the same clock. A round lasts five minutes. **The caravan must survive.** Losing it is the only way to lose the round. If you fall, you return to the fight after a short wait. Killing Tacfarinas earns you a kill, but the fight continues until dawn.
 
 ### Controls
 
@@ -57,7 +60,7 @@ After resuming, the browser may keep the mouse pointer until you click. That fir
 
 ### The opening
 
-While you are new, a round opens close to what you protect: the wagons, the houses or the people on the ship. The loading screen is already part of it. It shows the first frame of the opening between black bars, with your mission in words and the progress in the lower bar, and the picture sharpens until the game takes over in the same spot. The camera then draws back to your place in about three seconds, the words go, and the arbalest comes up from below. The time you had to read while loading counts, so the camera waits between 1.3 and 3.4 seconds. The clock already runs. Any key or click skips the opening.
+Arena opens directly on the sand. Its opening key hints clear after nine seconds. In the other locations, a new player starts close to the wagons, the houses or the people on the ship. The loading screen is already part of it. It shows the first frame of the opening between black bars, with your mission in words and the progress in the lower bar, and the picture sharpens until the game takes over in the same spot. The camera then draws back to your place in about three seconds, the words go, and the arbalest comes up from below. The time you had to read while loading counts, so the camera waits between 1.3 and 3.4 seconds. The clock already runs. Any key or click skips the opening.
 
 Once two of your rounds have lasted past practice, the opening stays away along with it. The loading picture is then the view from your place, and the round starts there with the first wave's banner. With reduced motion the camera never moves: newcomers start at their place too, and only the words appear. See [mission.ts](src/game/mission.ts). The pictures are in `src/shots`, one close and one from the ledge for each place. Take them again with `node tests/shoot.ts PLACE DIR ledge:play:start open:play:opening` whenever the look of a place changes.
 
@@ -123,7 +126,7 @@ Twelve seconds into the round, or at once in a round without practice, a prompt 
 
 ### Menu and settings
 
-The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: every place is marked and named, the Caravan in the desert in the East, the Village in the mountains and the Ship in the strait on the way. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box, in the menu's own fonts and sizes, asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens. A dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
+The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: the Caravan in the eastern desert, the Village in the mountains, the Ship in the strait and the Arena on the Adriatic. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box, in the menu's own fonts and sizes, asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens. A dashed road with four arrows leads overland to Home in Rome, with only a narrow strait to cross. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
 
 The menu also shows sensitivity, volume, music and graphics, with the Music checkbox beside the volume. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits, and on a phone also sensitivity, full screen and vibration. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
 
@@ -256,7 +259,7 @@ The build writes the self-contained `bread-and-bolts.html` and a separate static
 
 ### The Mountain Gates
 
-The game has a second location. It opens at `/village`, or by adding `#village` to the address of the single file. The older `/mountain-gates` still works. You can also click the Village on the menu's map. Every place is named there after what you protect, and so is its address: `/caravan`, `/village` and `/ship`. Search engines are asked to skip the pages of the other places. The game still opens in the desert.
+The game has a second location. It opens at `/village`, or by adding `#village` to the address of the single file. The older `/mountain-gates` still works. You can also click the Village on the menu's map. The four places have their own addresses at `/caravan`, `/village`, `/ship` and `/arena`. Search engines are asked to skip the pages of the other places. The game still opens in the desert.
 
 The story starts as in the desert: you are on the long road home from the far east. A small village in the mountains takes your group in and gives you food, but it has no soldiers and raiders are coming. Protect its people, then keep going home. The menu and its map are the same as in the desert, but here the Village is the red dot and the Caravan is muted.
 
@@ -361,7 +364,8 @@ What was measured and tried is in [PERFORMANCE.md](PERFORMANCE.md).
 The browser checks require local Chrome with WebGL 2. Run them after building.
 
 ```sh
-node tests/place.ts                 # Every place with fixed dice: the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village and the ship. Name one place to check only that. Give every bug found a check here.
+node tests/arena.ts                 # Desktop and touch, both posts, traps, defeat, replay and the five-minute win.
+node tests/place.ts                 # The three defence locations with fixed dice, the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village and the ship. Name one place to check only that. Give every bug found a check here.
 node tests/map.ts                   # The map in the menu: highlights a place, asks first, and switches both ways on the site and in the single file. Also the stored worlds: used again, prepared ahead, damaged or refused.
 node tests/play.ts
 node tests/labels.ts
@@ -425,7 +429,7 @@ What each check covers:
 - **Tower.** The check covers stone damage, breaking timber, repairs, the collapse and the crews' roster circles.
 - **Posts.** The check covers building an archer tower, the reach and pace of its archers, which towers onagers pick, and the mound by the salt mine: its marker, its edges, its cover, shots over the blocks, falling there and phone screens.
 - **Caravan.** The check covers damage from your own bolts, the resulting defeat and safe practice shots.
-- **Markers.** `node tests/markers.ts` pans the tower view in all three places, on a computer and on phones. Every marker must stand on its post, or have an arrow that points to it, and none may cover another one or a button.
+- **Markers.** `node tests/markers.ts` pans the tower view in the three places with towers, on a computer and on phones. Every marker must stand on its post, or have an arrow that points to it, and none may cover another one or a button.
 - **Respawn.** The check covers the fall, the five-second wait, returning to the ledge or a tower, the Ledge marker in tower view, keeping your post through Tab, and losing the caravan while down.
 - **Startup.** The check times the opening of the web build on fast and slow connections, and confirms that a slow one opens before the faces arrive and fills them in afterwards; add `-v` to see each step.
 - **Arrivals.** The check watches a full round and confirms that every person and engine first appears out of sight of the ledge and all towers.
@@ -515,6 +519,28 @@ You start on the ledge above a fishing village that reaches around to the harbou
 | 4:24 | Tacfarinas | The galley, two boats and a last fire ship on the way to the gate. |
 
 [strait.ts](src/strait.ts) holds the plan as plain numbers: the coast, the depth of the sea, the waves and the ship's way. [coast.ts](src/coast.ts) builds the scene, with cliffs from [crags.ts](src/crags.ts), plants from [foliage.ts](src/foliage.ts) and buildings from [monuments.ts](src/monuments.ts). [ship.ts](src/ship.ts) builds the merchant ship and [vessels.ts](src/vessels.ts) the other boats, on the measures in [hull.ts](src/hull.ts), [boats.ts](src/game/boats.ts) runs everything afloat and [foam.ts](src/game/foam.ts) draws the wakes and splashes. [rescue.ts](src/game/rescue.ts) builds the pier and stages the landing after a win. [water.ts](src/water.ts) draws the sea with the same shader as the river and the pools. Three long waves are added to its ripples. The shader and the boats work them out from the same list, so hulls ride the water you see without any fluid simulation. The rock, turf and pebbles are the photographs of the Mountain Gates.
+
+## Arena
+
+[Play Arena](https://breadandbolts.dmytrokrasun.com/arena), choose **Arena** on the menu map or open the single file with `#arena`.
+
+The masons have left Pula's amphitheatre half built. A gate slams behind you. Your friends are outside trying to raise it, and Tacfarinas has men waiting in the passages. You have **one life, 100 bolts and five minutes**. You win if you are alive when the gate rises. Falling ends the round, and the results show how long you lasted.
+
+[![The unfinished arena from the sand](src/shots/arena.webp)](https://breadandbolts.dmytrokrasun.com/arena)
+
+The fight starts on the sand at once. Use the columns to break a bowman's line of sight. Press **Tab** or tap **Gallery** to move to the wooden platform over the south passage. Press **Tab** again or tap **Sand** to return. Each move starts an eight-second wait before you can switch again. The runners below the gallery draw bows when they cannot reach you with a blade. Amber arrows point to raiders outside your view. They turn red when a blade gets close or an archer is about to loose.
+
+There is no training period, tower building or garrison. The next wave restores 25 health, up to 100. Some groups come a few seconds early or late according to your health and recent accuracy. Raiders still standing carry over between waves.
+
+| Elapsed | Wave | What to watch for |
+| --- | --- | --- |
+| 0:00 | Arena | Archers and knife runners come through the arches. |
+| 0:48 | Crossfire | Marksmen take the stands. Shoot a gold ring to bring a red awning down on the men underneath. |
+| 1:48 | The bull pen | The gold ring on the west gate releases a bull. Its charge can hit you too. |
+| 2:51 | No quarter | Shield bearers close in while slingers and marksmen fire from several sides. |
+| 4:06 | Tacfarinas | The chief rides through the north arch and circles the sand in a chariot. Dodge the horses and wheels. You can win with the chief still alive. |
+
+The four awnings and the pen each work once, from the start of the fight. [The plan](src/arena.ts) sets the height of each unfinished wall, the entrances, cover and both animals' paths. [Pula](src/pula.ts) builds the low limestone courses, half-finished seating, cranes, scaffolds and coast. [The moving models](src/arena-props.ts) reuse the caravan's ox, wheel and timber work. [Rigging](src/game/rigging.ts) handles the falling cloth, stampede and chariot. [The fight](src/game/arena.ts) controls the two positions, warnings and raiders.
 
 ## Built with AI
 

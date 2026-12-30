@@ -3,7 +3,8 @@ import {U, clamp} from '../core.ts';
 import {WINDOW, fade, settle} from '../feel.ts';
 import {LIGHT, SOFTWARE} from '../light.ts';
 import {map} from '../map.ts';
-import {SAY, SHIP} from '../place.ts';
+import {warnings} from './arena.ts';
+import {ARENA, SAY, SHIP} from '../place.ts';
 import {STATION} from '../world.ts';
 import {souls} from './boats.ts';
 import {sight} from './bolts.ts';
@@ -97,6 +98,7 @@ export function hud(dt: number) {
   );
   const ready = remaining() > 0;
   sight.update(S, husks, dt, ready && !S.rel && !S.dead ? SPEED : 0);
-  panel();
+  if (ARENA) warnings();
+  else panel();
 }
 let charted = -1;

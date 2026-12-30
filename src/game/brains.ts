@@ -1,7 +1,8 @@
 // What each raider does from one moment to the next. One function for each thing he can be busy with.
 import {free, seek} from '../bodies.ts';
 import {V, clamp, lerp, rnd} from '../core.ts';
-import {GATES, SAY} from '../place.ts';
+import {fight, freshAngle} from './arena.ts';
+import {ARENA, GATES, SAY} from '../place.ts';
 import {depthAt} from '../water.ts';
 import {chooseTarget} from '../tactics.ts';
 import {BEARER, steadiness} from '../waves.ts';
@@ -321,18 +322,19 @@ function release(h: Husk, muzzle: Vec, T0: Vec, d: Vec) {
   d.y += rnd(-er, er);
   d.z += rnd(-er, er);
   d.normalize();
-  loose(muzzle, d, v, {who: 'e', fire: h.type == 'lob', at: h.aimAt, stone: h.type == 'sling', dmg: shot.damage, ...(h.hill && {spear: true})});
+  loose(muzzle, d, v, {who: 'e', fire: h.type == 'lob', at: h.aimAt, stone: h.type == 'sling', dmg: ARENA ? Math.ceil(shot.damage * 0.45) : shot.damage, ...(h.hill && {spear: true})});
   if (GATES) h.prey = null;
   snd(h.type == 'glint' ? 'xbow' : h.type == 'sling' ? 'swish' : 'twang', h.p, {g: 0.75, rank: 'far'});
   h.aimAt = null;
-  h.fire = rnd(...shot.reload);
+  h.fire = rnd(...shot.reload) * (ARENA ? 1.7 : 1);
   if (mine) {
     h.tall = rnd() < TALL;
-    if (h.roam <= 0) relocate(h);
+    if (h.roam <= 0) ARENA ? freshAngle(h) : relocate(h);
   }
 }
 // Whatever he is busy with this moment. Returns true if he stood at the wagons, tearing.
 function act(h: Husk, dt: number, wrecking: number) {
+  if (ARENA) return fight(h,dt,shoot);
   if (h.boat) {
     afloat(h, dt, shoot);
     return;

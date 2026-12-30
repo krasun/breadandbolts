@@ -8,6 +8,7 @@ import {depthAt} from '../water.ts';
 import {STATION, height} from '../world.ts';
 import {blow, kindleAt, letGo} from './boats.ts';
 import {spray} from './foam.ts';
+import {trip} from './rigging.ts';
 import {release} from './logs.ts';
 import {sight, stick} from './bolts.ts';
 import {camReady, follow} from './cameras.ts';
@@ -225,8 +226,9 @@ function hitThing(a: Shot, h: Hit, force: number) {
     snd('dirt', p, {g: 0.3 * force, rank: a.who === 'p' ? 'near' : 'far'});
     return;
   }
-  if (h.hook) {
-    letGo(h.hook, true);
+  if (h.hook || h.latch !== undefined) {
+    if (h.hook) letGo(h.hook, true);
+    else trip(h.latch!);
     S.reward = 1.4;
     note('hook');
     if (!a.scored) reward(a, 'wood', false, 0.8 * force);

@@ -1,10 +1,17 @@
 // The attack. Every group is [count, type, delay in seconds, side], with side -1 west, 1 east.
 // An optional last entry is a one-sentence subheadline for the wave's banner.
 // Numbers grow wave by wave, then again for every human beyond the first.
-import {GATES, SAY, SHIP} from './place.ts';
+import {ARENA, GATES, SAY, SHIP} from './place.ts';
 import type {Group, WaveType} from './types.ts';
 export type Wave=[start: number,title: string,groups: Group[],note?: string];
-export const WAVES: Wave[]=[
+export const WAVES: Wave[]=ARENA?[
+  // Here side is the number of the tunnel, clockwise from north. Marksmen take the front row above it.
+  [0,'Arena',[[1,'husk',2,0],[1,'knife',10,1],[1,'husk',16,7],[2,'knife',24,0],[1,'husk',33,2],[1,'knife',39,5]],'One life. Survive five minutes. Red arrows warn of attacks behind you.'],
+  [48,'Crossfire',[[1,'glint',0,0],[2,'knife',5,3],[1,'husk',13,5],[1,'shield',18,1],[1,'glint',25,7],[1,'knife',30,2],[1,'sling',39,0],[1,'husk',43,4]],'Shoot the gold rings to drop the red awnings on the raiders.'],
+  [108,'The bull pen',[[1,'shield',0,7],[1,'husk',5,1],[1,'glint',9,3],[2,'knife',15,5],[1,'husk',25,0],[1,'sling',33,1],[2,'knife',38,7],[1,'glint',44,5],[1,'knife',50,3]],'Shoot the latch in the west gate to loose the bull. Stay out of its path.'],
+  [171,'No quarter',[[1,'glint',0,1],[1,'shield',3,3],[2,'knife',9,7],[1,'sling',15,4],[1,'husk',19,2],[2,'knife',26,1],[1,'glint',33,5],[1,'shield',37,7],[1,'husk',44,0],[1,'knife',50,3],[1,'sling',55,2],[1,'glint',60,7],[1,'knife',65,5]],'Arbalesters in the stands. Keep moving between shots.'],
+  [246,'Tacfarinas',[[1,'chief',0,0],[2,'knife',4,1],[1,'husk',9,5],[1,'glint',14,0],[1,'shield',19,3],[2,'knife',25,7],[1,'glint',32,2],[1,'husk',38,0],[1,'knife',44,5]],'He rides in from the north. Survive until the gates open.']
+]:[
   [45,'Dust on the road',[[2,'husk',0,-1],[3,'husk',7,1],[2,'husk',18,-1],[2,'husk',23,1],[3,'husk',26,1]]],
   [75,'Both sides',[[2,'husk',0,-1],[1,'wall',3],[2,'husk',8,1],[2,'shield',12,-1],[2,'sling',15,1],[2,'husk',20,1],[3,'husk',24,-1],[2,'shield',34,1],[2,'husk',36,1],[2,'husk',40,-1]]],
   [125,'Oil and flame',[[2,'lob',0],[2,'husk',5],[2,'sapper',1,1],[1,'smoke',2,-1],[1,'ram',10],[2,'sling',8,-1],[2,'lob',14,-1],[2,'husk',19,-1],[1,'glint',22,1],[3,'husk',26,1],[2,'sapper',34,-1],[1,'smoke',35,1],[1,'glint',38,-1],[2,'lob',42,1],[3,'husk',48],[2,'husk',52,-1]],SAY.ramNote],

@@ -3,7 +3,7 @@ import {ambience} from '../audio.ts';
 import {U, V, clamp, lerp, rnd} from '../core.ts';
 import {advance, pace as worldPace} from '../feel.ts';
 import {flames} from '../monuments.ts';
-import {GREEN, SHIP} from '../place.ts';
+import {ARENA, GREEN, SHIP} from '../place.ts';
 import {height} from '../world.ts';
 import {drawArrows, flyArrows, trails} from './bolts.ts';
 import {boats, drawBoats} from './boats.ts';
@@ -23,6 +23,7 @@ import {idleSelf, player} from './player.ts';
 import {alive} from './raiders.ts';
 import {disembark} from './rescue.ts';
 import {team} from './roster.ts';
+import {moveRigging} from './rigging.ts';
 import {flow} from './round.ts';
 import {introCam} from './mission.ts';
 import {TRAINING} from './rules.ts';
@@ -37,6 +38,7 @@ let flameList: ReturnType<typeof flames> | undefined;
 const lit: (typeof fx.fires)[number][] = [];
 // Sand on the wind and the brazier in the camp.
 function weather(dt: number) {
+  if (ARENA) return;
   if (!GREEN && rnd() < dt * 5) {
     const x = rnd(-80, 60),
       z = -rnd(32, 171),
@@ -89,11 +91,14 @@ export function step(rdt: number, elapsed = rdt) {
   else if (S.view == 'archer' && !S.ac) player(rdt);
   else if (!S.ac) idleSelf(rdt);
   if (dt > 0 && !S.winT) {
-    balStep();
-    range.step(dt);
+    if (!ARENA) {
+      balStep();
+      range.step(dt);
+    }
     shards(dt);
     moveEngines(dt, towers);
     boats(dt);
+    if (ARENA) moveRigging(dt);
     brains(dt);
     guards(dt);
     villagers(dt);
@@ -106,7 +111,10 @@ export function step(rdt: number, elapsed = rdt) {
   if (S.winT) disembark(dt);
   else if (S.intro) introCam(rdt);
   else if (S.ac) arrowCam(rdt - hold);
-  else if (S.dead === 1) fallCam();
+  else if (S.dead === 1) {
+    if (ARENA) S.deadT = Math.max(0, S.deadT - rdt);
+    fallCam();
+  }
   else if (S.view == 'cmd') cmdCam(rdt);
   else camera(rdt);
   lens(rdt);

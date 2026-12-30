@@ -3,7 +3,10 @@ import {hush, initAudio} from '../audio.ts';
 import {V, rnd} from '../core.ts';
 import {resetFeel} from '../feel.ts';
 import {keep, recall} from '../light.ts';
-import {GATES, SAY, SHIP} from '../place.ts';
+import {resetRigging} from './rigging.ts';
+import {HEAL} from '../arena.ts';
+import {takePost, enterArena} from './arena.ts';
+import {ARENA, GATES, SAY, SHIP} from '../place.ts';
 import {arrival, hiding, lead, origin, wallLane} from '../tactics.ts';
 import {WAVES, adapts, bearer, crowd, groups, shift} from '../waves.ts';
 import {STATION, height} from '../world.ts';
@@ -61,7 +64,7 @@ export function reset() {
   clearBolts();
   LT.length = 0;
   clearEffects();
-  range.reset();
+  if (!ARENA) range.reset();
   if (S.view == 'cmd') view('archer');
   Object.assign(S, {
     phase: 'bal',
@@ -119,16 +122,24 @@ export function reset() {
     intro: 0,
     rise: 0
   });
-  ledge(S.p);
-  targets();
+  if (ARENA) {
+    resetRigging();
+    takePost(false, true);
+    S.bal = [];
+  } else {
+    ledge(S.p);
+    targets();
+  }
   clearGuards();
   team.reset();
   callShip();
   muster();
   callVillagers();
   stackLogs();
-  build(pads[0], true);
-  build(pads[1], true);
+  if (!ARENA) {
+    build(pads[0], true);
+    build(pads[1], true);
+  }
   team.step(husks.G, 0);
   ringM.visible = false;
 }
@@ -178,6 +189,13 @@ function finishPractice() {
   wave(0);
 }
 export function send(i: number) {
+  if (ARENA) {
+    for (const [n,type,delay,side=0] of WAVES[i][2]) {
+      const group = adapts(i,type,delay) ? {shift:null} : null;
+      for (let k=0;k<n;k++) S.q.push({at:startOf(i)+delay+k*1.2,wave:i,type,side,from:'west',group});
+    }
+    return;
+  }
   if (SHIP) {
     // Boats are named by the wave alone, and set out early enough to arrive with its banner.
     const guest = bearer(i, rnd);
@@ -212,15 +230,19 @@ function sendDue() {
 export function wave(i: number) {
   const [, title, , note] = WAVES[i];
   if (i > 0) {
-    muster(true);
-    stackLogs();
-    if (GATES) heal();
-    else S.st = Math.min(100, S.st + RELIEF.caravan);
-    towers.forEach(w => w.repair(RELIEF.tower));
+    if (ARENA) S.hp = Math.min(100, S.hp + HEAL);
+    else {
+      muster(true);
+      stackLogs();
+      if (GATES) heal();
+      else S.st = Math.min(100, S.st + RELIEF.caravan);
+      towers.forEach(w => w.repair(RELIEF.tower));
+    }
   }
   S.wave = i;
   S.q = S.q.filter(q => q.wave >= i);
   say(title, note ? 9 : 5, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
+  if (ARENA) return;
   order(i ? 'hold' : 'road', STATION);
   if (SHIP && !i) sayNext('Boats', 'Shoot the man at the steering oar and the boat runs wild.', () => S.wave === 0);
   if (SHIP && i === 1) sayNext('Hooks on the rail', 'Shoot the hook and the whole boat falls behind.', () => S.wave === 1);
@@ -230,7 +252,9 @@ export function flow(dt: number, elapsed: number) {
   if (S.over) return;
   S.clock = Math.min(ROUND, S.clock + elapsed);
   S.tl = ROUND - S.clock;
-  if (S.st <= 0) {
+  if (ARENA && S.clock >= 9) S.tut = S.walk = 0;
+  if (ARENA && S.hp <= 0) return end(false, 'You fell in wave '+(S.wave+1)+'. The gates were still shut.');
+  if (!ARENA && S.st <= 0) {
     S.st = 0;
     if (S.phase === 'bal' && !S.ownGoal) return end(false, 'The scouts broke through.');
     if (!GATES) {
@@ -250,9 +274,14 @@ export function flow(dt: number, elapsed: number) {
     const g = q.group;
     let at = q.at;
     if (g) {
-      const by = g.shift ?? shift(S.form, S.st / 100);
+      const by = g.shift ?? shift(S.form, (ARENA ? S.hp : S.st) / 100);
       at += by;
       if (at <= S.clock) g.shift = by; // Settled once its first raider is due.
+    }
+    if (ARENA) {
+      if (at > S.clock || (q.type !== 'chief' && alive() >= 7 + S.wave)) return true;
+      enterArena(q.type,q.side);
+      return false;
     }
     if (SHIP) {
       if (at > S.clock || (q.type !== 'galley' && alive() >= MOST - 30)) return true;
@@ -290,7 +319,7 @@ export function end(win: boolean, txt: string) {
   if (S.over) return;
   S.over = 1;
   finished(win);
-  setDead(0);
+  if (!ARENA || win) setDead(0);
   track.pause();
   if (S.ac) returnToArcher();
   S.want = false;
@@ -316,6 +345,7 @@ export function end(win: boolean, txt: string) {
       ['Accuracy', (S.shots ? Math.min(100, Math.round((S.hits / S.shots) * 100)) : 0) + '%'],
       ['Headshots', S.heads],
       ['Longest', Math.round(S.best) + ' m'],
+      ARENA ? ['Survived', Math.floor(S.clock / 60) + ':' + String(Math.floor(S.clock % 60)).padStart(2, '0')] :
       GATES ? ['Villagers alive', census().alive + ' of ' + census().all] : SHIP ? ['People saved', souls().alive + ' of ' + souls().all] : ['Towers', S.built]
     ]) {
       const d = document.createElement('div');
@@ -330,7 +360,7 @@ export function begin(first?: boolean) {
   if (S.mode == 'menu' || S.over || S.mode == 'end') {
     const replay = S.mode !== 'menu';
     if (replay) reset();
-    S.trained = played() >= TRAINED;
+    S.trained = ARENA || played() >= TRAINED;
     if (S.trained) invade();
     else {
       approach();
@@ -342,7 +372,7 @@ export function begin(first?: boolean) {
       S.tut = 7;
       S.walk = 1;
     }
-    S.raise = !recall(BUILT);
+    S.raise = !ARENA && !recall(BUILT);
   }
   const resumed = S.mode === 'pause';
   S.mode = 'play';

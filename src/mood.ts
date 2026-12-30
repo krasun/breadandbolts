@@ -1,30 +1,30 @@
 // The light of each place: where the sun stands, the colour of its sky and air, and how the picture is graded.
 // The desert keeps the numbers the game was made with. No three.js here, so the light path and the workers can read it too.
-import {GATES,GREEN,SHIP} from './place.ts';
+import {ARENA,GATES,GREEN,SHIP} from './place.ts';
 import type {XYZ} from './types.ts';
 // Toward the sun. It also decides the shadows the workers bake into the cliffs, but nothing in the fight reads it.
 // The Gates: ahead and to the left, so it rakes down the valley through the pass and rims whoever comes. Any lower or
 // further to the side, and the west wall puts the field in its shadow. The Crossing: lower than in the desert and
 // further ahead, so the water glitters and every wave and rock has a dark side.
-export const TOSUN: XYZ=GATES?[-.50,.56,-.67]:SHIP?[-.72,.50,-.52]:[-.74,.61,-.36];
+export const TOSUN: XYZ=ARENA?[-.62,.76,-.26]:GATES?[-.50,.56,-.67]:SHIP?[-.72,.50,-.52]:[-.74,.61,-.36];
 // The sky without clouds: at the horizon, a hand above it and overhead, each away from the sun and toward it.
 const vault=(far: string,near: string,mid: string,warm: string,top: string,halo: string)=>`
 vec3 skyBase(vec3 d,vec3 sun){float y=max(d.y,0.),k=dot(d,sun),s=max(k,0.),h=.5+.5*k,w=h*h*(.8+.2*h),q=s*s*s*s*s*s;
  vec3 c=mix(mix(${far},${near},w),mix(${mid},${warm},w),smoothstep(0.,.26,y));c=mix(c,${top},smoothstep(.10,.80,y));
  c+=${halo}*(q*.16+q*q*q*q*q*q*s*s*s*s*.34);return c;}`;
 export const VAULT=GATES?vault('vec3(.42,.56,.76)','vec3(1.42,.96,.52)','vec3(.15,.30,.58)','vec3(.60,.58,.56)','vec3(.035,.115,.330)','vec3(1.,.70,.38)')
- :SHIP?vault('vec3(.42,.62,.84)','vec3(1.02,.98,.88)','vec3(.16,.36,.70)','vec3(.44,.60,.80)','vec3(.030,.130,.400)','vec3(1.,.84,.60)'):'';
+ :SHIP||ARENA?vault('vec3(.42,.62,.84)','vec3(1.02,.98,.88)','vec3(.16,.36,.70)','vec3(.44,.60,.80)','vec3(.030,.130,.400)','vec3(1.,.84,.60)'):'';
 // Colours and strengths of the last pass, and of the light itself.
 export const GRADE=GATES?{occlusion:'.20,.21,.24',rays:'7.4,5.4,3.3',mist:'+vec3(.30,.42,.60)*(1.-exp(-ry.y*.5))',bloom:'.20',edge:'.25',shade:'.95,1.,1.08',light:'1.035,1.,.95',curve:'1.62',colour:'1.24',exposure:2.0}
- :SHIP?{occlusion:'.18,.20,.25',rays:'8.6,7.9,6.9',mist:'',bloom:'.18',edge:'.25',shade:'.94,.99,1.08',light:'1.045,1.,.93',curve:'1.58',colour:'1.36',exposure:1.95}
+ :SHIP||ARENA?{occlusion:'.18,.20,.25',rays:'8.6,7.9,6.9',mist:'',bloom:'.18',edge:'.25',shade:'.94,.99,1.08',light:'1.045,1.,.93',curve:'1.58',colour:'1.36',exposure:1.95}
  :{occlusion:'.24,.19,.20',rays:'10.8,8.2,5.4',mist:'',bloom:'.20',edge:'.25',shade:'.93,.99,1.09',light:'1.05,1.,.92',curve:'1.50',colour:'1.30',exposure:2.05};
-export const LAMPS=GATES?{sun:0xffc78a,power:7.7,gun:0xffcf98,gunPower:3.4}:SHIP?{sun:0xffe6c0,power:5.9,gun:0xffe8c8,gunPower:4}:{sun:0xffdcb0,power:5.6,gun:0xffdfba,gunPower:4};
+export const LAMPS=GATES?{sun:0xffc78a,power:7.7,gun:0xffcf98,gunPower:3.4}:SHIP||ARENA?{sun:0xffe6c0,power:5.9,gun:0xffe8c8,gunPower:4}:{sun:0xffdcb0,power:5.6,gun:0xffdfba,gunPower:4};
 
 // ---------- clouds ----------
-// The desert has a photograph of its sky. The other two get cumulus worked out once, while the game loads: the ray goes
+// The desert has a photograph of its sky. The other places get cumulus worked out once, while the game loads: the ray goes
 // through a layer of air, and every spot in a cloud asks how much cloud lies between it and the sun. tN is tiled noise.
 // Kept like the photograph, brightness squeezed below one, with how much of the sky the cloud hides in alpha.
-export const CLOUDS=!GREEN?'':`varying vec2 v;uniform sampler2D tN;uniform vec3 sun;
+export const CLOUDS=!GREEN&&!ARENA?'':`varying vec2 v;uniform sampler2D tN;uniform vec3 sun;
  float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
  float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}
  // Folded noise: round heads with creases between them, as cauliflower.

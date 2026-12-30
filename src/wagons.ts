@@ -209,7 +209,7 @@ let G: Geometry[] | undefined,flesh: (x: number, y: number, z: number) => number
   return[net(D,[-.45,.05,-1.14],[.45,1.74,1.02],.031,true),net(D,[-.22,.72,.98],[.22,1.58,1.70],.0135,true)]})();
 // Point on the hide, seen from a along d, lifted by e: straps and hair lie on the animal
 const on=(a: number[],d: number[],e=0,far=.5)=>{let t=far;for(let i=0;i<9;i++)t-=flesh(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t)*.8;t+=e;return[a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t]};
-function ox(k: Kit,c: number){
+export function ox(k: Kit,c: number){
   const dark=0x1d130d,o1=new T.Color(),o2=new T.Color(dark),rough=(f: (x: number,y: number,z: number)=>number)=>{const g=k.g.at(-1),p=g!.attributes.position,m=g!.attributes.aMat.array;for(let i=0;i<p.count;i++)m[i*4]=f(p.getX(i),p.getY(i),p.getZ(i))},base=new T.Color(c);
   for(const g of hide()){k.add(g.clone(),{c,m:0,ro:.8,w:.13});paint(k,(o,x: number,y: number,z: number)=>{const X=Math.abs(x);
     // Pale belly and eye rings, dark neck, hump, points and muzzle

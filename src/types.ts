@@ -326,6 +326,7 @@ export interface Hit {
   convoy?: boolean;
   stone?: boolean;
   pile?: Pile;
+  latch?: number;
   // Afloat: the hull it struck, a hook on the ship's rail, or the jars of a fire ship.
   vessel?: Vessel;
   hook?: Vessel;

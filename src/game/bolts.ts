@@ -12,7 +12,8 @@ import {COL, height} from '../world.ts';
 import {meetVessels} from './boats.ts';
 import type {Vessel} from './boats.ts';
 import {assault} from './caravan.ts';
-import {SHIP} from '../place.ts';
+import {meetArena} from './rigging.ts';
+import {ARENA, SHIP} from '../place.ts';
 import {towers} from './garrison.ts';
 import {meetPile} from './logs.ts';
 import {husks} from './people.ts';
@@ -76,7 +77,8 @@ export function trace(o: Vec, d: Vec, max: number, who: Side, from = S.at) {
       if (S.pose !== 2) accept(capsule(o, d, eye, body.copy(eye).setY(eye.y - 0.55), 0.36), 'player');
     }
   }
-  if (who !== 'g') {
+  if (ARENA) meetArena(o, d, max, who, accept);
+  else if (who !== 'g') {
     accept(wallHit(o, d, max), 'wall');
     const l = who === 'p' && meetPile(o, d);
     if (l) accept(l.t, 'wood', {pile: l.pile});

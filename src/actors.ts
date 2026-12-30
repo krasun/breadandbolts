@@ -2,13 +2,14 @@ import {capsule} from './physics.ts';
 import {LIGHT,simplify} from './light.ts';
 import * as T from 'three';
 import {V,Kit,hullMat,upload,clamp,lerp,sstep,rnd} from './core.ts';
+import {GALLERY,wallFloor} from './arena.ts';
 import {height,mound} from './world.ts';
 import {near,depth,OUT} from './bodies.ts';
 import {outfits,spend,Crowd,DIM,J as RJ,aimLimb,roll} from './body.ts';
 import {parts} from './parts.ts';
 import {BUILT} from './built.ts';
 import {indexed} from './weld.ts';
-import {GREEN,SHIP} from './place.ts';
+import {ARENA,GREEN,SHIP} from './place.ts';
 import type {Foot, Hit, HitPart, Husk, RaiderType, Solid, Vec, XYZ} from './types.ts';
 const RP=V(0,RJ.hipL.y,RJ.hipL.z),RC=V(0,RJ.shL.y,RJ.shL.z),RH=V(0,1.647,.05);
 const MAXH=140,X=V(),Y=V(),Z=V(),M=new T.Matrix4(),tA=V(),tB=V(),tC=V(),tD=V();
@@ -52,7 +53,7 @@ export class Husks{
    for(const n in P){const glow=n=='cell';const q=new T.InstancedMesh(LIGHT?simplify(P[n],.035):indexed(P[n]),glow?this.lm:this.hm,MAXH*(mul[n]||1));q.frustumCulled=false;q.castShadow=!glow;q.receiveShadow=!glow;q.count=0;scene.add(q);this.m[n]=q}}
   spawn(type: RaiderType,p: Vec,o: Partial<Husk>={}): Husk{const h: Husk={type,p:p.clone(),yaw:0,v:0,ph:rnd(1),hp:type==='chief'?8:1,st:'run',cr:0,aim:0,t:rnd(2),tgt:null,pts:Array.from({length:13},()=>V()),old:null,stag:0,scale:type=='shield'?1.04:type=='chief'?1.07:type=='lob'?1.08:1,fire:rnd(1,3),sp:type=='shield'?1.5:type=='lob'?1.9:rnd(2.5,3.2),lean:0,cell:type=='lob',...o} as Husk;h.maxHP=h.hp;h.scale*=rnd(.95,1.05);h.wd=rnd(.94,1.13);h.sk=rnd(.70,1.10);this.L.push(h);this.pose(h,0);return h}
   // ---- locomotion: feet are planted in the world and the body travels over them ----
-  pose(h: Husk,dt: number){if(dt>0&&h.duty!=='quay')this.settle?.(h,dt);const s=h.scale,P=h.pts,b=h.p,c=Math.cos(h.yaw),n=Math.sin(h.yaw),v=h.v,cr=h.cr,a=h.aim,TAU=6.2832,W=(o: Vec,x: number,y: number,z: number)=>o.set(b.x+(c*x+n*z)*s,b.y+y*s,b.z+(-n*x+c*z)*s),gr=(x: number,z: number)=>h.duty==='quay'||h.boat||h.guard&&!h.ally?b.y:height(x,z);
+  pose(h: Husk,dt: number){if(dt>0&&h.duty!=='quay')this.settle?.(h,dt);const s=h.scale,P=h.pts,b=h.p,c=Math.cos(h.yaw),n=Math.sin(h.yaw),v=h.v,cr=h.cr,a=h.aim,TAU=6.2832,W=(o: Vec,x: number,y: number,z: number)=>o.set(b.x+(c*x+n*z)*s,b.y+y*s,b.z+(-n*x+c*z)*s),gr=(x: number,z: number)=>ARENA||h.duty==='quay'||h.boat||h.guard&&!h.ally?b.y:height(x,z);
     const mv=sstep(.08,.6,v),jog=sstep(1.9,2.9,v),fq=(.60+.25*v)/Math.sqrt(s),st=lerp(.63,.37,jog);const rest=(i: number,o: Vec)=>{const d=i?-1:1;W(o,d*(.115+cr*.07+a*.03),0,d*(.05+.13*a+.17*cr));o.y=gr(o.x,o.z);return o};
     if(!h.f||Math.hypot(h.f[0].p.x-b.x,h.f[0].p.z-b.z)>1.3||Math.hypot(h.f[1].p.x-b.x,h.f[1].p.z-b.z)>1.3){h.f=[0,1].map(i=>({p:rest(i,V()),a:V(),to:V(),sw:0,q:0,pt:0}));h.hy=0}
     if(v>.08)h.ph=(h.ph+fq*dt)%1;
@@ -98,7 +99,7 @@ export class Husks{
     const tower=h.tower;
     // A crew rides its deck down when the tower buckles.
     const deck=!tower||tower.down>=1?0:tower.hp>0?h.p.y:tower.y+(h.p.y-tower.y)*tower.m.scale.y;
-    const wet=SHIP&&!!this.deck,floor=(x: number,z: number,y=99)=>wet?this.deck!(x,z,y)??height(x,z):deck&&Math.abs(x-tower!.x)<1.5&&Math.abs(z-tower!.z)<1.5?Math.max(deck,height(x,z)):h.mound?mound(x,z):height(x,z);
+    const wet=SHIP&&!!this.deck,floor=(x: number,z: number,y=99)=>ARENA?(h.mound?GALLERY.y:wallFloor(x,z)):wet?this.deck!(x,z,y)??height(x,z):deck&&Math.abs(x-tower!.x)<1.5&&Math.abs(z-tower!.z)<1.5?Math.max(deck,height(x,z)):h.mound?mound(x,z):height(x,z);
     h.acc=Math.min(h.acc+dt,.05);const s=h.scale,st=1/120;while(h.acc>=st){h.acc-=st;h.dt+=st;if(h.still>.5)continue;const P=h.pts,O=h.old,tone=Math.max(0,1-h.dt/.30);let mvt=0;
       const k0=h.ps||1/60,kk=st/k0;h.ps=st;for(let i=0;i<13;i++){const p=P[i],o=O![i],vx=clamp((p.x-o.x)*kk*.997,-.09,.09),vy=clamp((p.y-o.y)*kk*.997,-.09,.09),vz=clamp((p.z-o.z)*kk*.997,-.09,.09);o.copy(p);p.x+=vx;p.y+=wet&&p.y<-.05?vy*.93-1.4*st*st:vy-9.8*st*st;p.z+=vz;mvt=Math.max(mvt,Math.abs(vx)+Math.abs(vy)+Math.abs(vz))}
       // Nobody falls through a wagon, a pier or an engine.

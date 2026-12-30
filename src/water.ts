@@ -4,12 +4,12 @@
 import * as T from 'three';
 import {U,SKY,clamp} from './core.ts';
 import {FILM,LIGHT} from './light.ts';
-import {GATES,SHIP,LEVEL as BROOK} from './place.ts';
+import {ARENA,GATES,SHIP,LEVEL as BROOK} from './place.ts';
 import {SPIRES,SWELL} from './strait.ts';
 import type {Flag, Height} from './types.ts';
 
 // Centre, reach and level. The lowest ground lies about fifteen and thirty centimetres under water.
-export const POOLS=SHIP?[{x:0,z:-170,r:330,y:0}]:GATES?[{x:0,z:-193,r:150,y:BROOK}]:[{x:50,z:-113,r:27,y:.135},{x:51,z:-182,r:33,y:.335}];
+export const POOLS=ARENA?[]:SHIP?[{x:0,z:-170,r:330,y:0}]:GATES?[{x:0,z:-193,r:150,y:BROOK}]:[{x:50,z:-113,r:27,y:.135},{x:51,z:-182,r:33,y:.335}];
 const LEVEL=SHIP?0:GATES?BROOK:.2; // one mirror serves both: from afar nobody sees ten centimetres
 let ground: Height | null=null;
 // The river runs west. White water gathers where it is shallow and in long streaks that the current draws out.

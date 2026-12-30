@@ -126,6 +126,7 @@ const GROVE: [keyof typeof KINDS,number[][]][]=[
   ['olive',[[-27,-62.5,1.15],[-9.5,-49,1],[10.5,-49.5,1.05],[50,-63,1.1],[-47,-61,1.2],[124,-62,1],[140,-60,1.1],[155,-72,1]]],
   ['oak',[[-71,-69.5,1],[72,-66,1],[-30,-49,.9]]],['pine',[[-52,-52,1.1],[60,-54,1.1],[110,-62,1]]],['cypress',[[48,-50,1],[-46,-51,.95],[166,-61,1],[175.5,-70,.9]]]
 ];
+export const grown=(k: keyof typeof KINDS,fine: boolean,form=0)=>LIGHT?leafy(KINDS[k],fine):grow(k,fine,form);
 function leafy(o: Kind,fine: boolean){
   const L=new Leaves(),seg=fine?7:4,bark=o.bark.map(c=>new T.Color(c)),tones=o.tones.map(c=>new T.Color(c)),squash=o.squash??1,low=Math.min(...o.crown.map(b=>b[1]-b[3])),top=Math.max(...o.crown.map(b=>b[1]+b[3]));
   const limb=(P: number[][],r0: number,r1: number)=>{const b=L.P.length/3;P.forEach(([x,y,z],j)=>{const r=r0+(r1-r0)*j/(P.length-1);for(let i=0;i<seg;i++){const a=i/seg*6.283;L.v([x+Math.cos(a)*r,y-(j?0:.5),z+Math.sin(a)*r],[Math.cos(a),.1,Math.sin(a)],bark[(i+j)%bark.length],lr(.75,1.1))}if(j)for(let i=0;i<seg;i++){const a=b+(j-1)*seg+i,c=b+(j-1)*seg+(i+1)%seg;L.I.push(a,a+seg,c,c,a+seg,c+seg)}})};
@@ -220,7 +221,7 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
   const span=(m: T.Matrix4)=>Math.hypot(m.elements[8],m.elements[9],m.elements[10]);
   const close=(m: T.Matrix4)=>span(m)>.8||!LIGHT&&Math.hypot(m.elements[12],m.elements[14])<40;// the small ones look round only from the ledge
   inst(fine,loose,[...stones,...surf].filter(close));inst(rough,loose,[...[...stones,...surf].filter(m=>!close(m)),...foot]);
-  const leaf=skin(LIGHT?'palm':'sprig'),grown=(k: keyof typeof KINDS,fine: boolean,form=0)=>LIGHT?leafy(KINDS[k],fine):grow(k,fine,form);
+  const leaf=skin(LIGHT?'palm':'sprig');
   const tree=(g: T.BufferGeometry,x: number,z: number,s: number,thin: number,n: number)=>{solid({x,z,r:.32*s});OBST.push({x,z,r:.5});COL.push({x,z,r:.22*s,y0:height(x,z),y1:height(x,z)+5*s});d.position.set(x,height(x,z)-.1,z);d.rotation.set(0,n*2.4,0);d.scale.set(s*thin,s,s*thin);d.updateMatrix();inst(g,leaf,[d.matrix.clone()])};
   for(const [kind,list] of GROVE){const g=[0,1].map(f=>LIGHT&&f?null!:grown(kind,!LIGHT,f));list.forEach(([x,z,k],n)=>tree(g[LIGHT?0:n%2],x,z,k,1,n))}
   const slope=(x: number,z: number,s: number)=>{const y=height(x,z),k=steep(x,z);return y>2.6&&y<70&&k<1.05&&fbm(x*.024+3,z*.024,3)>.43&&(z<farShore(x)-12||z>shore(x)+15)&&Math.hypot(x,z-4)>36&&PERCHES.every(p=>Math.hypot(p.x-x,p.z-z)>8+s)&&Math.hypot(x+107,z+96)>8&&!yard(x,z)&&SITES.every(([a,b,r])=>Math.hypot(a-x,b-z)>r+s)};

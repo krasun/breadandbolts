@@ -26,7 +26,7 @@ import {$, S, TEST} from './game/state.ts';
 import {expose} from './game/testing.ts';
 import {markCrags} from './game/command.ts';
 import {loadScans} from './scans.ts';
-import {GATES, GREEN, SAY, SPOT, STORY} from './place.ts';
+import {ARENA, GATES, GREEN, SAY, SPOT, STORY} from './place.ts';
 import wayHome from './way-home.svg';
 
 // The light of the sky on everything, from a small copy of it.
@@ -123,7 +123,7 @@ async function load() {
   const made = await parts;
   if (!made) await running();
   openWorld(made);
-  raiseBanners(scene, height);
+  if (!ARENA) raiseBanners(scene, height);
   // Made here, the world took long enough for the shaders to be ready.
   if (!made) halfway.run();
   if (!LIGHT) fenceShadows();
@@ -140,17 +140,18 @@ async function load() {
   compile(gs, gc);
   makeBolts();
   makeFootprints();
-  hangRange();
+  if (!ARENA) hangRange();
   layFoundations();
   callRoster(() => faces);
   // How many people you protect are alive, on the circle of the village or the ship.
   if (GREEN) $('caravan').insertAdjacentHTML('beforeend', '<span id="alive" class="tag"></span>');
   reset();
   resize();
-  if (GREEN) {
+  if (GREEN || ARENA) {
     // Its own story, in the same menu.
     $('story').replaceChildren(...STORY.map(text => Object.assign(document.createElement('p'), {textContent: text})));
-    markCrags();
+    if (GREEN) markCrags();
+    if (ARENA) $('touchHelp').textContent = 'Drag to aim. Tap Shoot to fire and Focus to zoom. Move with your left thumb. Tap Gallery or Sand to change position.';
   }
   $('story').insertAdjacentHTML('afterend', wayHome);
   $(SPOT).classList.add('here');

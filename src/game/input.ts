@@ -2,7 +2,8 @@
 import {initAudio} from '../audio.ts';
 import {clamp} from '../core.ts';
 import {LIGHT, choice, choose, keep, recall} from '../light.ts';
-import {address, PLACE, SPOTS} from '../place.ts';
+import {takePost} from './arena.ts';
+import {ARENA, address, PLACE, SPOTS} from '../place.ts';
 import type {Place} from '../place.ts';
 import {helpAhead} from '../helpers.ts';
 import {touchControls} from '../touch.ts';
@@ -160,6 +161,7 @@ function toggleView() {
   if (S.mode !== 'play' || S.over || S.dead) return;
   if (S.ac) returnToArcher();
   initAudio();
+  if (ARENA) return takePost(!S.mound);
   view(S.view === 'cmd' ? 'archer' : 'cmd');
 }
 $('help').onclick = e => {

@@ -107,7 +107,7 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
       if(tip!.hidden)tip!.hidden=false;
       place(tip,projected);
       const h=landing.hit.h?.st==='dead'?null:landing.hit.h;
-      tip!.classList.toggle('target',!!(h||landing.hit.bal||landing.hit.aim!>=0));
+      tip!.classList.toggle('target',!!(h||landing.hit.latch!==undefined||landing.hit.bal||landing.hit.aim!>=0));
       tip!.classList.toggle('friendly',!!(h&&friend(h)||landing.hit.convoy));
       tip!.classList.toggle('human',!!h?.seat?.human);
       const text=Math.round(landing.point.distanceTo(camera.position))+' m';

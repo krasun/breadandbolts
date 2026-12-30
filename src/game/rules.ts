@@ -2,12 +2,11 @@
 // everything takes is set here. The attack itself, wave by wave, is in ../waves.js.
 // Distances are metres, times seconds, speeds metres a second, angles radians.
 import type {Group, RaiderType, WaveType, XZ} from '../types.ts';
-import {GATES, ISLANDS, SHIP} from '../place.ts';
+import {ARENA, GATES, ISLANDS, SHIP} from '../place.ts';
 import {WAVES} from '../waves.ts';
 
 // ---------- the round ----------
-// The caravan must stand when the clock reaches ROUND. That is the only way to win, and losing it
-// the only way to lose.
+// Keep the convoy, village or ship alive until ROUND. In Arena only the player must survive.
 export const ROUND = 300;
 // Practice lasts until the first wave. Four scouts are already running in meanwhile.
 export const TRAINING = WAVES[0][0];
@@ -38,7 +37,7 @@ export const RESPAWN = 5; // Down for this long, then you choose a post.
 // ---------- towers ----------
 // Foundations. The first two start with old watchtowers.
 // The Mountain Gates have fewer.
-export const PADS: XZ[] = SHIP
+export const PADS: XZ[] = ARENA ? [] : SHIP
   ? [[-3, -74], [24, -75], [-32, -71], [54, -72], [-58, -73], [82, -79], [104, -93], ...ISLANDS]
   : GATES
   ? [[-13, -75], [15, -74], [-27, -67], [-13, -98], [18, -101]]
@@ -153,7 +152,7 @@ export const DECK = {loot: 0.27, wave: 0.05, looters: 3, fire: 0.25, douse: 4, c
 
 // ---------- wagon guards ----------
 // Where the five stand, around the caravan.
-export const POSTS: XZ[] = [
+export const POSTS: XZ[] = ARENA ? [] : [
   [-7.5, -8.5],
   [-2.5, -9.6],
   [3, -9.6],

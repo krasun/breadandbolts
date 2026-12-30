@@ -8,7 +8,7 @@ import type {AddressInfo} from 'node:net';
 const root=new URL('../dist',import.meta.url).pathname,types: Record<string,string>={html:'text/html',js:'text/javascript',jpg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',m4a:'audio/mp4'};
 const server=http.createServer((q,r)=>{
   let path=new URL(q.url!,'http://x').pathname;const packed=path.startsWith('/br/');
-  if(path==='/')path='/index.html';if(/^\/(caravan|village|mountain-gates|ship)$/.test(path))path+='.html';
+  if(path==='/')path='/index.html';if(/^\/(caravan|village|mountain-gates|ship|arena)$/.test(path))path+='.html';
   try{const data=fs.readFileSync(root+(packed?path.replace('/br/','/assets/')+'.br':path));r.writeHead(200,{'content-type':types[path.split('.').pop()!]??'',...packed&&{'content-encoding':'br'}});r.end(data)}
   catch{r.writeHead(404);r.end()}
 }).listen(0);
@@ -52,6 +52,8 @@ try{
   assert.match(await picture(),/-ship-ledge\.webp$/);assert.equal(await p.locator('#load.tale').count(),0);
   await ready(p);assert.equal(await p.evaluate(()=>document.body.className.includes('cine')),false,'no opening after practice');
   await p.evaluate(n=>n===null?localStorage.removeItem('bread-and-bolts-played'):localStorage.setItem('bread-and-bolts-played',n),kept0);
+  await menu(p);await go(p,'at-arena');assert.equal(p.url(),site+'/arena');assert.equal(await here(p),'at-arena');
+  assert.match(await p.title(),/Arena/);assert.equal(await p.textContent('#switchLabel'),'Gallery');
   // The village keeps its old address.
   await p.goto(site+'/mountain-gates');await ready(p);await menu(p);assert.equal(await here(p),'at-village');
   await go(p,'at-caravan');assert.equal(p.url(),site+'/caravan');assert.equal(await here(p),'at-caravan');
@@ -83,6 +85,7 @@ try{
   await p.selectOption('#gfx','full');await Promise.all([p.waitForEvent('load'),p.click('#yes')]);await ready(p);await menu(p);
   assert.equal(await here(p),'at-village','new graphics keep the place');
   await go(p,'at-ship');assert.equal(p.url(),file+'#ship');assert.equal(await here(p),'at-ship');
+  await go(p,'at-arena');assert.equal(p.url(),file+'#arena');assert.equal(await here(p),'at-arena');
   await go(p,'at-caravan');assert.equal(p.url(),file);
   assert.deepEqual(errors,[]);
   console.log('Passed: the mission on the loading screen, highlight, question, No, Esc, a click elsewhere, keyboard, both ways on the site and in the single file, graphics keep the place, and stored worlds are used, prepared ahead and replaced.')

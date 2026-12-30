@@ -8,7 +8,8 @@ import {buildWorld,layGround,tiles,joinStill,heights,OBST,COL,STATION,skin,heigh
 import {flood} from './water.ts';
 import {pack,strip,revive} from './crew.ts';
 import {indexed} from './weld.ts';
-import {GREEN,SHIP} from './place.ts';
+import {sand,stands} from './pula.ts';
+import {ARENA,GREEN,SHIP} from './place.ts';
 import {cliffs} from './coast.ts';
 import {store} from './shelf.ts';
 import type {Part,Shelf} from './shelf.ts';
@@ -31,7 +32,13 @@ const times=()=>[performance.timeOrigin+start,performance.timeOrigin+performance
 const next=<K>(port: MessagePort)=>new Promise<K>(r=>{port.onmessage=e=>r(e.data)});
 async function work(e: MessageEvent){
   const {role,port}=e.data as Job,scene=new T.Scene();
-  if(role==='ground'){
+  if(ARENA&&role==='ground'){
+    const rim=sand(scene).rim.image.data,p=pack(scene);
+    await send({role,...p.data,rim,times:times()},[...p.list,rim.buffer as ArrayBuffer])
+  }else if(ARENA&&role==='convoy'){
+    stands(scene);
+    const p=pack(scene);await send({role,...p.data,after:[],times:times()},p.list)
+  }else if(role==='ground'){
     const heaps=next<Bare>(port),out={} as {rim: T.DataTexture},{vast,near}=layGround(scene,skin('rock') as T.MeshStandardMaterial,out);
     tiles(scene,vast,70);near.userData.dry=true;
     near.geometry=mergeGeometries([near.geometry,revive(await heaps)]);tiles(scene,near,24,true);

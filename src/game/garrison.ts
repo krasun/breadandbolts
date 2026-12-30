@@ -395,7 +395,7 @@ export function layFoundations() {
   padM = new T.InstancedMesh(pk.done(), pm, PADS.length);
   padM.frustumCulled = false;
   padM.castShadow = padM.receiveShadow = true;
-  scene.add(padM);
+  if (PADS.length) scene.add(padM);
   pads = PADS.map(([x, z]) => {
     const p = V(x, height(x, z), z),
       e = document.createElement('div');
