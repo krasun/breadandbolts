@@ -85,17 +85,19 @@ test('no text names the desert, or a real place in the mountains',()=>{
   const text=[...STORY,...Object.values(SAY).map(v=>typeof v==='function'?v('x'):v)].join(' ');
   assert.doesNotMatch(text,/caravan|wagon|aqueduct|salt|mine\b|cilici|galicia|taurus/i)
 });
-test('the road on the map runs through every dot and leaves the same space around it',()=>{
+test('the road on the map runs through every dot to the house at Home and leaves the same space around it',()=>{
   const map=fs.readFileSync(new URL('../src/way-home.svg',import.meta.url),'utf8');
   const road=/<path d="([^"]*)" fill="none" stroke="#fffaf0"/.exec(map)![1];
   const dashes=[...road.matchAll(/M([^M]+)/g)].map(m=>m[1].split('L').map(p=>p.split(' ').map(Number)));
   const dots=[...map.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="(\d+)"/g)].map(m=>m.slice(1).map(Number));
-  assert.equal(dots.length,5);
+  assert.equal(dots.length,4);assert.ok(dots.every(d=>d[2]===9),'all circles are the same size');
+  // Home is a small house. Where the road comes in, its roof is as far out as a circle of 11 would be.
+  const [,hx,hy]=/id="home" transform="translate\(([\d.]+) ([\d.]+)\)"/.exec(map)!.map(Number);dots.push([hx,hy,11]);
   for(const [x,y,r] of dots){
-    const rim=r+(r===9?1:1.25),away=(p: number[])=>Math.hypot(p[0]-x,p[1]-y)-rim;
+    const rim=r+1,away=(p: number[])=>Math.hypot(p[0]-x,p[1]-y)-rim;
     const ends=dashes.map(d=>[d[0],d.at(-1)!].sort((a,b)=>away(a)-away(b))[0]).filter(p=>away(p)<12);
     // The road starts at the Caravan and ends at Home. Everywhere else it goes on.
-    assert.equal(ends.length,x===1026.4||r===7?1:2);
+    assert.equal(ends.length,x===1026.4||x===hx?1:2);
     for(const p of ends)assert.ok(Math.abs(away(p)-8)<0.5,`${away(p)} units from the dot at ${x},${y}`);
     // Both sides lie on one smooth line through the middle.
     if(ends.length===2){const [a,b]=ends;assert.ok(Math.abs((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1])<4)}
