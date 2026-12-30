@@ -638,7 +638,7 @@ const SKINS: Record<string,()=>T.Material>=SHAPER?{}:{rock:rockMat,stone:stoneMa
 export const skin=(k: string)=>wear(SHAPER?{userData:{}} as T.Material:SKINS[k](),k);
 // Three workers share the work: the ground, the convoy, and everything else. Without them one call does it all.
 export interface Part{role:'ground'|'convoy'|'rest';heaps?:(g: T.BufferGeometry)=>void;places?:(still: [T.BufferGeometry | null,T.Matrix4][])=>void;seed?:(rnd: number)=>void;dealt?:(rnd: number,lot: number)=>void}
-const DRAWS=189,LOT=850554907; // how often the convoy draws from rnd(), and where it leaves the carpenters' dice
+const DRAWS=189,LOT=472019572; // how often the convoy draws from rnd(), and where it leaves the carpenters' dice
 export const mark=(scene: T.Scene,kind: string)=>{const o=new T.Object3D();o.userData.mark=kind;scene.add(o)};
 export interface Built{rim: T.DataTexture; cover: T.Vector3[]; mine: T.Vector3; brazier: T.Vector3; ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]; water: Water; solid: { x: number; z: number; r: number; }[]}
 export type World=Built;

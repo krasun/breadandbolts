@@ -59,7 +59,7 @@ After resuming, the browser may keep the mouse pointer until you click. That fir
 
 While you are new, a round opens close to what you protect: the wagons, the houses or the people on the ship. The loading screen is already part of it. It shows the first frame of the opening between black bars, with your mission in words and the progress in the lower bar, and the picture sharpens until the game takes over in the same spot. The camera then draws back to your place in about three seconds, the words go, and the arbalest comes up from below. The time you had to read while loading counts, so the camera waits between 1.3 and 3.4 seconds. The clock already runs. Any key or click skips the opening.
 
-Once two of your rounds have lasted past practice, the opening stays away along with it. The loading picture is then the view from your place, and the round starts there with the first wave's banner. With reduced motion the camera never moves: newcomers start at their place too, and only the words appear. See [mission.ts](src/game/mission.ts). The pictures are in `src/shots`, one close and one from the ledge for each place.
+Once two of your rounds have lasted past practice, the opening stays away along with it. The loading picture is then the view from your place, and the round starts there with the first wave's banner. With reduced motion the camera never moves: newcomers start at their place too, and only the words appear. See [mission.ts](src/game/mission.ts). The pictures are in `src/shots`, one close and one from the ledge for each place. Take them again with `node tests/shoot.ts PLACE DIR ledge:play:start open:play:opening` whenever the look of a place changes.
 
 ### Practice
 
@@ -105,7 +105,7 @@ On the minimap each raider is a red dot. A siege engine with people at work on i
 
 In tower view, a post's marker stands on the post while it is in view. When it is not, the marker waits at the edge of the screen on that side, with an arrow on its rim that points to the post. Markers keep clear of each other, of tower markers and of the buttons.
 
-A low mound of sand near the entrance of the salt mine, on the west side of the field, is a second post that nothing can destroy. A few salt blocks, stacked in a hurry and none of them straight, shield its brow, and some have slid down the slope. Click its Mine entrance marker in tower view, or after falling, to fight from there. It is much closer than the ledge: about 28 metres from the wagons and 95 from the ballista. In return you stand low, so towers, ruins and a palm hide part of the field, and raiders hit you more often. Sit behind the blocks to stop more than half of the shots coming straight at you. You can move about on top but not step off the mound. When it is out of view, its marker waits at the edge of the screen.
+A low mound of sand near the entrance of the salt mine, on the west side of the field, is a second post that nothing can destroy. A few salt blocks, stacked in a hurry and none of them straight, shield its brow, more of them lie round its foot, and plank steps lead up the back. Click its Mine entrance marker in tower view, or after falling, to fight from there. It is much closer than the ledge: about 28 metres from the wagons and 95 from the ballista. In return you stand low, so towers, ruins and a palm hide part of the field, and raiders hit you more often. Sit behind the blocks to stop more than half of the shots coming straight at you. You can move about on top but not step off the mound. When it is out of view, its marker waits at the edge of the screen.
 
 ### Falling and returning
 
@@ -212,6 +212,10 @@ Times are measured from the start of a round with practice. A round without it o
 
 Late sun lights a canyon of layered sandstone. A paved, kerbed Roman road crosses a cracked salt pan and wind-rippled sand to the broken aqueduct. Cloud shadows drift over the far basin but never over the battlefield, and dust gathers at the feet of distant cliffs. Gaps in the clouds break the sun into slanting shafts that drift through that dust, and cliffs, arches and towers cut their own shadows out of them. Distance pales the stone and turns it blue.
 
+Where the aqueduct still stands it has two storeys, with the broken water channel on top. East of the road a ruined triple arch opens a street of columns, which leads to tombs carved into the red cliff. To the west lie the head, a hand and the broken legs of a fallen colossus. Older galleries of the salt mine open higher in the cliff, with ladders and hoists. Nobody goes to any of these, but the arch, the columns and the colossus stop bolts.
+
+Towers are heavy Roman timber work on stone footings, hung with legion shields and raw hides. The old watchtowers have thick thatch, arbalest towers shingles, and archer towers are open log forts with a red standard. Snow lies on them at the Mountain Gates, and by the sea the wood is bleached and stones weigh the roofs down. Red, gold and blue standards with an eagle, a wreath, a boar or a sun wave beside what you protect, always out of the line of fire. Rams and onagers fly a bronze wolf's head with a dark cloth tail.
+
 Shallow brine stands in two hollows of the salt pan, one east of the road between the ledge and the aqueduct, the other at the foot of its eastern arches. The pools mirror the arches, palms, cliffs, clouds and anyone nearby, with a salt crust and wet ground along their banks. They are only ankle to shin deep, so they slow nobody and change no route, and a bolt that lands in one throws up water instead of sand.
 
 Golden eagles circle over the basin, one of them close above the ledge, and their shadows cross the sand. Their wings and tails are made from photographs of real golden eagle feathers. Your camp behind the ledge has a striped awning on guyed poles that gives real shade, a bed on a woven mat, wine jars, crates and a brazier.
@@ -256,7 +260,11 @@ The game has a second location. It opens at `/village`, or by adding `#village` 
 
 The story starts as in the desert: you are on the long road home from the far east. A small village in the mountains takes your group in and gives you food, but it has no soldiers and raiders are coming. Protect its people, then keep going home. The menu and its map are the same as in the desert, but here the Village is the red dot and the Caravan is muted.
 
-It is dusk in a snowy gorge. Instead of a caravan you protect fifteen people, and from the ledge you see the doors of their houses, the square and the road. The weapons, the time and most of the rules are the same, with these differences:
+A golden sun comes through a snowy gorge, with shafts of light, mist along the river and snow on the ridges. A ruined Roman gate fortress, its arch broken and fires burning inside, closes the pass behind the raiders. A tall waterfall drops beside it, and a white horn rises in the gap. Spruces and golden larches grow in groups on the pale limestone walls, and flowers and long grass in the meadow. The gate, the waterfall and the high rock are only for the eye.
+
+Every house has a shape of its own, with walls of fieldstone or logs under slate, shingle or thatch, old snow on the roof and lamps in the windows. The square has a roofed well, an oven, a market stall and a cart of grain. An old carved stone with a sun and a stag stands below the ledge, among lamps and offerings.
+
+Instead of a caravan you protect fifteen people, and from the ledge you see the doors of their houses, the square and the road. The weapons, the time and most of the rules are the same, with these differences:
 
 - **The villagers.** They bake, sweep, chop wood, carry water and sacks, gather herbs and herd goats, and they do not hide. Each has a name, a trade and as much health as a guard. Aim at or hover over one to see both. Raiders shoot at them from a distance, and those who reach the houses go for the nearest one with a blade. Your own bolts hurt and kill them too, and break your streak. When someone is hit, the others close by duck for a moment.
 - **The life of the village.** The ring around the village's circle is the health of all villagers together, and the number on it says how many are alive. When the last one is dead, the round is lost. If anyone is alive after five minutes, you win, and the end screen counts them. Those still alive recover at the start of each wave. Hits on houses cost nothing. Fire that lands beside someone hurts them.
@@ -273,7 +281,7 @@ It is dusk in a snowy gorge. Instead of a caravan you protect fifteen people, an
 
 The rock, turf, river pebbles, grass and fir boughs are cut from [Poly Haven](https://polyhaven.com) photographs, which are free to use, and only this place downloads them (see [scans.ts](src/scans.ts)).
 
-[place.ts](src/place.ts) holds the switch, the places and the words, [village.ts](src/village.ts) builds the scene, and [villagers.ts](src/game/villagers.ts) and [logs.ts](src/game/logs.ts) run what moves in it.
+[place.ts](src/place.ts) holds the switch, the places and the words, [village.ts](src/village.ts) builds the scene, [gates.ts](src/gates.ts) the fortress, the waterfall, the bridge and the woods, [houses.ts](src/houses.ts) the houses here and at the Crossing, and [villagers.ts](src/game/villagers.ts) and [logs.ts](src/game/logs.ts) run what moves in it.
 
 ### Deploy
 
@@ -330,6 +338,8 @@ On a weak graphics card the sun shafts and the mirror in the pools are the first
 The pools are drawn a second time only while one is in view, at half resolution and only the part of the picture they cover. When frames run late, that happens on every other frame. Phones show the sky in them instead, unless Full graphics are chosen. Ambient occlusion and depth of field run at half resolution, the sun shafts at a third. Ambient occlusion samples depth at pixel centres, which keeps nearby ground free of horizontal bands in the bolt camera.
 
 People far from the camera are drawn with a simpler body, which also casts their shadow. Boulders, pebbles and grass that lie outside the shadow area are left out of the shadow pass in archer view. The siege engines and the footprints are built and drawn once behind the loading screen, so nothing stalls when the first engine rolls in. If the browser stops the game for more than a second, for example while the computer wakes up, the round continues from where it was.
+
+Ships and boats hold a detailed and a plain version of themselves, and only the scope and a close camera bring the detailed one out.
 
 What was measured and tried is in [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -460,6 +470,8 @@ The files directly in `src/` are the building blocks these use.
 
 [Wagons](src/wagons.ts) builds the caravan and the timber, rope and cloth parts that the towers and engines share. [Body](src/body.ts) dresses the people, with [cloth](src/cloth.ts) supplying weave, mail and leather.
 
+[Mood](src/mood.ts) holds the sun, sky, clouds and colours of the village and the ship, [banners](src/banners.ts) the standards and pennants, and [desert](src/desert.ts) the ruins and tombs of the desert.
+
 [Team](src/team.ts) assigns roster seats, and its `TEST_MATE` can mark one AI soldier as a human teammate to try out the markings. It is off (0) by default, and a marked soldier does not make the attack harder.
 
 Titles and banners are set in Rakkas, everything else in Sofia Sans Condensed. Both [fonts](src/fonts) are embedded by the build and hold only basic Latin letters and the middle dot, so other characters need a fuller copy. [Towers](src/towers.ts), [physics](src/physics.ts) and [scoring](src/feel.ts) define the other combat rules.
@@ -471,7 +483,13 @@ The third location opens at `/ship`, with `#ship` in the single file, or by clic
 
 Beyond the mountains you reach the sea. A merchant ship was to take your group across the strait, but raiders found her first. Her mast is broken and the current carries her towards the village. Eight people are still on board. Bring all of them to the village alive.
 
-It is a bright, windy day in a strait shaped after the Dardanelles: low hills, tan bluffs, a few houses at the water's edge on the far shore, and deep water, nearly black in the middle, with small whitecaps and a narrow band of green along the beach. Turkish pines, valonia oaks, olives, plane trees and cypresses grow there, each with its own leaves. You start on the ledge above a fishing village that reaches around to the harbour. Three small buildings by the harbour follow real ones or their time: a market porch like the hall of columns at Assos, a fountain house, and the tomb of Publius Varus from Assos. Across the water stand the temple of Athena at Assos, with its 6 by 13 columns, and the burial mound of Protesilaos. The real Assos lies a little south of the strait. The weapons, the time and most of the rules are the same as in the desert, with these differences:
+It is a bright, windy day in a strait shaped after the Dardanelles: low hills with scrub, olive rows and terraces, pale cliffs, and dark blue-green water covered in small ripples, turquoise along the beach, with thin lace of foam on the crests and round the rocks. Towering clouds stand over it, and a storm far off. No mountains rise behind the far shore, because there are none at the Dardanelles. Umbrella pines, holm oaks, olives, plane trees and cypresses grow there, each with its own leaves. Great rock stacks and natural arches stand far outside the boats' way.
+
+The merchant ship is a round Roman trader with painted bands and a carved, gilded goose at her stern. Her mast is snapped, and its yard and sail hang over the side. A small torn sail still stands at the bow. Arrows stick in her planks and boards cover her holes. Tacfarinas's galley is black and red, with a bronze ram, painted eyes and a crescent and sun on its sail.
+
+The lighthouse has three storeys, square, eight-sided and round, under a fire with a trail of smoke. The harbour has a stone quay, a warehouse, cranes and boats that rise and fall at their moorings. A bronze colossus with a burning torch guards the far side of its mouth.
+
+You start on the ledge above a fishing village that reaches around to the harbour. Three small buildings by the harbour follow real ones or their time: a market porch like the hall of columns at Assos, a fountain house, and the tomb of Publius Varus from Assos. Across the water a town with a theatre and a wall climbs to the temple of Athena at Assos, with its 6 by 13 columns, here a fifth larger, half ruined and on a terrace of great blocks. The burial mound of Protesilaos lies beside it. The round tomb on the cliff is like that of Caecilia Metella in Rome. The lighthouse, the colossus and the town are invented. The real Assos lies a little south of the strait. The weapons, the time and most of the rules are the same as in the desert, with these differences:
 
 - **The people.** Six passengers and two sailors are aboard, and the number on the ship's circle counts them. They share one fate: the ship arrives with all eight, or she is lost with all of them. The passengers stand on deck while it is quiet, hide in the cabin when a boat comes within about 48 metres, and come out again once she is safe. A bolt of yours that hits one of the eight costs the ship 10 health.
 - **The ship.** She drifts from the west, passes closest to you about halfway through the round and reaches the two beacons at the harbour's mouth when it ends. Then everyone is safe and you win. Her ring is her health. If it runs out, she sinks and the round is lost. The map shows her way as a dashed line. She recovers up to 28 health at the start of each wave. Each of your own bolts that hits her costs her 4 and breaks your streak.
@@ -495,7 +513,7 @@ It is a bright, windy day in a strait shaped after the Dardanelles: low hills, t
 | 3:07 | The blockade | Boats in pairs, archers and javelins between them, and three fire ships. |
 | 4:24 | Tacfarinas | The galley, two boats and a last fire ship on the way to the gate. |
 
-[strait.ts](src/strait.ts) holds the plan as plain numbers: the coast, the depth of the sea, the waves and the ship's way. [coast.ts](src/coast.ts) builds the scene, its buildings and its trees, [vessels.ts](src/vessels.ts) the ships and boats, [boats.ts](src/game/boats.ts) runs everything afloat and [foam.ts](src/game/foam.ts) draws the wakes and splashes. [water.ts](src/water.ts) draws the sea with the same shader as the river and the pools. Three long waves are added to its ripples. The shader and the boats work them out from the same list, so hulls ride the water you see without any fluid simulation. The rock, turf and pebbles are the photographs of the Mountain Gates.
+[strait.ts](src/strait.ts) holds the plan as plain numbers: the coast, the depth of the sea, the waves and the ship's way. [coast.ts](src/coast.ts) builds the scene, with cliffs from [crags.ts](src/crags.ts), plants from [foliage.ts](src/foliage.ts) and buildings from [monuments.ts](src/monuments.ts). [ship.ts](src/ship.ts) builds the merchant ship and [vessels.ts](src/vessels.ts) the other boats, on the measures in [hull.ts](src/hull.ts), [boats.ts](src/game/boats.ts) runs everything afloat and [foam.ts](src/game/foam.ts) draws the wakes and splashes. [water.ts](src/water.ts) draws the sea with the same shader as the river and the pools. Three long waves are added to its ripples. The shader and the boats work them out from the same list, so hulls ride the water you see without any fluid simulation. The rock, turf and pebbles are the photographs of the Mountain Gates.
 
 ## Built with AI
 
