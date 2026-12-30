@@ -1,8 +1,9 @@
 // One step of the world, and the clock that asks for it.
 import {ambience} from '../audio.ts';
-import {U, clamp, lerp, rnd} from '../core.ts';
+import {U, V, clamp, lerp, rnd} from '../core.ts';
 import {advance, pace as worldPace} from '../feel.ts';
-import {GREEN} from '../place.ts';
+import {flames} from '../monuments.ts';
+import {GREEN, SHIP} from '../place.ts';
 import {height} from '../world.ts';
 import {drawArrows, flyArrows, trails} from './bolts.ts';
 import {boats, drawBoats} from './boats.ts';
@@ -31,6 +32,8 @@ import {S, runTimers} from './state.ts';
 import {balStep, range} from './targets.ts';
 import {drawProps, villagers} from './villagers.ts';
 
+let flameList: ReturnType<typeof flames> | undefined;
+const lit: (typeof fx.fires)[number][] = [];
 // Sand on the wind and the brazier in the camp.
 function weather(dt: number) {
   if (!GREEN && rnd() < dt * 5) {
@@ -42,6 +45,13 @@ function weather(dt: number) {
     });
     fx.gust(x, z, wind);
   }
+  // The lighthouse and the beacons burn all day.
+  if (SHIP)
+    for (const [i, [x, y, z, size]] of (flameList ??= flames()).entries())
+      if (!(lit[i] && fx.fires.includes(lit[i]))) {
+        fx.fire(V(x, y, z), size, 1e9, size > 1 ? 2 : 1);
+        lit[i] = fx.fires.at(-1)!;
+      }
   if (rnd() < dt * 14) {
     const b = W.brazier;
     fx.p(1, b.x + rnd(-0.15, 0.15), b.y, b.z + rnd(-0.15, 0.15), 0.1, rnd(0.7, 1.4), 0, rnd(0.3, 0.6), 0.16, 0.05, 1, 1, 1, 0.8);

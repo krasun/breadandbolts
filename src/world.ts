@@ -29,6 +29,8 @@ export const deal=(s?: number)=>{if(s!==undefined)dice=s;return dice};
 // Shape something with dice of its own, then let the shared ones go by as often as its first version drew them, so that every
 // rock and solid after it stays where it was.
 export function apart(seed: number,draws: number,f: ()=>void){const keep=dice;dice=seed;f();dice=keep;while(draws--)lr()}
+// Whatever f draws from these dice does not count.
+export const uncounted=(f: ()=>void)=>{const d=dice;f();dice=d};
 // x,z,radius,height
 // At the Mountain Gates only the ledge, a crag beside the village and the rocks that hide newcomers. Its ridges are in pass().
 const MESAS=SHIP?[[0,6,30,15]]:GATES?[[0,6,30,15],[-62,-52,15,19],[78,-300,10,21],[-74,-268,9,18]]:[[0,6,30,15],[-60,-58,15,19],[-165,-150,44,50],[178,-190,52,62],[-250,-345,70,86],[255,-400,62,72],[-70,-600,60,58],[95,-660,90,100],[-350,-110,80,92],[340,-50,80,78],[75,150,60,46],[-95,160,70,58],

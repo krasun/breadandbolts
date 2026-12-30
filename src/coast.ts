@@ -2,16 +2,17 @@
 // and the grass are those of the Mountain Gates.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {V,fbm,noise} from './core.ts';
+import {V,fbm} from './core.ts';
 import {LIGHT,COARSE,ground,simplify,split} from './light.ts';
 import {solid,free,SOLIDS} from './bodies.ts';
 import {pools} from './water.ts';
 import {camp} from './camp.ts';
-import {Timber,amphora,coil,cord,crate,paint,sheet} from './wagons.ts';
+import {Timber,amphora,crate,sheet} from './wagons.ts';
 import {pennant} from './banners.ts';
 import {indexed} from './weld.ts';
 import {HOUSES,LOOK,PERCHES,doorstep} from './place.ts';
-import {BEACHES,FOUNTAIN,GATE,JETTY,MOLES,PORCH,SHRINE,SITES,STACKS,TEMPLE,TOMB,farShore,shore} from './strait.ts';
+import {BEACHES,GATE,JETTY,SITES,STACKS,farShore,shore} from './strait.ts';
+import {acropolis,built,dinghy,monuments} from './monuments.ts';
 import {clump,house} from './village.ts';
 import {faces,ranges,stacks} from './crags.ts';
 import {bush,grow} from './foliage.ts';
@@ -79,123 +80,9 @@ const chalk=()=>CHALK[lr(0,5)|0].clone().multiplyScalar(lr(.86,1.06));
 type Put=(k: Timber,x: number,z: number,ry?: number,dy?: number)=>void;
 type Stand=(x: number,z: number,ry?: number,dy?: number)=>unknown;
 
-// A ring of dressed stones with n sides.
-function course(M: Masonry,n: number,r: number,y: number,h: number,t: number,turn=0){
-  const wide=2*r*Math.tan(Math.PI/n);
-  for(let i=0;i<n;i++){const a=(i+turn)/n*6.2832,parts=Math.max(1,Math.round(wide/1.5));
-    for(let j=0;j<parts;j++){const u=(j+.5)/parts*wide-wide/2;M.box(wide/parts-.02,h-.015,t,{p:[Math.sin(a)*r+Math.cos(a)*u,y+h/2,Math.cos(a)*r-Math.sin(a)*u],r:[0,a,0],rough:.02,b:.04,out:.02,tint:chalk()})}}
-}
-// The lighthouse: a square foot, eight sides above it, a round top and a fire that burns by day too.
-function lighthouse(M: Masonry,stand: Stand,put: Put,x: number,z: number){
-  stand(x,z,.3);const H=.62;let y=-1;
-  for(let i=0;i<15;i++,y+=H)course(M,4,3.1-.03*i,y,H,.7);
-  M.box(6.9,.34,6.9,{p:[0,y+.15,0],tint:CHALK[2],rough:.02});y+=.32;
-  for(let i=0;i<10;i++,y+=H)course(M,8,2.05-.02*i,y,H,.55,.5*(i&1));
-  M.drum(2.5,2.4,.3,{p:[0,y,0],rows:1,tint:CHALK[2]});y+=.3;
-  for(let i=0;i<3;i++,y+=H)course(M,10,1.25,y,H,.4);
-  M.drum(1.65,1.6,.24,{p:[0,y,0],rows:1,tint:CHALK[1]});y+=.24;
-  const k=new Timber();for(let i=0;i<8;i++){const a=i/8*6.283;k.bar([Math.cos(a)*.6,y,Math.sin(a)*.6],[Math.cos(a)*1.05,y+.95,Math.sin(a)*1.05],.05,{c:0x3d3a38,m:.7,ro:.6,w:.6},6)}
-  for(const h of[.3,.9])k.tor(.6+.45*h,.05,{p:[0,y+h,0],r:[1.5708,0,0],c:0x3d3a38,m:.7,ro:.6,w:.6},18);
-  for(let i=0;i<9;i++)k.bar([lr(-.5,.5),y+.2,lr(-.5,.5)],[lr(-.4,.4),y+lr(.8,1.2),lr(-.4,.4)],.09,wood(DARK),6);
-  k.ball(.62,{p:[0,y+.62,0],s:[1,.8,1],c:0xff7a26,e:3.2,m:0,ro:1,w:0},12);
-  // A door towards the village.
-  k.box(1.2,2.1,.12,{p:[0,.75,3.18],...wood(DARK)});put(k,x,z,.3);
-  solid({x,z,hx:3.5,hz:3.5,ry:.3});OBST.push({x,z,r:4.4});
-  const g=height(x,z);COL.push({stone:true,x,z,r:3.3,y0:g-1,y1:g+9},{stone:true,x,z,r:2.1,y0:g+8,y1:g+15});
-}
-// One of the two beacons at the harbour's mouth: a squat stone foot with a fire basket and a flag.
-function beacon(M: Masonry,stand: Stand,put: Put,[x,z]: XZ,ry: number){
-  stand(x,z,ry);let y=-2.4;const H=.62;
-  for(let i=0;i<9;i++,y+=H)course(M,4,1.75-.03*i,y,H,.7);
-  M.box(3.7,.28,3.7,{p:[0,y+.12,0],tint:CHALK[2],rough:.02});y+=.26;
-  const k=new Timber(),iron={c:0x3d3a38,m:.7,ro:.6,w:.6};k.bar([0,y-.1,0],[0,y+.8,0],.09,iron,7);k.cyl(.5,.24,.5,{p:[0,y+1,0],...iron},9);k.ball(.42,{p:[0,y+1.35,0],s:[1,.9,1],c:0xff7a26,e:3,m:0,ro:1,w:0},10);
-  k.bar([1.2,y-.2,1.2],[1.2,y+4.2,1.2],.06,wood(WOOD),8);
-  pennant(k,[1.2,y+4.15,1.2],{l:3.6,w:.95});put(k,x,z,ry);
-  solid({x,z,hx:2,hz:2,ry});const g=height(x,z);COL.push({stone:true,x,z,r:1.95,y0:g-3,y1:g+3.6})
-}
-// The ribs and planks of a ship that never made it.
-function wreck(put: Put,x: number,z: number){
-  const k=new Timber();
-  for(let i=0;i<9;i++){const u=-6+i*1.5,b=1.9*Math.sqrt(1-(u/8)**2);for(const e of[-1,1]){const top=lr(1.1,2.5)*(e<0?1:.7);k.tube([[0,-.7,u],[e*b*.7,-.45,u],[e*b*1.05,.5,u+.05],[e*b*1.18,top,u+.1]],.10,wood(i%3?DARK:WOOD),10)}}
-  k.bar([0,-.75,-7],[0,-.6,6.6],.16,wood(DARK),8);k.bar([0,-.6,6.6],[0,2.3,8.2],.14,wood(DARK),8);
-  for(let j=0;j<5;j++)for(const e of[-1,1]){const a=-6+lr(0,2),b=lr(-1,5);k.box(.06,.26,b-a,{p:[e*(1.45+j*.10),-.3+j*.34,(a+b)/2],r:[0,0,e*-.35],...wood([WOOD,PALE,DARK][j%3])})}
-  k.bar([.3,-.4,-1],[3.6,3.9,-3.2],.13,wood(WOOD,{r2:.09}),8);cord(k,[[3.6,3.8,-3.2],[2.6,1.6,-1],[2.2,.2,2]],.02,{c:ROPE},14,4);
-  put(k,x,z,.9,-height(x,z)+.1)
-}
-// A fishing boat pulled up on the beach, lying on its side.
-export function dinghy(k: Timber,long: number,c=0x3d6a78){
-  const L=long/2,B=long*.17,n=LIGHT?6:14,skinOf=(e: number,flip: boolean,inset: number)=>sheet((u,v)=>{const z=(u*2-1)*L,b=(B-inset)*Math.sqrt(Math.max(0,1-Math.abs(u*2-1)**2.6)),a=v*1.45;return[e*b*Math.sin(a)**.8,.62*(1-Math.cos(a))+.24*Math.abs(u*2-1)**3+inset*.6,z]},n*2,6,flip);
-  for(const e of[-1,1]){k.add(skinOf(e,e>0,0),{c,m:0,ro:.8,w:.02});k.add(skinOf(e,e<0,.05),wood(PALE,{w:.02}));}
-  for(const e of[-1,1])k.tube(Array.from({length:9},(_,i)=>{const u=i/8*2-1;return[e*(B+.01)*Math.sqrt(Math.max(0,1-Math.abs(u)**2.6)),.60+.24*Math.abs(u)**3,u*L]}),.045,wood(WOOD),24);
-  for(const u of[-.42,.02,.45])k.box(B*1.75,.045,.24,{p:[0,.36,u*L],...wood(PALE)})
-}
 function boatOnBeach(put: Put,x: number,z: number,ry: number,c: number){
   const k=new Timber();dinghy(k,4.8,c);const m=new T.Matrix4().makeRotationZ(.42);for(const g of k.g)g.applyMatrix4(m);
   put(k,x,z,ry,.02);solid({x,z,hx:.95,hz:2.35,ry,top:1.1});for(const o of[-1.3,0,1.3])COL.push({x:x+Math.sin(ry)*o,z:z+Math.cos(ry)*o,r:.7,y0:height(x,z)-1,y1:height(x,z)+1.05});OBST.push({x,z,r:2.2})
-}
-
-// ---------- buildings of the time ----------
-const TILE=0xa5573a,ANDESITE=0xb3a48c;
-const flat=(c: number,o={})=>({c,m:0,ro:.92,w:.02,...o});
-// A pitched roof over w by d, its ridge along x, with a gable at either end.
-function pitched(k: Timber,w: number,d: number,rise: number,y: number,gable: number){
-  const a=w/2,b=d/2,g=new T.BufferGeometry(),P: number[]=[],quad=(...q: number[][])=>{for(const i of[0,1,2,0,2,3])P.push(...q[i])};
-  for(const e of[-1,1]){const q=[[-a*e,y,b*e],[a*e,y,b*e],[a*e,y+rise,0],[-a*e,y+rise,0]];quad(...q)}
-  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(Array.from({length:12},(_,i)=>i));g.computeVertexNormals();k.add(g,flat(TILE));
-  const t=new T.BufferGeometry(),u=a-.35;t.setAttribute('position',new T.Float32BufferAttribute([u,y,b,u,y,-b,u,y+rise,0,-u,y,-b,-u,y,b,-u,y+rise,0],3));t.setIndex([0,1,2,3,4,5]);t.computeVertexNormals();k.add(t,flat(gable));
-  // cover tiles down the slope, and the eaves
-  const n=LIGHT?0:Math.round(w/1.1);for(let i=0;i<=n;i++)for(const e of[-1,1])k.bar([-a+i*w/n,y+.05,b*e],[-a+i*w/n,y+rise+.05,0],.09,flat(0x94492f),4);
-  k.bar([-a,y+rise,0],[a,y+rise,0],.2,flat(0x94492f),6)
-}
-const column=(k: Timber,x: number,y: number,z: number,h: number,r: number,c=ANDESITE)=>{k.cyl(r*.76,r,h-r,{p:[x,y+(h-r)/2,z],...flat(c)},LIGHT?6:12);k.cyl(r*1.25,r*.8,r*.5,{p:[x,y+h-r*.75,z],...flat(c)},LIGHT?6:12);k.box(r*2.7,r*.5,r*2.7,{p:[x,y+h-r*.25,z],...flat(c)})};
-// The temple of Athena at Assos, about 530 BC: 6 by 13 Doric columns of the local stone, 4.78 m high, on 30.3 by 14 m.
-function temple(put: Put){
-  const k=new Timber(),W=30.31,D=14.03,H=4.78;
-  for(let i=0;i<2;i++)k.box(W+1.4-i*.7,i?.3:2.6,D+1.4-i*.7,{p:[0,i?.45:-1,0],...flat([0x9c8f7a,ANDESITE][i])});
-  for(let i=0;i<13;i++)for(let j=0;j<6;j++)if(!i||i===12||!j||j===5)column(k,-W/2+.55+i*(W-1.1)/12,.6,-D/2+.55+j*(D-1.1)/5,H,.457);
-  k.box(22.4,H,7.97,{p:[-.6,.6+H/2,0],...flat(0xd9ccb2)});k.box(.1,3.8,2,{p:[10.62,2.5,0],...flat(0x2a1c12)});
-  k.box(W-.1,.85,D-.1,{p:[0,.6+H+.42,0],...flat(ANDESITE)});k.box(W-.2,.8,D-.2,{p:[0,.6+H+1.24,0],...flat(0xcfc0a2)});
-  // the blocks between the reliefs
-  if(!LIGHT)for(const [n,L,q] of[[24,W,D/2],[10,D,W/2]])for(let i=0;i<=n;i++)for(const e of[-1,1]){const u=-L/2+.3+i*(L-.6)/n;k.box(L===W?.5:.12,.78,L===W?.12:.5,{p:L===W?[u,.6+H+1.24,e*q]:[e*q,.6+H+1.24,u],...flat(0x3f5f78)})}
-  k.box(W+.9,.3,D+.9,{p:[0,.6+H+1.8,0],...flat(ANDESITE)});pitched(k,W+.9,D+.9,2.1,.6+H+1.95,0xd3c4a6);
-  put(k,TEMPLE.x,TEMPLE.z)
-}
-// A market porch, a small copy of the hall of columns at Assos.
-function porch(put: Put){
-  const k=new Timber(),{x,z,ry}=PORCH,L=11,D=4.6,F=-D/2+.4,c=0xd8c7a4;
-  for(let i=0;i<2;i++)k.box(L+1-i*.6,i?.2:1.5,D+1-i*.6,{p:[0,i?.12:-.73,0],...flat([0xa99a82,0xcbbda3][i])});
-  const wash=(q: T.Color,a: number,b: number,d: number)=>q.multiplyScalar(.82+.26*noise((a+d)*.7,Math.floor(b/.5)*1.9));
-  k.box(L,2.7,.42,{p:[0,1.55,D/2-.25],...flat(0xcbb48c)});paint(k,wash);for(const e of[-1,1]){k.box(.42,2.7,D-1.4,{p:[e*(L/2-.21),1.55,.45],...flat(0xcbb48c)});paint(k,wash)}
-  for(let i=0;i<6;i++)column(k,-L/2+.4+i*(L-.8)/5,.2,F,2.7,.2,c);
-  k.box(L,.3,.5,{p:[0,3.05,F],...flat(c)});pitched(k,L+.8,D+.8,1.05,3.18,c);
-  for(let i=0;i<3;i++){const u=-3.4+i*3.4;k.box(1.7,.08,.8,{p:[u,1.0,.4],...wood(PALE)});for(const e of[-.7,.7])k.bar([u+e,.2,.4],[u+e,1,.4],.05,wood(DARK),6);for(let j=0;j<7;j++)k.ball(.1,{p:[u-.6+j*.2,1.12,.3+.18*(j&1)],c:[0xc2571f,0x8a9a3a,0x7a2f4a][i],m:0,ro:.8,w:.02},7);amphora(k,u+1.3,.2,.9,.95,[.05,i,.05])}
-  put(k,x,z,ry);solid({x,z,hx:L/2+.5,hz:D/2+.5,ry});const s=Math.sin(ry),q=Math.cos(ry);for(let i=0;i<5;i++){const u=-4.4+i*2.2;COL.push({stone:true,x:x+u*q+1.4*s,z:z-u*s+1.4*q,r:1.15,y0:height(x,z)-1,y1:height(x,z)+3.6})}
-}
-// Water from the hills runs into a stone basin under a little roof.
-function fountain(put: Put){
-  const k=new Timber(),{x,z,ry}=FOUNTAIN,c=0xcdbd9c;k.box(3.6,1.2,2.6,{p:[0,-.42,0],...flat(0xa99a82)});k.box(3.2,2.5,.4,{p:[0,1.4,.9],...flat(c)});paint(k,(q,a,b)=>q.multiplyScalar(.82+.26*noise(a*.9,Math.floor(b/.42)*1.9)));
-  for(const e of[-1,1]){k.box(.36,2.5,1.1,{p:[e*1.42,1.4,.35],...flat(c)});column(k,e*1.4,.18,-.95,2.45,.15,0xd8c7a4)}
-  for(const [w,d,u,v] of[[2.4,.16,0,-.6],[2.4,.16,0,.55],[.16,1.2,-1.12,0],[.16,1.2,1.12,0]])k.box(w,.62,d,{p:[u,.48,v],...flat(0xbcae96)});k.box(2.2,.04,1.1,{p:[0,.68,0],c:0x2f6470,m:.1,ro:.12,w:0});
-  for(const e of[-.6,.6]){k.ball(.15,{p:[e,1.35,.66],s:[1,1,.8],c:0x8a6a35,m:.7,ro:.45,w:.3},10);k.bar([e,1.3,.52],[e,.68,.28],.025,{c:0xb9d6dc,m:.1,ro:.1,w:0},5)}
-  k.box(3.4,.22,2.5,{p:[0,2.72,0],...flat(0xd8c7a4)});pitched(k,3.7,2.8,.75,2.83,c);amphora(k,-1.5,.15,-1.5,1,[.05,1,.05]);amphora(k,1.1,.15,-1.6,.9,[.05,2,.05]);
-  put(k,x,z,ry);solid({x,z,hx:1.9,hz:1.5,ry});COL.push({stone:true,x,z,r:1.5,y0:height(x,z)-1,y1:height(x,z)+3.2})
-}
-// The tomb of Publius Varus at Assos, 1st century BC: a plain block of the local stone under a tall curved roof, with benches in
-// front for those who came to remember him.
-function memorial(M: Masonry,stand: Stand,put: Put){
-  const {x,z,ry}=SHRINE,k=new Timber(),H=.52;stand(x,z,ry);
-  M.box(4.6,1.2,4.6,{p:[0,-.4,0],tint:CHALK[1],rough:.03});for(let i=0;i<5;i++)course(M,4,1.62,.2+i*H,H,.55);M.box(3.9,.26,3.9,{p:[0,2.92,0],tint:CHALK[2],rough:.02});
-  for(let i=0;i<6;i++){const w=3.2*(1-i/6)**.62;M.box(w,.36,w,{p:[0,3.22+i*.35,0],tint:chalk(),rough:.03})}
-  k.box(.95,1.75,.12,{p:[0,1.08,-1.66],...flat(0x2b1c12)});k.box(1.3,.2,.2,{p:[0,2.05,-1.68],...flat(0xd8c7a4)});k.ball(.2,{p:[0,5.45,0],s:[1,1.3,1],...flat(0xd8c7a4)},10);
-  for(const e of[-1,1])M.box(.5,.45,2,{p:[e*1.7,.35,-3.2],tint:chalk(),rough:.03});put(k,x,z,ry);
-  solid({x,z,hx:2.2,hz:2.2,ry});COL.push({stone:true,x,z,r:1.8,y0:height(x,z)-1,y1:height(x,z)+4.6})
-}
-// The mound of Protesilaos, the first Greek to die at Troy. Such mounds stood near the shore for sailors to see.
-function tomb(M: Masonry,stand: Stand){
-  const {x,z,r}=TOMB,n=LIGHT?16:30;
-  for(let i=0;i<n;i++){const a=i/n*6.283,u=x+Math.sin(a)*r,v=z+Math.cos(a)*r;stand(u,v,a);M.box(3.2,1.2,.9,{p:[0,.25,0],rough:.07,b:.07,tint:chalk()})}
-  stand(x,z,.1);M.box(2.4,.6,1.7,{p:[0,.1,0],tint:CHALK[1],rough:.03});M.box(1.5,4.2,.5,{p:[0,2.4,0],tint:CHALK[2],rough:.02});M.box(1.9,.4,.75,{p:[0,4.7,0],tint:CHALK[0],rough:.02});
-  COL.push({stone:true,x,z,r:.7,y0:height(x,z)-.5,y1:height(x,z)+4});solid({x,z,r:1.4})
 }
 
 // ---------- trees ----------
@@ -259,7 +146,7 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
   const tilt=(x: number,z: number,y: number)=>Math.hypot(terrain(x+.8,z)-y,terrain(x,z+.8)-y)/.8;
   const inst=(g: T.BufferGeometry,m: T.Material,list: T.Matrix4[],size=120,cast=true)=>{
     if(m===loose&&LIGHT){const n=g.attributes.position.count;g.setAttribute('aOcc',new T.BufferAttribute(new Float32Array(n),1));g.setAttribute('aCl',new T.BufferAttribute(new Float32Array(n*3),3))}
-    const patch=new Map<string,T.Matrix4[]>();for(const k of list){const e=k.elements,q=size?Math.floor(e[12]/size)+','+Math.floor(e[14]/size):'';(patch.get(q)||patch.set(q,[]).get(q)!).push(k)}
+    const patch=new Map<string,T.Matrix4[]>();for(const k of list){const e=k.elements;if(list.length>1&&built(e[12],e[14]))continue;const q=size?Math.floor(e[12]/size)+','+Math.floor(e[14]/size):'';(patch.get(q)||patch.set(q,[]).get(q)!).push(k)}
     for(const L of patch.values()){const q=new T.InstancedMesh(g,m,L.length);L.forEach((k,i)=>q.setMatrixAt(i,k));q.castShadow=cast;q.receiveShadow=!LIGHT;q.computeBoundingSphere();q.userData.scatter=true;q.userData.small=!!g.attributes.aW||list.length>1500;scene.add(q)}};
   const scatter=(n: number,f: (c: number)=>false | [x: number,z: number,s: number,sink?: number,flat?: number,thin?: number])=>{const a: T.Matrix4[]=[];for(let t=0;t<n*14&&a.length<n;t++){const p=f(a.length);if(!p)continue;const [x,z,s,sink=0,flat=0,thin=1]=p;d.position.set(x,(z<-262||Math.abs(x)>140?terrain:height)(x,z)-sink,z);d.rotation.set(flat*lr(-.3,.3),lr(0,6.283),flat*lr(-.3,.3));d.scale.set(s*lr(.85,1.2)*thin,s*lr(.8,1.15),s*lr(.85,1.2)*thin);d.updateMatrix();a.push(d.matrix.clone())}return a};
   // Where raiders find cover on the beach: boats pulled ashore, walls and stacked cargo. [x, z, kind]
@@ -273,27 +160,7 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
   const still: [T.BufferGeometry,T.Matrix4][]=[],put: Put=(k,x,z,ry=0,dy=0)=>{still.push([LIGHT?simplify(k.done(),.07*COARSE):indexed(k.done()),new T.Matrix4().makeRotationY(ry).setPosition(x,height(x,z)+dy,z)])};
   const M=new Masonry(),stand: Stand=(x,z,ry=0,dy=0)=>M.m.makeRotationY(ry).setPosition(x,height(x,z)+dy,z);
   HOUSES.forEach((o,n)=>house(o,n,M,stand,put));
-  lighthouse(M,stand,put,-107,-96);
-  beacon(M,stand,put,GATE[0],.35);beacon(M,stand,put,GATE[1],.35);
-  wreck(put,-41,-104);
-  porch(put);fountain(put);memorial(M,stand,put);tomb(M,stand);
-  // The moles are faced with blocks and end in the beacons.
-  const quay=([[a,b],[c,e]]: [XZ,XZ],half: number,top: number)=>{const L=Math.hypot(c-a,e-b),ry=Math.atan2(c-a,e-b);M.m.makeRotationY(ry).setPosition(a,0,b);
-    for(let s=0;s<L;s+=1.55)for(const q of[-1,1])for(let j=0;j<3;j++)M.box(.8,.78,1.52,{p:[q*(half+.12*(2-j)),top-.42-j*.8,s+.77+(j&1)*.6],rough:.05,b:.06,tint:chalk(),stain:.4,floor:0})};
-  quay(MOLES[0],2.2,2.2);quay(MOLES[1],2.2,2.2);
-  // ---------- the pier ----------
-  {const [[x,z0],[,z1]]=JETTY,L=z0-z1,k=new Timber(),y=2.02;
-   for(let i=0;i<L/.32;i++)k.box(3.5+lr(-.12,.12),.075,.295,{p:[lr(-.05,.05),y,-i*.32],...wood([WOOD,PALE,0x7a5a3a][i%3])});
-   for(let i=0;i<=L/3.2;i++)for(const e of[-1,1]){k.bar([e*1.72,-3,-i*3.2],[e*1.72,y+(i%2?.55:.95),-i*3.2],.13,wood(DARK),8);if(i%2===0)coil(k,[e*1.72,y+.25,-i*3.2],[e*1.72,y+.5,-i*3.2],.14,.022,4)}
-   for(const e of[-1,1])k.bar([e*1.6,y-.16,.3],[e*1.6,y-.16,-L],.09,wood(DARK),6);
-   // the platform at its end, and what waits there to be loaded
-   for(let i=0;i<24;i++)k.box(7.2*Math.sqrt(1-((i-11.5)/13.5)**2),.075,.295,{p:[0,y+.01,-L-3.6+i*.31],...wood([PALE,WOOD,0x7a5a3a][i%3])});
-   still.push([LIGHT?simplify(k.done(),.07*COARSE):indexed(k.done()),new T.Matrix4().setPosition(x,0,z0)])}
-  // nets drying, jars and crates between the houses and the water
-  for(const [x,z,ry] of [[-11,-60.5,.2],[13,-60,-.25],[33,-61,.1]]){const k=new Timber();for(const u of[-2.4,0,2.4])k.bar([u,-.3,0],[u+lr(-.05,.05),1.9,0],.055,wood(DARK),6);k.bar([-2.6,1.8,0],[2.6,1.84,0],.035,wood(PALE),6);
-    for(let i=0;i<=13;i++)cord(k,[[-2.4+i*.37,1.8,0],[-2.3+i*.35,1.0-.12*Math.sin(i*.24*3),.16],[-2.4+i*.37,.12,.32]],.010,{c:0x8f8a6a},6,3);for(let j=0;j<8;j++)cord(k,Array.from({length:7},(_,i)=>[-2.4+i*.8,1.62-j*.2-.06*Math.sin(i*1.6),.02+j*.04]),.010,{c:0x8f8a6a},12,3);
-    for(let i=0;i<7;i++)k.ball(.075,{p:[-2.3+i*.76,.10,.33],c:0xb4623a,m:0,ro:.8,w:.02},8);put(k,x,z,ry);solid({x,z,hx:2.6,hz:.2,ry,top:1.8})}
-  for(const [x,z] of [[6.4,-58.5],[7,-58.9],[-9,-57],[29.5,-58],[-28,-60],[48.5,-60]]){const k=new Timber();amphora(k,0,-.05,0,lr(.85,1.05),[lr(-.08,.08),lr(0,6),lr(-.08,.08)]);amphora(k,.5,-.05,.2,.9,[lr(-.08,.08),lr(0,6),1.5]);crate(k,.8,.5,.6,[-.8,.25,.1],lr(0,3),lr(0,5)|0);put(k,x,z);solid({x:x-.2,z,r:.85,top:.9})}
+  monuments(M,still,put);
 
   // ---------- cover on the beach ----------
   COVER.forEach(([x,z,kind],n)=>{const ry=lr(-.3,.3);
@@ -312,13 +179,7 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
   // ---------- the ledge ----------
   M.m.identity();for(let i=0;i<34;i++){const x=-11+i*.68,z=-14.2+Math.abs(x)*.12+lr(-.12,.12),y=height(x,z);for(let l=0;l<2;l++)M.box(lr(.62,.8),.33,lr(.42,.56),{p:[x+(l%2)*.3,y+.13+l*.31,z+lr(-.05,.05)],r:[lr(-.05,.05),lr(-.2,.2),lr(-.05,.05)],b:.05,rough:.045,chip:.35,tint:chalk()})}
   out.brazier=camp(skin,scene,height,6,-3,-.35);
-  // ---------- a few houses on the far shore, and the temple above them ----------
-  {const k=new Timber(),lots: XZ[]=[];for(let i=0;i<400&&lots.length<22;i++){const x=lr(-88,60),z=farShore(x)-8-30*lr()**1.5;if(height(x,z)<.7||height(x,z)>9||lots.some(([a,b])=>Math.hypot(a-x,b-z)<8)||SITES.some(([a,b,r])=>Math.hypot(a-x,b-z)<r+4))continue;
-     lots.push([x,z]);const n=lots.length,w=lr(5,7.5),h=lr(2.5,3.4),e=lr(4.2,5.4),t=new Timber(),wash=[0xe3d6ba,0xd6c39d,0xe9e1d0,0xcbb48c][n%4];
-     t.box(w,h+2,e,{p:[0,h/2-1,0],...flat(wash)});t.box(1,1.9,.1,{p:[lr(-1.2,1.2),.95,e/2+.02],...flat([0x4b3423,0x2f5a63][n%2])});for(const u of[-1,1])t.box(.55,.6,.1,{p:[u*w*.36,1.75,e/2+.02],...flat(0x2b1c12)});pitched(t,w+.7,e+.8,1.05,h,wash);
-     const m=new T.Matrix4().makeRotationY(lr(-.45,.45)).setPosition(x,height(x,z),z);for(const g of t.g)g.applyMatrix4(m);k.g.push(...t.g)}
-   still.push([LIGHT?simplify(k.done(),.4*COARSE):indexed(k.done()),new T.Matrix4()])}
-  temple(put);
+  acropolis(still);
   {const m=new T.Mesh(LIGHT?simplify(M.geometry(),(_x,_y,z: number)=>(z<-100?.4:.10)*COARSE):M.geometry(),skin('stone') as T.MeshStandardMaterial);m.castShadow=m.receiveShadow=true;if(LIGHT)split(scene,m,m.material);else tiles(scene,m,40)}
 
   // The worker that shapes the sea does the cliffs as well, and what it made comes in here.

@@ -152,7 +152,7 @@ function bakeGround(r:T.WebGLRenderer){
 // Shared material for every machine/prop. aMat = roughness, metalness, emissive, wear.
 // A negative emissive is a grain code from wagons.js: the direction of the fibre and the
 // heart of the log it was cut from. Wear then names the stuff: .09 reed, .11 wound rope,
-// .115 straight rope, .12 linen, .121 linen with the sun behind it, .122 the lit side of a hood, .135 clay, .145 to .17
+// .022 cut stone and plaster, .115 straight rope, .12 linen, .121 linen with the sun behind it, .122 the lit side of a hood, .135 clay, .145 to .17
 // timber, where the part above .16 is a worn edge and .158 takes no dust. Timber without a code gets a guess.
 // Emissive between -.5 and 0 is how far a flag, tail or ear sways, in units of 0.4 m.
 // Between -1 and -.5 it is cloth in the wind (see banners.ts): waves run away from the pole and down, and turn the shading with them.
@@ -285,7 +285,9 @@ export function hullMat(o:T.MeshStandardMaterialParameters={}):T.Material{if(LIG
         }else{g3=TP(6.3);ln=dot((texture2D(pL,vO.yz*3.1)*bw.x+texture2D(pL,vO.xz*3.1)*bw.y+texture2D(pL,vO.xy*3.1)*bw.z).rgb,vec3(1.));ln=clamp((ln-1.15)*1.6+.5,0.,1.);}
         diffuseColor.rgb*=(.72+.5*ln)*(.70+.55*g3.r)*(.90+.20*g3.a);
       }else if(vM.y>.01)g3=TP(6.3);
-      diffuseColor.rgb*=mix(1.,.62+.76*g2.r,wood||rope||reed?.28:.75);
+      // Cut stone and plaster (.022): broad stains and streaks of rain in place of the fine grain, which would show as a pattern on a large wall.
+      bool wide=plain&&!coded&&abs(w-.022)<.0008;if(wide){vec4 g0=TP(.043);float run=texture2D(tN,vec2((vO.x+vO.z)*.27,vO.y*.024)).r;diffuseColor.rgb*=(.66+.46*g0.r+.24*g1.r)*mix(1.,.74,smoothstep(.52,.70,run)*(1.-bw.y))*(.93+.14*g2.a);rel=g2.r*.006+g1.r*.012;}
+      diffuseColor.rgb*=mix(1.,.62+.76*g2.r,wide?.12:wood||rope||reed?.28:.75);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.20,.085,.045),vec3(.40,.17,.08),g2.a),chip*.85);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.52,.44),rust*.5);
       // Warm alloys keep a burnished edge. Patina dulls the recesses.

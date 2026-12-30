@@ -243,7 +243,7 @@ export class FX{
     for(let i=0;i<18;i++){const a=own(0,6.28),v=own(1.5,6);this.p(0,p.x,g+.1,p.z,Math.cos(a)*v,own(3,8),Math.sin(a)*v,own(.7,1.5),own(.03,.09),.03,.40,.27,.19,1,CLOD)}
     this.throw(p,g,5,1)
   }
-  // `lone` fires are spills. They burn on their own random numbers and carry no lamp.
+  // `lone` fires are spills. They burn on their own random numbers and carry no lamp. 2 is a beacon, with a long trail of smoke.
   fire(o: T.Vector3,s: number,t: number,lone?: number){this.fires.push({o,s,t,a:0,lone})}
   step(dt: number,cam: T.PerspectiveCamera){for(const l of this.lights){const i=l.userData.i||0;l.userData.i=i*Math.exp(-dt*(i>45?7:2.6));l.intensity=l.userData.i*(.9+.1*Math.sin(U.time.value*41))}
     this.frags=this.frags.filter(q=>{q.t+=dt;q.a+=dt;q.vy-=9.8*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;
@@ -252,7 +252,7 @@ export class FX{
       if(q.y>floor(q.x,q.z)&&q.t<2.5)return true;
       if(q.oil)this.fire(V(q.x,floor(q.x,q.z),q.z),own(.12,.24),own(1.6,4.5),1);return false});
     this.fires=this.fires.filter(f=>{f.t-=dt;f.a+=dt;while(f.a>.07){f.a-=.07;const R=f.lone?own:rnd,s=f.s*clamp(f.t/6,f.lone?.6:.3,1),o=f.o;this.p(1,o.x+R(-.9,.9)*s,o.y+R(.2,.8)*(f.s>.5?.3:.1),o.z+R(-.9,.9)*s,.4,R(1.6,3.4)*s*.6,.2,R(.5,1.1),.62*s,.34*s,1,1,1,.95,f.lone?LICK:{d:.4});
-        if(R()<.55&&!(f.lone&&own(0,1)<.5))this.p(0,o.x+R(-.5,.5)*s,o.y+1.8*s,o.z,R(.8,1.8)*.5,R(2.2,3.8)*s,R(-.3,.5),R(5,9)*(f.lone?.3:1),.62*s,R(4,6.5)*s*.8,.052,.044,.042,.86,f.lone?{d:.12,own,w:1.7}:{d:.12,w:1.7});
+        if(R()<.55&&!(f.lone&&own(0,1)<.5))this.p(0,o.x+R(-.5,.5)*s,o.y+1.8*s,o.z,R(.8,1.8)*.5,R(2.2,3.8)*s,R(-.3,.5),R(5,9)*(f.lone===1?.3:1),.62*s,R(4,6.5)*s*.8,.052,.044,.042,.86,f.lone?{d:.12,own,w:1.7}:{d:.12,w:1.7});
         if(f.lone)continue;
         // Low flames spread at the foot, one tall lick stands in the middle.
         this.p(1,o.x+own(-1.2,1.2)*s,o.y,o.z+own(-1.2,1.2)*s,.3,own(.3,1)*s,.1,own(.35,.7),.38*s,.2*s,1,1,1,1,LICK);
