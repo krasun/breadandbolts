@@ -206,11 +206,8 @@ export function send(i: number) {
 function sendDue() {
   while (S.sent < WAVES.length && S.clock >= startOf(S.sent, S.trained) - NOTICE) send(S.sent++);
 }
-function title(i: number) {
-  const [, name, , note] = WAVES[i];
-  say(name, note ? 9 : 5, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
-}
 export function wave(i: number) {
+  const [, title, , note] = WAVES[i];
   if (i > 0) {
     muster(true);
     stackLogs();
@@ -220,7 +217,7 @@ export function wave(i: number) {
   }
   S.wave = i;
   S.q = S.q.filter(q => q.wave >= i);
-  title(i);
+  say(title, note ? 9 : 5, ['I', 'II', 'III', 'IV', 'V'][i] + '.', note);
   order(i ? 'hold' : 'road', STATION);
   if (SHIP && !i) sayNext('Boats', 'Shoot the man at the steering oar and the boat runs wild.', () => S.wave === 0);
   if (SHIP && i === 1) sayNext('Hooks on the rail', 'Shoot the hook and the whole boat falls behind.', () => S.wave === 1);
@@ -332,8 +329,8 @@ export function begin(first?: boolean) {
     if (S.trained) invade();
     else {
       approach();
+      present();
     }
-    present(S.trained ? () => title(0) : null);
     started(replay);
     track.currentTime = 0;
     if (!played()) {

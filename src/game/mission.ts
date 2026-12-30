@@ -1,5 +1,6 @@
 // The opening of a round. The camera starts close to what you protect and says what to do, then draws back to your place, and
 // the arbalest comes up from below. Any key or click skips it, and people who asked for less motion only get the words.
+// Only newcomers see it: once practice is over for a player, so is this.
 import * as T from 'three';
 import {V, lerp, sstep} from '../core.ts';
 import {GATES, SAY, SHIP} from '../place.ts';
@@ -12,14 +13,11 @@ import {cam} from './stage.ts';
 import {S, TEST, reduced} from './state.ts';
 
 const {hold, fly, rise} = INTRO;
-// What is still to be said once the view is yours.
-let then: (() => void) | null = null;
-export function present(after: (() => void) | null, show = !TEST && !reduced.matches) {
+export function present(show = !TEST && !reduced.matches) {
   if (!show) {
-    if (!after) say(SAY.protect, 6, '', SAY.goal);
+    say(SAY.protect, 6, '', SAY.goal);
     return;
   }
-  then = after;
   S.intro = hold + fly;
   document.body.classList.add('cine', 'intro');
   cut();
@@ -33,8 +31,7 @@ export function endIntro(skipped = false) {
   if (skipped) {
     cut();
     say(SAY.protect, 3.5, '', SAY.goal);
-  } else then?.();
-  then = null;
+  }
 }
 // How far from it the camera starts, how high, and what it looks at.
 const [FAR, HIGH, AT] = SHIP ? [15, 8, V(0, 2, 0)] : GATES ? [17, 5.2, V(-5, 1.6, 3)] : [13, 4.2, V(-1, 1.3, 0)];
