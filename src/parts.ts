@@ -2,6 +2,8 @@
 import * as T from 'three';
 import {Kit,clamp,lerp,V} from './core.ts';
 import {bowGeo,xbowGeo,arrowGeo} from './weapons.ts';
+import {vexillum} from './banners.ts';
+import {Timber} from './wagons.ts';
 import type {XYZ} from './types.ts';
 // Flat paint for a curved board: a ribbon through pts, wide as w(t), laid on height z(x,y).
 const ribbon=(pts: number[][],w: (t: number)=>number,z: (x: number,y: number)=>number)=>{const g=new T.PlaneGeometry(1,1,1,pts.length-1),p=g.attributes.position;pts.forEach(([x,y],i: number)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,h=w(i/(pts.length-1))*.5,u=-(b[1]-a[1])/l*h,v=(b[0]-a[0])/l*h;for(const e of[0,1]){const X=x+(e?-u:u),Y=y+(e?-v:v);p.setXYZ(i*2+e,X,Y,z(X,Y))}});g.computeVertexNormals();return g};
@@ -12,10 +14,10 @@ export function parts(){const o={} as {plate: T.BufferGeometry; gilt: T.BufferGe
   o.plate=k.done();
   // The standard-bearer: the same harness gilded, and a tall pole with discs, a hand and a red banner.
   {const g=o.plate.clone(),c=g.attributes.color,t=new T.Color();for(let i=0;i<c.count;i++){t.fromBufferAttribute(c,i);const l=Math.min(1.5,(t.r+t.g+t.b)*1.15);c.setXYZ(i,.98*l,.64*l,.17*l)}o.gilt=g;
-   const gold={c:0xf2bd45,m:.8,ro:.26,w:.05};k=new Kit();k.bar([0,-1.25,0],[0,1.62,0],.018,{c:0x5f3a20,m:0,ro:.7,w:.2},9);k.add(new T.ConeGeometry(.026,.14,8),{p:[0,-1.31,0],r:[Math.PI,0,0],...gold});
-   for(const y of[.42,.72,1.02]){k.cyl(.125,.125,.022,{p:[0,y,.016],r:[1.5708,0,0],...gold},24);k.tor(.125,.013,{p:[0,y,.016],...gold},24);k.ball(.036,{p:[0,y,.032],...gold},10)}
+   const gold={c:0xf2bd45,m:.8,ro:.26,w:.05};k=new Timber();k.bar([0,-1.25,0],[0,1.62,0],.018,{c:0x5f3a20,m:0,ro:.7,w:.2},9);k.add(new T.ConeGeometry(.026,.14,8),{p:[0,-1.31,0],r:[Math.PI,0,0],...gold});
+   for(const y of[.24,.54,.84]){k.cyl(.125,.125,.022,{p:[0,y,.016],r:[1.5708,0,0],...gold},24);k.tor(.125,.013,{p:[0,y,.016],...gold},24);k.ball(.036,{p:[0,y,.032],...gold},10)}
    k.bar([-.32,1.50,0],[.32,1.50,0],.013,gold,8);for(const e of[-1,1])k.ball(.026,{p:[e*.33,1.50,0],...gold},8);
-   k.box(.56,.24,.012,{p:[0,1.36,.03],c:0xa3201a,m:0,ro:.9,w:.15,b:.003});k.box(.56,.026,.016,{p:[0,1.24,.03],...gold,b:.003});
+   vexillum(k as Timber,{at:[0,1.50,0],tall:0,w:.60,h:.46,mark:'eagle',ink:0xf2bd45,pole:false,r:.012,gust:.6,sun:0});
    k.box(.085,.10,.026,{p:[0,1.69,0],...gold,b:.01});for(let i=0;i<4;i++)k.bar([-.032+i*.0215,1.72,0],[-.036+i*.024,1.84-.012*Math.abs(i-1.5),0],.010,gold,6);k.bar([.040,1.68,0],[.078,1.745,0],.010,gold,6);
    o.signum=k.done()}
   // Short sword: ribbed bone grip, bronze guard, a blade with a central ridge and ground edges.

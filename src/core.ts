@@ -155,18 +155,22 @@ function bakeGround(r:T.WebGLRenderer){
 // .115 straight rope, .12 linen, .121 linen with the sun behind it, .122 the lit side of a hood, .135 clay, .145 to .17
 // timber, where the part above .16 is a worn edge and .158 takes no dust. Timber without a code gets a guess.
 // Emissive between -.5 and 0 is how far a flag, tail or ear sways, in units of 0.4 m.
+// Between -1 and -.5 it is cloth in the wind (see banners.ts): waves run away from the pole and down, and turn the shading with them.
+export const GUST=`float ga=-1.2*aMat.z-.6,gp=time*4.1+(modelMatrix[3].x+modelMatrix[3].z)*.7-dot(position.xz,vec2(.894,.447))*3.1+position.y*1.3,gq=gp*1.83+position.y*1.9;
+        gust=vec3(-.447,0.,.894)*ga*(sin(gp)*(.8+.2*sin(time*.6))+.28*sin(gq)+.9)-vec3(.2,.1,.1)*ga*cos(gp*.5);float gs=ga*(cos(gp)+.5*cos(gq));`;
 export function hullMat(o:T.MeshStandardMaterialParameters={}):T.Material{if(LIGHT)return hull(o);const m=new T.MeshStandardMaterial({vertexColors:true,envMapIntensity:.75,...o});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tN:U.tN,pL:PH.pL,time:U.time,sun:U.sun,soil:{value:m.userData.soil||0},burn:m.userData.burn||(m.userData.burn={value:0})});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float time;attribute vec4 aMat;varying vec4 vM;varying vec3 vO,vNo,vUpN;flat varying vec4 vAx;flat varying vec2 vPi;')
      .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
       vM=aMat;vO=position;vNo=normal;vAx=vec4(0.);vPi=vec2(0.);
-      if(aMat.z<-.5){
+      vec3 gust=vec3(0.);
+      if(aMat.z<=-1.){
         float gc=-aMat.z-1.,ga=floor(gc/4096.),gp=gc-ga*4096.;
         vec2 go=vec2(floor(ga/64.),mod(ga,64.))/31.-1.;go=vec2(go.x+go.y,go.x-go.y)*.5;
         vAx=vec4(normalize(vec3(go.x,1.-abs(go.x)-abs(go.y),go.y)),1.);
         vPi=vec2(floor(gp/64.),mod(gp,64.))*.02;vM.z=0.;
       }
-      else if(aMat.z<0.)vM.z=0.;
+      else if(aMat.z<0.){vM.z=0.;if(aMat.z<-.5){${GUST}objectNormal=normalize(objectNormal+vec3(2.77,-1.3,1.39)*gs*dot(objectNormal,vec3(-.447,0.,.894)));}}
       #ifdef USE_INSTANCING
       vUpN=mat3(modelMatrix)*mat3(instanceMatrix)*normal;
       #elif defined(USE_BATCHING)
@@ -175,6 +179,7 @@ export function hullMat(o:T.MeshStandardMaterialParameters={}):T.Material{if(LIG
       vUpN=mat3(modelMatrix)*normal;
       #endif`)
      .replace('#include <begin_vertex>',`#include <begin_vertex>
+      transformed+=gust;
       if(aMat.z<0.&&aMat.z>-.5){float t=time*1.7+position.x*2.6+position.z*1.3-position.y*2.2;transformed.xz-=aMat.z*.4*vec2(.9,.7)*(sin(t)*(.65+.35*sin(time*.43+position.z))+.3*sin(t*2.3+1.));}`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tN,pL;uniform float burn,soil;uniform vec3 sun;varying vec4 vM;varying vec3 vO,vNo,vUpN;flat varying vec4 vAx;flat varying vec2 vPi;')
      .replace('#include <color_fragment>',`#include <color_fragment>

@@ -4,6 +4,7 @@ import {LIGHT} from './light.ts';
 import {net,sdf} from './human.ts';
 import {roundedBox} from './fast.ts';
 import {GATES} from './place.ts';
+import {vexillum} from './banners.ts';
 import type {Geometry, PartOptions, Surface, Vec, XYZ, XZ} from './types.ts';
 const {ell,cone,sm}=sdf,WOOD=0x7a5334,DARK=0x4a3222,IRON=0x4b4744,LINEN=0xd9c8a5,CLAY=0xb0603a,ROPE=0xa58d68;
 export const RIG: {lines:[XZ,XZ,number][];arms:[number,number,number,number][]}={lines:[[[-8.6,-5.2],[-2.4,-6.6],4.5],[[3.3,-6.6],[10,-5.0],5.6]],arms:GATES?[[-13.2,-3.9,8.2,1],[15.4,-3.6,8.6,-1]]:[[-10.6,2.4,8.2,1],[11.6,.6,8.6,-1]]};
@@ -285,9 +286,8 @@ slats(k,w,h,d,p,q,i,at)}
   // rope lines and swing-poles that carry the kitchenware
   for(const[a,b,h]of RIG.lines){for(const q of[a,b]){k.bar([q[0],-.4,q[1]],[q[0],h+.25,q[1]],.07,{c:WOOD,m:0,w:.16,r2:.05},9);coil(k,[q[0],h-.06,q[1]],[q[0],h+.05,q[1]],.066,.014,5);k.box(.4,.3,.4,{p:[q[0],.05,q[1]],c:0xb08a63,m:0,w:.16,b:.08})}cord(k,[[a[0],h,a[1]],[(a[0]+b[0])/2,h-.12,(a[1]+b[1])/2],[b[0],h,b[1]]],.018,{c:0xc7a878},20,6)}
   for(const[x,z,h,d]of RIG.arms){k.bar([x,-.4,z],[x,h+.3,z],.10,{c:WOOD,m:0,w:.16,r2:.07},10);k.bar([x,h,z],[x+d*2.4,h+.15,z],.06,{c:DARK,m:0,w:.16},8);k.bar([x,h-1.1,z],[x+d*1.1,h+.05,z],.045,{c:DARK,m:0,w:.16},8);coil(k,[x,h-.10,z],[x,h+.10,z],.10,.017,6);coil(k,[x,h-1.18,z],[x,h-1.0,z],.105,.017,5);coil(k,[x+d*1.02,h+.06,z],[x+d*1.18,h+.075,z],.078,.014,5)}
-  // caravan standard: plain teal cloth on a cross-pole
-  k.bar([6.9,0,-3.2],[6.9,5.2,-3.2],.045,{c:DARK,m:0,w:.16},9);k.bar([6.2,4.7,-3.2],[7.6,4.7,-3.2],.03,{c:DARK,m:0,w:.16},8);coil(k,[6.87,4.7,-3.2],[6.93,4.7,-3.2],.058,.012,4);k.ball(.09,{p:[6.9,5.28,-3.2],c:0xc49a45,m:.8,ro:.35,w:.3});{const g=new T.PlaneGeometry(1.2,1.3,24,20),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=.65-p.getY(i);p.setZ(i,.07*Math.sin(x*8)*y+.02*Math.sin(x*21+y*3)*y);p.setY(i,p.getY(i)+.012*Math.cos(x*31.4)*(y<.01?1:0))}g.computeVertexNormals();
-    const back=g.clone();back.setIndex(Array.from(g.index!.array).reverse());back.attributes.normal.array.forEach((v,i,a)=>a[i]=-v);const fade=(c: T.Color,x: number,y: number,z: number)=>{const h=y-3.38;c.multiplyScalar(.80+.35*noise(x*5,y*5));c.lerp(hue(0xcaa054),(h>.07&&h<.13||Math.abs(x-6.9)>.54&&Math.abs(x-6.9)<.57)?.8:0);c.lerp(hue(0x8d6a45),.35*sstep(.35,0,h))};for(const f of[g,back]){k.add(f,{p:[6.9,4.03,-3.18],c:0x2b8a86,m:0,ro:1,w:.121});paint(k,fade);sway(k,(x,y: number)=>.10*sstep(4.68,3.38,y))}for(let i=0;i<7;i++)k.tor(.034,.006,{p:[6.36+i*.18,4.695,-3.2],r:[0,1.5708,0],c:0xc49a45,m:.8,w:.3},9)}put(k,0,0,0,0)}
+  // caravan standard: teal cloth on a cross-pole
+  vexillum(k,{at:[6.9,0,-3.2],tall:4.7,w:1.3,h:1.4,c:0x1d6f6a,ink:0xcaa054,mark:'sun',r:.045});put(k,0,0,0,0)}
 // The props around the wagons, as [x, z, radius] from the middle of the camp.
 export const herd=hide;
 export const PROPS=[...RIG.lines.flatMap(([a,b])=>[a,b]).map(q=>[...q,.24]),...RIG.arms.map(([x,z])=>[x,z,.14]),[6.9,-3.2,.08],

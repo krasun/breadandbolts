@@ -1,7 +1,8 @@
 // The training board at the back of the camp: planks hung on ropes from a beam, with three painted aims.
 import * as T from 'three';
 import {V,hullMat} from './core.ts';
-import {Timber,cord,coil,nail,sheet} from './wagons.ts';
+import {Timber,cord,coil,nail} from './wagons.ts';
+import {pennant} from './banners.ts';
 import {arrowGeo} from './weapons.ts';
 import {height} from './world.ts';
 import type {Vec} from './types.ts';
@@ -59,7 +60,7 @@ export class Range{
       d.tor(r,.016,{p:[0,0,.018],c:0xa58d68,m:0,ro:1,w:.11},36);mesh(d,g);
       // A pennant behind the beam springs up for a bullseye.
       const f=new Timber();f.bar([0,0,0],[0,.62,0],.014,{c:dark,...wood},6);
-      f.add(sheet((u: number,v: number)=>[.012+u*.42,.60-v*.26*(1-u)-u*.13,.02*Math.sin(u*6)],10,4),{c:0xe0a83a,m:0,ro:1,w:.12});
+      pennant(f,[.012,.60,0],{l:.6,w:.24,c:0xe0a83a,band:0x8c2a1e});
       const flag=new T.Group();flag.position.set(ax,BEAM+.05,-.07);root.add(flag);mesh(f,flag);flag.visible=false;
       return {g,flag,r,push:{x:0,v:0},tx:{x:0,v:0},ty:{x:0,v:0},rise:{x:0,v:0,to:0},up:0}
     });

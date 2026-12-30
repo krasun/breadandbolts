@@ -1,5 +1,6 @@
 // Builds the scene behind the loading screen, in the order the player would notice it, then starts the round.
-import {halfway} from './world.ts';
+import {halfway, height} from './world.ts';
+import {raiseBanners} from './banners.ts';
 import {helped, running} from './helpers.ts';
 import * as T from 'three';
 import {makeSky, bake} from './core.ts';
@@ -122,6 +123,7 @@ async function load() {
   const made = await parts;
   if (!made) await running();
   openWorld(made);
+  raiseBanners(scene, height);
   // Made here, the world took long enough for the shaders to be ready.
   if (!made) halfway.run();
   if (!LIGHT) fenceShadows();

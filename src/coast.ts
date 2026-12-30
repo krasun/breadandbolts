@@ -8,6 +8,7 @@ import {solid,free,SOLIDS} from './bodies.ts';
 import {pools} from './water.ts';
 import {camp} from './camp.ts';
 import {Timber,amphora,coil,cord,crate,paint,sheet} from './wagons.ts';
+import {pennant} from './banners.ts';
 import {indexed} from './weld.ts';
 import {HOUSES,LOOK,PERCHES,doorstep} from './place.ts';
 import {BEACHES,FOUNTAIN,GATE,JETTY,MOLES,PORCH,SHRINE,SITES,STACKS,TEMPLE,TOMB,farShore,shore} from './strait.ts';
@@ -86,7 +87,7 @@ function beacon(M: Masonry,stand: Stand,put: Put,[x,z]: XZ,ry: number){
   M.box(3.7,.28,3.7,{p:[0,y+.12,0],tint:CHALK[2],rough:.02});y+=.26;
   const k=new Timber(),iron={c:0x3d3a38,m:.7,ro:.6,w:.6};k.bar([0,y-.1,0],[0,y+.8,0],.09,iron,7);k.cyl(.5,.24,.5,{p:[0,y+1,0],...iron},9);k.ball(.42,{p:[0,y+1.35,0],s:[1,.9,1],c:0xff7a26,e:3,m:0,ro:1,w:0},10);
   k.bar([1.2,y-.2,1.2],[1.2,y+4.2,1.2],.06,wood(WOOD),8);
-  for(const f of[false,true])k.add(sheet((u,v)=>[1.25+u*2,y+4.05-v*1-.2*u*u,1.2+.2*Math.sin(u*5.5)*u],16,8,f),{c:0x9c2f24,m:0,ro:1,w:.121});put(k,x,z,ry);
+  pennant(k,[1.2,y+4.15,1.2],{l:3.6,w:.95});put(k,x,z,ry);
   solid({x,z,hx:2,hz:2,ry});const g=height(x,z);COL.push({stone:true,x,z,r:1.95,y0:g-3,y1:g+3.6})
 }
 // The ribs and planks of a ship that never made it.
@@ -268,7 +269,7 @@ export function buildCoast(scene: T.Scene,contacts: {convoy:(x: number,z: number
     for(const [n,y,wide] of [[13,0,86],[10,.36,66]] as const)for(let i=0;i<n;i++){const a=front+(-wide+2*wide*i/(n-1))*Math.PI/180,u=Math.sin(a)*3.25,v=-Math.cos(a)*3.25;
       if(pier){if(!y)crate(k,.68,.72,.55,[u,.42,v],-a,i);continue}
       M.box(lr(.62,.82),.42,lr(.40,.52),{p:[u,.13+y,v],r:[lr(-.07,.07),-a+lr(-.12,.12),lr(-.07,.07)],rough:.05,b:.08,tint:chalk()})}
-    const f=front+2.6,u=Math.sin(f)*2.9,v=-Math.cos(f)*2.9;k.bar([u,-.3,v],[u+.02,2.9,v+.05],.045,wood(DARK),7);for(const e of [false,true])k.add(sheet((q,s)=>[u+.04+q*1.1,2.8-s*.7-.10*q*q,v+.05+.10*Math.sin(q*7)*q],10,6,e),{c:0x2f6f86,m:0,ro:1,w:.121});
+    const f=front+2.6,u=Math.sin(f)*2.9,v=-Math.cos(f)*2.9;k.bar([u,-.3,v],[u+.02,2.9,v+.05],.045,wood(DARK),7);pennant(k,[u+.02,2.86,v+.05],{l:2,w:.55,c:0x2f6f86});
     put(k,X,Z);OBST.push({x:X,z:Z,r:4.4})}
   // ---------- the ledge ----------
   M.m.identity();for(let i=0;i<34;i++){const x=-11+i*.68,z=-14.2+Math.abs(x)*.12+lr(-.12,.12),y=height(x,z);for(let l=0;l<2;l++)M.box(lr(.62,.8),.33,lr(.42,.56),{p:[x+(l%2)*.3,y+.13+l*.31,z+lr(-.05,.05)],r:[lr(-.05,.05),lr(-.2,.2),lr(-.05,.05)],b:.05,rough:.045,chip:.35,tint:chalk()})}

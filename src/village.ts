@@ -9,6 +9,7 @@ import {ORIGINS,onLanes,toSegment} from './routes.ts';
 import {pools} from './water.ts';
 import {camp} from './camp.ts';
 import {Timber,RIG,amphora,block,coil,cord,crate,wheel,paint,sheet} from './wagons.ts';
+import {pennant} from './banners.ts';
 import {indexed} from './weld.ts';
 import {BRIDGE,GOAT,HOUSES,PERCHES,PILES,RIVER,at,doorstep,goat,stream} from './place.ts';
 import {COL,Drifts,Leaves,Masonry,OBST,PALMS,RUINS,STATION,STONES,boulder,height,joinStill,layGround,lr,mark,onLane,shrub,skin,tiles,tussock} from './world.ts';
@@ -274,7 +275,7 @@ export function buildVillage(scene: T.Scene,contacts: {convoy:(x: number,z: numb
   // ---------- posts on the mountains, each behind a breastwork of fieldstones ----------
   for(const {x:X,z:Z,y:Y} of PERCHES){const front=Math.atan2(4-X,-(-108-Z));
    for(const [n,y,wide] of [[13,0,86],[10,.36,66]] as const)for(let i=0;i<n;i++){const a=front+(-wide+2*wide*i/(n-1))*Math.PI/180,u=Math.sin(a)*3.25,v=-Math.cos(a)*3.25;M.m.makeTranslation(X,Y,Z);M.box(lr(.62,.82),.42,lr(.40,.52),{p:[u,.13+y,v],r:[lr(-.07,.07),-a+lr(-.12,.12),lr(-.07,.07)],rough:.05,b:.08,tint:GREY[lr(0,5)|0]});COL.push({stone:true,x:X+u,z:Z+v,r:.34,y0:Y-.4+y,y1:Y+.32+y})}
-   const k=new Timber(),f=front+2.6,u=Math.sin(f)*2.9,v=-Math.cos(f)*2.9;crate(k,.7,.46,.55,[u,.2,v],lr(0,3),1);k.bar([u+.6,-.3,v],[u+.62,2.6,v+.05],.04,wood(DARK),7);for(const e of[false,true])k.add(sheet((p,q)=>[u+.64+p*.95,2.5-q*.62-.10*p*p,v+.05+.10*Math.sin(p*7)*p],10,6,e),{c:0x8c3a2c,m:0,ro:1,w:.121});put(k,X,Z);OBST.push({x:X,z:Z,r:9})}
+   const k=new Timber(),f=front+2.6,u=Math.sin(f)*2.9,v=-Math.cos(f)*2.9;crate(k,.7,.46,.55,[u,.2,v],lr(0,3),1);k.bar([u+.6,-.3,v],[u+.62,2.6,v+.05],.04,wood(DARK),7);pennant(k,[u+.62,2.58,v+.05],{l:1.9,w:.5});put(k,X,Z);OBST.push({x:X,z:Z,r:9})}
   // ---------- the ledge ----------
   M.m.identity();for(let i=0;i<34;i++){const x=-11+i*.68,z=-14.2+Math.abs(x)*.12+lr(-.12,.12),y=height(x,z);for(let l=0;l<2;l++)M.box(lr(.62,.8),.33,lr(.42,.56),{p:[x+(l%2)*.3,y+.13+l*.31,z+lr(-.05,.05)],r:[lr(-.05,.05),lr(-.2,.2),lr(-.05,.05)],b:.05,rough:.045,chip:.35,tint:GREY[lr(0,5)|0]})}
   out.brazier=camp(skin,scene,height,6,-3,-.35);

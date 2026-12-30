@@ -3,6 +3,7 @@ import {LIGHT,simplify} from './light.ts';
 import * as T from 'three';
 import {V,Kit,hullMat,noise,sstep} from './core.ts';
 import {Timber,grain,sheet,coil,cord,nail,paint,hue,wheel as spoked} from './wagons.ts';
+import {draco,hide} from './banners.ts';
 import {BUILT} from './built.ts';
 import type {Geometry, XYZ} from './types.ts';
 
@@ -35,6 +36,8 @@ function geometry(type: string){
     for(const s of [-1,1]){const p=(t: number)=>[s*x*(1-.12*t),y+(1.04-y)*t,z0+(z1-z0)*t];bar(p(-.12),p(1.05),.052,oak,frame,{r2:.042});coil(frame,p(.02),p(.13),.066,.016,6);const q=p(1);coil(frame,[q[0]-.07,q[1],q[2]],[q[0]+.07,q[1],q[2]],.072,.014,5)}
     const w=Math.max(x*.88,.75)+.28;bar([-w,1.04,z1],[w,1.04,z1],.045,pale);for(const s of [-1,1])coil(frame,[s*(w-.16),1.04,z1],[s*(w-.03),1.04,z1],.050,.009,8)
   };
+  // Knock flats into a round stone, as a mason's pick would leave it.
+  const hew=(k: Timber,x: number,y: number,z: number,r: number)=>{const p=k.g.at(-1)!.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i)-x,b=p.getY(i)-y,c=p.getZ(i)-z,l=Math.hypot(a,b,c)||1;let q=1;for(let n=0;n<11;n++){const t=n*2.4+x*9+z*5,h=1-(n+.5)/5.5,m=Math.sqrt(1-h*h),d=(a*Math.cos(t)*m+b*h+c*Math.sin(t)*m)/l;if(d>.86)q=Math.min(q,.90/d)}p.setXYZ(i,x+a*q*1.05,y+b*q*1.05,z+c*q*1.05)}k.g.at(-1)!.computeVertexNormals()};
   const ram=type==='ram',bolt=type==='ballista';
   spoked(wheel,0,0,0,{R:.515,w:bolt?.045:.062,n:bolt?10:8,fel:6,c:dark,hub:.13});
   if(bolt){
@@ -112,6 +115,10 @@ function geometry(type: string){
         for(let j=0;j<3;j++)beam([0,2.50+j*.21,s*2.47],[1.06-j*.25,.20,.045],[oak,pale,0x6b482d][j])
         bar([s*1.13,.95,-2.6],[s*1.13,.95,-3.1],.045,pale)
       }
+      draco(frame,[0,3.3,-2.2],{tall:1.9,l:2.7,s:1.25});
+      // Wet hides over the boards against fire, and what the defenders have shot into them
+      for(const s of [-1,1])for(const [z,w,l,n] of [[-1.62,1.75,2.35,1],[.05,1.9,2.0,s>0?0:2],[1.66,1.65,2.5,s>0?2:0]])hide(frame,s*.27,3.27,z,s*1.5708,w,l,n,.464);
+      if(!LIGHT)for(let i=0;i<9;i++){const s=i&1?1:-1,j=1.5+(i*37%70)/10,z=-2.1+(i*53%43)/10,p=[s*(1.33-.116*j),.88+.232*j,z],q=[p[0]+s*.40,p[1]+.16+(i%3)*.07,z+.34];bar(p,q,.0085,pale);frame.box(.004,.05,.10,{p:q,r:[-.4,0,s*.4],c:i%3?0xc9b89a:0x8e2f26,m:0,ro:1,w:0,b:.001})}
       beam([0,3.24,0],[.20,.20,5.35],dark);
       for(const s of [-1,1])frame.box(.30,.035,5.25,{p:[s*.115,3.405,0],r:[0,0,-s*.62],...mat(0x6b482d),b:.01});
       for(const z of [-2.0,2.0])bar([-1.0,1.02,z],[1.0,1.02,z],.055,dark);
@@ -163,8 +170,9 @@ function geometry(type: string){
         // Iron knees where the frame meets the sills
         for(const e of [1.95,-1.5]){beam([s*1.285,.93,e],[.016,.46,.10],iron,frame,{r:[(e>0?-1:1)*.40,0,s*.05]});for(const y of [.80,.92,1.05])nail(frame,[s*1.295,y,e-(e>0?1:-1)*(y-.93)*.42],[s,0,0],.022)}}
       trail(1.13,.70,-2.45,-3.30);
+      draco(frame,[1.13,1.12,2.48],{tall:2.85,l:2.3,s:1.1,c:0x33261c,band:0x7a4a18});
       // Floor boards, and stones ready for the crew
-      for(let i=0;i<5;i++)beam([-.76+i*.38,.76,1.35],[.36,.05,1.5],[oak,pale,0x6b482d][i%3]);for(const[x,z,r]of [[-.5,1.0,.19],[-.08,1.12,.21],[.36,.95,.18],[-.28,1.5,.2],[.2,1.55,.19]])frame.ball(r,{p:[x,.77+r*.9,z],s:[1,.93,1.04],c:0xb39270,m:0,ro:.95,w:.16},14);
+      for(let i=0;i<5;i++)beam([-.76+i*.38,.76,1.35],[.36,.05,1.5],[oak,pale,0x6b482d][i%3]);for(const[x,z,r]of [[-.5,1.0,.19],[-.08,1.12,.21],[.36,.95,.18],[-.28,1.5,.2],[.2,1.55,.19]]){frame.ball(r,{p:[x,.77+r*.9,z],s:[1,.93,1.04],c:0xa58868,m:0,ro:.95,w:.16},14);hew(frame,x,.77+r*.9,z,r)}
       // Throwing arm: spliced spar in iron and cord, with an iron-bound spoon
       bar([0,-.16,0],[0,3.2,0],.125,oak,moving,{r2:.098});
       for(const y of [.24,2.86,3.04])bar([0,y,0],[0,y+.07,0],.132-.009*y,iron,moving);
@@ -176,7 +184,7 @@ function geometry(type: string){
       for(let i=0;i<14;i++){const a=i*.4488;cord(moving,[[Math.cos(a)*.375,3.44,Math.sin(a)*.375],[Math.cos(a+.1)*.425,3.455,Math.sin(a+.1)*.425],[Math.cos(a+.2)*.37,3.32,Math.sin(a+.2)*.37]],.0075,{},5,3)}
       moving.lathe([[.128,1.98],[.142,2.0],[.137,2.12],[.145,2.22],[.134,2.32],[.137,2.42],[.122,2.44]],LEATHER,14);paint(moving,(c,x: number,y: number,z: number)=>c.lerp(hue(0xb08a66),.8*sstep(.05,.12,z)*+(noise(x*25,y*14)>.35)));for(const y of [2.01,2.39])coil(moving,[0,y,0],[0,y+.04,0],.146,.010,3,{},10);
       moving.tor(.40,.018,{p:[0,3.44,0],r:[1.5708,0,0],...mat(iron)},26);for(let i=0;i<4;i++){const a=.785+i*1.5708;moving.bar([Math.cos(a)*.10,3.06,Math.sin(a)*.10],[Math.cos(a)*.375,3.33,Math.sin(a)*.375],.018,mat(iron),6)}
-      moving.tor(.075,.018,{p:[0,2.72,-.17],...mat(iron)},14);moving.ball(.205,{p:[0,3.40,0],s:[1,.95,1.03],c:0xb39270,m:0,ro:.95,w:.16},14)
+      moving.tor(.075,.018,{p:[0,2.72,-.17],...mat(iron)},14);moving.ball(.205,{p:[0,3.40,0],s:[1,.95,1.03],c:0xa58868,m:0,ro:.95,w:.16},14);hew(moving,0,3.4,0,.205)
     }
   }
   // Dust settles by height, which means nothing on the parts that turn: .158 is clean timber.

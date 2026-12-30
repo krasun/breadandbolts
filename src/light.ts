@@ -2,7 +2,7 @@
 // Nothing here casts shadows or runs post effects. The ground is painted once by the full
 // material, shadows included, and everything else is lit at its vertices.
 import * as T from 'three';
-import {U,PH,SKY,pass} from './core.ts';
+import {GUST,U,PH,SKY,pass} from './core.ts';
 import {GRADE,TOSUN} from './mood.ts';
 import {GATES,SHIP} from './place.ts';
 import type {Geometry, Vec, XYZ} from './types.ts';
@@ -88,7 +88,7 @@ void main(){
   m.onBeforeRender=()=>{if(m.userData.burn){m.uniforms.burn.value=m.userData.burn.value;m.uniformsNeedUpdate=true}};
   return m
 }
-export const hull=(o: {color?:T.ColorRepresentation;side?:T.Side}={})=>lit({...o,bend:'if(aMat.z<0.&&aMat.z>-.5){float t=time*1.7+position.x*2.6+position.z*1.3-position.y*2.2;transformed.xz-=aMat.z*.4*vec2(.9,.7)*sin(t);}',
+export const hull=(o: {color?:T.ColorRepresentation;side?:T.Side}={})=>lit({...o,bend:`if(aMat.z<-.5&&aMat.z>-1.){vec3 gust;${GUST}transformed+=gust;n=normalize(n+mat3(M)*vec3(2.77,-1.3,1.39)*gs*dot(objectNormal,vec3(-.447,0.,.894)));}else if(aMat.z<0.&&aMat.z>-.5){float t=time*1.7+position.x*2.6+position.z*1.3-position.y*2.2;transformed.xz-=aMat.z*.4*vec2(.9,.7)*sin(t);}`,
   tint:`glow=max(aMat.z,0.);
  // Sawn timber bleaches in the sun, and what faces up holds dust.
  if(aMat.z<-.5&&aMat.w>.145){float tone=clamp(dot(col,vec3(.21,.72,.07))/.11,0.,1.3);col=mix(col,vec3(.40,.29,.19)*(.42+.5*tone),.72);}
