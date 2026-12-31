@@ -12,7 +12,7 @@ From a ledge above the wagons, you can see scouts coming through the arches. Beh
 
 [![Shooting an arbalest from the ledge as an oil jar bursts among the raiders](src/share/og.gif)](https://breadandbolts.dmytrokrasun.com/)
 
-**[Play it in your browser](https://breadandbolts.dmytrokrasun.com/)** · [Watch the trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) · [What's new](changelog/README.md)
+**[Play it in your browser](https://breadandbolts.dmytrokrasun.com/)** · [Watch the trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) · [Short preview](https://breadandbolts.dmytrokrasun.com/preview.mp4) · [What's new](changelog/README.md)
 
 ## Contents
 
@@ -127,7 +127,11 @@ Twelve seconds into the round, or at once in a round without practice, a prompt 
 
 ### Menu and settings
 
-The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way home: the Caravan in the eastern desert, the Village in the mountains, the Ship in the strait and the Arena on the Adriatic. The one you are playing has a bright red dot and the others are muted. Hover over another place to highlight it and click it to go there. A small box, in the menu's own fonts and sizes, asks first, because that restarts the game: Yes opens the other place, and No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens. A dashed road with four arrows leads through all four places, crossing only a narrow strait. A red-roofed farmhouse among cypresses and rolling fields marks the end of the road in Tuscany. The farm has no label. The map stretches central Italy slightly to leave space between the farm and Rome, marked by a faint temple and italic lettering farther down and to the left. Neither Home nor Rome can be clicked. The four places you can select on the map are circles of one size. The road passes through the middle of each circle, and its dashes stop eight map units short of each rim and the farmhouse roof. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
+The menu tells the opening story, which the end screen replaces with the result. Beside the story, a faded map of the Roman world shows the way from the Caravan in the eastern desert through the Village in the mountains, the Ship in the strait and the Arena on the Adriatic to Home in Tuscany.
+
+Your current place has a bright red dot or, at Home, a bright red roof. Hover over another place to highlight it. Click it or press Enter or Space while it has keyboard focus. To go home, select the farmhouse at the end of the road and answer **Yes** to **Go home?** This starts [The Last Duel](#home-a-prototype). Every change of place starts a new round. No, Esc or a click elsewhere keeps your round. After Yes, Esc does nothing more, so the round stays paused until the other place opens.
+
+A dashed road with four arrows passes through the middle of four equal circles and ends at the unlabeled farmhouse among cypresses and rolling fields. The dashes stop eight map units short of each rim and the farmhouse roof. The map stretches central Italy slightly to leave space between the farm and Rome, marked by a faint temple and italic lettering farther down and to the left. Rome is only a landmark. The sea is a muted blue, so it cannot be taken for ground, and it fades softly into the land. The empire's borders are soft and drawn wider in the East than they really were. The outer parts of the map fade gradually into the dark side of the menu and the scene. The map appears in windows at least 1280 pixels wide and 560 high, so phones and the end screen go without it.
 
 A place you have won turns gold on the map, dot and name. In the Caravan, Village, Ship and Arena that takes a full five-minute round, and at Home it takes winning the duel. The place you are playing keeps its red dot, so only its name turns gold. Home has no name, so its farmhouse, trees and fields turn gold around the red roof. A later defeat changes nothing. The browser remembers finished places in localStorage, so clearing the site's data clears them too. Wins from before this was added are not counted.
 
@@ -319,11 +323,13 @@ The shouts download with your first input. Content hashes let returning players 
 
 The scripts are packed with Brotli at its highest setting, and the Worker hands them out under `/br/`. On a host without that Worker the page falls back to the plain files. Phones also get a smaller copy of the music. About ten seconds into the first visit a phone also installs a [service worker](src/offline.js), which keeps the game for later visits, also without a connection. The page itself still comes from the network first, so a deploy shows up at once. From the browser's menu the game can be added to the home screen, where it opens without the browser's bars. Computers get neither the service worker nor the smaller music.
 
-Browsers keep hashed assets for a year, check the page itself on every visit, and keep the [trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) for a day. A small [Worker](src/worker/index.ts) answers partial requests for the trailer, the preview clip and the music, which Safari needs to play them. The [icon](src/share/icon.svg) is a scored Roman loaf with a bolt through it. The standalone file includes the music for offline play.
+Browsers keep hashed assets for a year, check the page itself on every visit, and keep the [trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) and the [preview](https://breadandbolts.dmytrokrasun.com/preview.mp4) for a day. A small [Worker](src/worker/index.ts) answers partial requests for the trailer, the preview, the link clip and the music, which Safari needs to play them. The [icon](src/share/icon.svg) is a scored Roman loaf with a bolt through it. The standalone file includes the music for offline play.
 
 ### Trailer and previews
 
-The trailer opens on the first view of the game under an earlier drawing of the menu's map of the road home, told by an old legionary with captions, followed by a 33-second film with a fixed, approved scenario. It ends on the last seconds of a round: raiders swarm the wagons, the clock runs out, and the caravan is safe. [trailer/README.md](trailer/README.md) describes it, and `node trailer/make.ts` films it again with the current game.
+The [trailer](trailer/trailer.mp4), “The Road Home”, runs 45.4 seconds in 1440p at 60 frames per second. The site has a [lighter copy](src/share/trailer.mp4) in 1080p, because it takes no file over 25 MB. It opens over the farm with Home lit on a faint map, then follows the road from the caravan through the village, the strait and the arena back to the farm, where a bolt strikes the gatepost. The menu's map lies over every change of place, with the places already won in gold. The player shoots two raiders in the desert, one in the village, an archer and a fire ship at sea, and a raider and Tacfarinas on his chariot in the arena. “The Lyre’s Last Note” plays over the game's own sounds, and the shots land on its drums. For the film only, the bolt goes exactly where the dot points. [trailer/showcase](trailer/showcase/README.md) describes it, and `node trailer/showcase/direct.ts --final` makes it.
+
+The [preview](src/share/preview.mp4) is the first trailer. It opens on the first view of the game under an earlier drawing of the menu's map of the road home, told by an old legionary with captions, followed by a 33-second film with a fixed, approved scenario. It ends on the last seconds of a round: raiders swarm the wagons, the clock runs out, and the caravan is safe. [trailer/README.md](trailer/README.md) describes it, and `node trailer/make.ts` films it again with the current game.
 
 Link previews use [og.jpg](src/share/og.jpg), a shot from the ledge as an oil jar bursts among the raiders, and [og.mp4](src/share/og.mp4), a four-second loop that starts on exactly that picture. [og.gif](src/share/og.gif) is the same loop, smaller and silent, for places that take no video, such as the top of this page. All three have plain addresses for other sites: [og.jpg](https://breadandbolts.dmytrokrasun.com/og.jpg), [og.mp4](https://breadandbolts.dmytrokrasun.com/og.mp4) and [og.gif](https://breadandbolts.dmytrokrasun.com/og.gif). `node trailer/clip.ts` films them again with the current game.
 
@@ -560,7 +566,7 @@ The four awnings and the pen each work once, from the start of the fight. [The p
 
 ## Home, a prototype
 
-Open `/home` or add `#home` to the address of the single file. The farmhouse on the menu map remains a landmark.
+Select the farmhouse at the end of the road on the menu map, open `/home` or add `#home` to the address of the single file.
 
 You part with the last of your comrades in the morning. By late afternoon you can see the red roof of your farmhouse among the cypresses in the hills of Tuscany. A bolt strikes the gate. Tacfarinas has followed you home alone.
 

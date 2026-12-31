@@ -126,8 +126,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 /* The way home: a faded map in the right half, only beside the story and where there is room. It lies above the menu's backdrop and below its text. */
 #way{display:none;position:fixed;z-index:-1;left:70%;top:50%;width:min(52vw,140vh);transform:translate(-50%,-50%);overflow:visible;pointer-events:none}#way text{font:400 30px Rakkas,Georgia,serif;fill:var(--ink);text-anchor:middle}
 /* Every place is on the map. The one you play is red, the others are muted. */
-.spot{opacity:.42}.spot circle{fill:#141c28;stroke:var(--ink);stroke-width:2}.spot.here{opacity:.85}.spot.here circle{fill:#e8402a}.spot .reach{fill:transparent!important;stroke:none}
-.spot:not(.here){pointer-events:auto;cursor:pointer;transition:opacity .15s}.spot:not(.here):is(:hover,:focus-visible,.asked){opacity:1;outline:none}.spot:not(.here):is(:hover,:focus-visible,.asked) circle{fill:var(--am)}
+.spot{opacity:.42}.spot circle{fill:#141c28;stroke:var(--ink);stroke-width:2}.spot.here{opacity:.85}.spot.here :is(circle,.roof){fill:#e8402a}.spot .reach{fill:transparent!important;stroke:none}
+.spot:not(.here){pointer-events:auto;cursor:pointer;transition:opacity .15s}.spot:not(.here):is(:hover,:focus-visible,.asked){opacity:1;outline:none}.spot:not(.here):is(:hover,:focus-visible,.asked) :is(circle,.roof){fill:var(--am)}
 /* A place you have won is gold. The one you play keeps its red dot, or roof, under a gold name. */
 .done{opacity:.9}.done circle{fill:#f2c14e}#way .done text,#home.done{fill:#f2c14e}
 /* The question beside the place you clicked: a roomy box with the menu's own title font, text and buttons. */

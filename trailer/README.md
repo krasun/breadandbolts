@@ -1,4 +1,6 @@
-# The trailer
+# The preview
+
+This folder makes the first trailer, which the site now calls the preview. The current trailer, [trailer.mp4](trailer.mp4), is described in [showcase](showcase/README.md).
 
 This is the approved scenario: 30 seconds, and since 29 December 2026 the last seconds of a round before the title, 33.5 in all. Keep its shots, order, timing, eagle and music when making the trailer again. Change only what is asked for.
 
@@ -8,7 +10,7 @@ node trailer/make.ts             # full trailer with the current game, a few min
 node trailer/make.ts --approved  # the same with the game exactly as it was on 29 December 2026
 ```
 
-Results go to `trailer/out/`: `trailer.mp4` (full quality) and `trailer-web.mp4` (under the site's 25 MB limit). Nothing is replaced or published by itself. To publish, copy `trailer-web.mp4` to `src/share/trailer.mp4`, then push to `main`. The run needs Chrome, ffmpeg, a Mac video encoder, and Python 3 with numpy.
+Results go to `trailer/out/`: `trailer.mp4` (full quality) and `trailer-web.mp4` (under the site's 25 MB limit). Nothing is replaced or published by itself. To publish, copy `trailer-web.mp4` to `src/share/preview.mp4`, then push to `main`. The run needs Chrome, ffmpeg, a Mac video encoder, and Python 3 with numpy.
 
 `approved/` (not in git, because of its size) holds the approved video and the game build it was filmed with. Never overwrite them unless a new version is approved.
 

@@ -5,12 +5,14 @@
   <path d="M1013.5 562.9L1008.2 557.7L1002.8 552.5M986.7 537.1L982.1 531.2L977.7 525.1M956.7 470.0L955.8 462.6L955.1 455.1M951.3 433.3L948.7 426.2L945.2 419.6M916.5 399.3L909.5 396.8L902.3 394.6M885.4 391.1L878.0 389.9L870.6 388.6M824.3 371.7L817.9 367.8L811.5 363.7M797.5 353.7L791.6 349.0L785.2 345.1M751.1 333.9L743.7 332.4L736.3 331.6M715.5 331.1L708.0 331.7L700.6 333.0M680.2 337.2L672.8 338.2L665.3 339.3M644.6 338.9L637.7 336.1L631.4 332.1M591.4 292.1L586.3 286.6L581.2 281.1M566.3 266.5L560.6 261.7L554.7 257.0M537.5 245.3L530.8 241.8L523.8 239.1M488.9 231.7L482.2 228.4L475.4 225.2M462.8 221.6L455.3 221.0L447.8 221.3M444.2 249.6L451.1 252.5L457.9 255.7M468.0 264.0L472.5 270.0L477.0 276.0" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round"/>
   <path d="M960.6 488.9L974.6 506.2L965.6 503.0L960.7 511.2ZM836.7 379.0L858.9 378.7L850.9 383.8L854.2 392.7ZM603.0 305.6L622.7 316.0L613.2 316.6L611.9 326.0ZM430.7 243.0L422.2 222.5L429.8 227.5L436.7 221.6Z" fill="#fffaf0"/>
 </g>
-<g id="home" transform="translate(489 292)" fill="#fffaf0" opacity=".42">
+<g class="spot" id="home" role="button" aria-label="Home" transform="translate(489 292)" fill="#fffaf0">
+  <title>Home</title>
   <path d="M17 6V1C10 -1 16 -20 18 -24C20 -20 26 -1 19 1V6ZM25 7V4C20 2 25 -11 26 -14C28 -11 32 2 27 4V7Z"/>
   <path d="M-13 -2H11V7H-13Z"/>
-  <path d="M-15 -2.5L-3 -11.5H6L13 -2.5Z" fill="#c84c29" stroke="#fffaf0" stroke-width="2" stroke-linejoin="round"/>
+  <path class="roof" d="M-15 -2.5L-3 -11.5H6L13 -2.5Z" fill="#c84c29" stroke="#fffaf0" stroke-width="2" stroke-linejoin="round"/>
   <path d="M-4 7V4A3 3 0 0 1 2 4V7ZM-10 0H-7V4H-10ZM5 0H8V4H5Z" fill="#141c28"/>
   <path d="M-33 10Q-21 2 -7 6L-7 8Q-19 6 -33 10M-28 16Q1 -1 33 10Q6 5 -28 16M-9 18Q8 6 29 15Q11 11 -9 18"/>
+  <circle class="reach" r="26" fill="transparent"/>
 </g>
 <g id="rome" transform="translate(479.3 351.5)" fill="#fffaf0" opacity=".26">
   <path d="M-15 -4L0 -12L15 -4ZM-12 -2H-9V7H-12ZM-5 -2H-2V7H-5ZM2 -2H5V7H2ZM9 -2H12V7H9ZM-15 9H15V12H-15Z"/>

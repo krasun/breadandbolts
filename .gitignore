@@ -14,7 +14,7 @@ node_modules/
 /src/percussion-phone.m4a
 /trailer/sound/music.m4a
 
-# Full-quality films, too large for git. The site's copy is src/share/trailer.mp4.
+# Working copies of the films. The finished trailer is trailer/trailer.mp4, and the site's copies are in src/share/.
 /trailer/out/
 /trailer/approved/
 /trailer.mp4

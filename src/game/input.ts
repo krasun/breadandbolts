@@ -90,10 +90,11 @@ const plain = (place: Place) => (place === 'desert' ? '' : place);
 const shapeAhead = (place: Place) => Promise.all([prepare(plain(place), !LIGHT), helpAhead(place)]);
 function askToMove(spot: HTMLElement) {
   stay();
-  void shapeAhead(placeOf(spot));
+  const place = placeOf(spot);
+  void shapeAhead(place);
   asked = spot;
   spot.classList.add('asked');
-  $('where').textContent = `Go to the ${spot.getAttribute('aria-label')!.toLowerCase()}?`;
+  $('where').textContent = place === 'home' ? 'Go home?' : `Go to the ${spot.getAttribute('aria-label')!.toLowerCase()}?`;
   const box = $('move'),
     dot = spot.querySelector('.reach')!.getBoundingClientRect();
   box.hidden = false;

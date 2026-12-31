@@ -67,6 +67,8 @@ test('new raiders come in every wave, and knife runners are the weaker, faster o
 });
 test('every place is on the menu map, and this one is the village',()=>{
   const svg=fs.readFileSync(new URL('../src/way-home.svg',import.meta.url),'utf8');
+  const spots=[...svg.matchAll(/<g class="spot" id="([^"]+)" role="button"/g)].map(m=>m[1]);
+  assert.deepEqual(spots.sort(),Object.values(place.SPOTS).sort());
   assert.match(svg,/id="at-caravan".*>Caravan</);assert.match(svg,/id="at-village".*>Village</);assert.match(svg,/id="at-ship".*>Ship</);
   assert.ok(!svg.includes('here'),'the game marks the place being played');
   assert.equal(SPOT,'at-village')
@@ -78,6 +80,7 @@ test('each place has its own address, on the site and in the single file',()=>{
   assert.equal(go('/caravan','','ship'),'/ship');assert.equal(go('/','#light','ship'),'/ship#light');assert.equal(go('/','#mountain-gates','desert'),'/caravan');
   assert.equal(go('/a/game.html','','mountain-gates'),'/a/game.html#village');assert.equal(go('/a/game.html','#village','desert'),'/a/game.html');
   assert.equal(go('/a/game.html','#test&mountain-gates','desert'),'/a/game.html#test');assert.equal(go('/a/game.html','#test&village','ship'),'/a/game.html#test&ship');
+  assert.equal(go('/arena','#light','home'),'/home#light');assert.equal(go('/a/game.html','#test&arena','home'),'/a/game.html#test&home');
   // New graphics drop the flags but stay in the same place.
   assert.equal(go('/a/game.html','#light&ship','ship',false),'/a/game.html#ship')
 });
@@ -92,7 +95,7 @@ test('the road on the map runs through every dot to the house at Home and leaves
   const dots=[...map.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="(\d+)"/g)].map(m=>m.slice(1).map(Number));
   assert.equal(dots.length,4);assert.ok(dots.every(d=>d[2]===9),'all circles are the same size');
   // Home is a small house. Where the road comes in, its roof is as far out as a circle of 11 would be.
-  const [,hx,hy]=/id="home" transform="translate\(([\d.]+) ([\d.]+)\)"/.exec(map)!.map(Number);dots.push([hx,hy,11]);
+  const [,hx,hy]=/id="home"[^>]* transform="translate\(([\d.]+) ([\d.]+)\)"/.exec(map)!.map(Number);dots.push([hx,hy,11]);
   for(const [x,y,r] of dots){
     const rim=r+1,away=(p: number[])=>Math.hypot(p[0]-x,p[1]-y)-rim;
     const ends=dashes.map(d=>[d[0],d.at(-1)!].sort((a,b)=>away(a)-away(b))[0]).filter(p=>away(p)<12);

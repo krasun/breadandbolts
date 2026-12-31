@@ -90,8 +90,7 @@ const share='<link rel="canonical" href="'+SITE+'"><meta name="description" cont
   +'<link rel="apple-touch-icon" href="'+asset('share/icon.png',read('share/icon.png'))+'">';
 // Page views go through src/worker/analytics.ts in the Worker. Async, so a slow answer never holds up the game.
 const analytics='<script async fetchpriority="low" src="/static/files/pa.js" id="pianjs" data-hit-endpoint="/p/pv" data-event-endpoint="/p/e" data-session-endpoint="/p/s"></script>';
-write('dist/trailer.mp4',read('share/trailer.mp4'));
-for(const n of['og.mp4','og.jpg','og.gif'])write('dist/'+n,read('share/'+n));
+for(const n of['trailer.mp4','preview.mp4','og.mp4','og.jpg','og.gif'])write('dist/'+n,read('share/'+n));
 const icon=(name: string,size: number,purpose='any')=>({src:'/'+asset('share/'+name+'.png',read('share/'+name+'.png')),sizes:size+'x'+size,type:'image/png',purpose});
 const manifest=asset('app.webmanifest',JSON.stringify({id:'/',name:'Bread and Bolts',short_name:'Bread & Bolts',description:ABOUT,start_url:'/',scope:'/',display:'fullscreen',orientation:'any',
   background_color:'#18212e',theme_color:'#0e1520',icons:[icon('icon-192',192),icon('icon-512',512),icon('icon-mask',512,'maskable')]}));
@@ -138,6 +137,8 @@ ${['village','mountain-gates','ship','arena','home'].map(n=>`/${n}
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex
 `).join('')}/trailer.mp4
+  Cache-Control: public, max-age=86400
+/preview.mp4
   Cache-Control: public, max-age=86400
 /og.mp4
   Cache-Control: public, max-age=86400
