@@ -3,7 +3,7 @@ import * as T from 'three';
 import {V,Kit,hullMat,rnd,hash,noise,sstep} from './core.ts';
 import {LIGHT} from './light.ts';
 import {height} from './world.ts';
-import {ARCHER, REPAIRED} from './game/rules.ts';
+import {ARCHER, CREW, REPAIRED} from './game/rules.ts';
 import {path} from './bodies.ts';
 import {GATES,GREEN,HOUSES,ISLANDS,SHIP,at,doorstep} from './place.ts';
 import {Timber,sheet,coil,cord,nail,paint,mark,hue} from './wagons.ts';
@@ -238,8 +238,10 @@ export class Tower{
   declare focus: Husk | null;
   declare pt: Vec | null;
   declare burn?: number;
+  hitAt = -Infinity;
+  warnedAt = -Infinity;
   get island(){return SHIP&&ISLANDS.some(([x,z])=>this.x===x&&this.z===z)}
-  constructor(scene: T.Scene,husks: Husks,x: number,z: number,old=false,low=false){const xb=low?2:old?0:1;this.scene=scene;this.husks=husks;this.xb=1;this.old=old;this.low=low;this.deck=low?LOW:DECK;this.x=x;this.z=z;this.y=height(x,z);this.max=this.hp=low?ARCHER.life:old?60:REPAIRED;this.mat=hullMat({side:T.DoubleSide});this.mat.userData.soil=1;this.char=this.mat.userData.burn={value:0};const {mesh,parts}=G[xb]??=geo(xb);this.parts=parts;this.n=parts.length;this.shown=1;this.jolt=this.t=this.down=0;this.way=rnd(6.283);this.m=new T.Mesh(mesh,this.mat);this.m.onBeforeRender=this.m.onBeforeShadow=()=>mesh.setDrawRange(0,this.n?parts[this.n-1].end:0);this.m.castShadow=this.m.receiveShadow=true;this.m.position.set(x,this.y,z);this.m.scale.y=.02;scene.add(this.m);this.grow=0;this.men=[];this.range=low?ARCHER.range:60;this.focus=null;this.pt=null}
+  constructor(scene: T.Scene,husks: Husks,x: number,z: number,old=false,low=false){const xb=low?2:old?0:1;this.scene=scene;this.husks=husks;this.xb=1;this.old=old;this.low=low;this.deck=low?LOW:DECK;this.x=x;this.z=z;this.y=height(x,z);this.max=this.hp=low?ARCHER.life:old?60:REPAIRED;this.mat=hullMat({side:T.DoubleSide});this.mat.userData.soil=1;this.char=this.mat.userData.burn={value:0};const {mesh,parts}=G[xb]??=geo(xb);this.parts=parts;this.n=parts.length;this.shown=1;this.jolt=this.t=this.down=0;this.way=rnd(6.283);this.m=new T.Mesh(mesh,this.mat);this.m.onBeforeRender=this.m.onBeforeShadow=()=>mesh.setDrawRange(0,this.n?parts[this.n-1].end:0);this.m.castShadow=this.m.receiveShadow=true;this.m.position.set(x,this.y,z);this.m.scale.y=.02;scene.add(this.m);this.grow=0;this.men=[];this.range=low?ARCHER.range:CREW.range;this.focus=null;this.pt=null}
   add(){const i=SLOTS.findIndex((_,j)=>!this.men.some((h: Husk) =>h.slot===j));if(i<0)return;const h=this.husks.guard(V(this.x+SLOTS[i][0],this.y+this.deck+.05,this.z+SLOTS[i][1]));h.tower=this;h.type=this.low?'husk':'glint';h.fire=.4+i*.35;h.yaw=Math.PI;h.slot=i;this.men.push(h);
     // The island watch is already at the foot of the ladder. An empty route starts the climb once it is up.
     if(this.island){h.p.set(this.x-.4+i*.8,this.y,this.z+2.45);h.f=null;h.wait=i*1.1;h.way=[]}

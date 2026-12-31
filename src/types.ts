@@ -75,7 +75,7 @@ export type BoatType = 'skiff' | 'bowmen' | 'javelins' | 'landing' | 'fireship' 
 export type Activity = 'run' | 'cover' | 'sap' | 'crew' | 'rank' | 'sign' | 'post' | 'sea' | 'dead';
 // Who shot: the player, a guard or an enemy. Kills also come from the player's own bolt (x) and by hand (m).
 export type Side = 'p' | 'g' | 'e';
-export type Killer = Side | 'x' | 'm';
+export type Killer = Side | 'x' | 'm' | 'hunter' | 'arbalester';
 export type BodyPart = 'head' | 'body' | 'arm' | 'leg';
 export type HitPart =
   | BodyPart
@@ -352,6 +352,7 @@ export interface Shot {
   heavy?: boolean;
   stone?: boolean;
   spear?: boolean;
+  hunter?: boolean;
   dmg?: number;
   at?: Aim | null;
   dead?: Flag;
@@ -534,7 +535,7 @@ export interface GameState extends Feel {
   trained?: boolean; // This round has no practice.
   broken: number; // Towers brought down by onagers.
   over: number;
-  ownGoal?: boolean;
+  defeat?: string;
   bal: Ware[];
   // Your record
   kills: number;
@@ -564,6 +565,7 @@ export interface GameState extends Feel {
   czs: number;
   // Hints
   tut: number;
+  coverUntil: number;
   // Seconds left of the opening, and of the arbalest coming up after it.
   intro: number;
   rise: number;

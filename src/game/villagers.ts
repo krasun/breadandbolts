@@ -5,7 +5,7 @@ import * as T from 'three';
 import {free, near as solids, seek} from '../bodies.ts';
 import {Kit, U as U_, V, clamp, hullMat, lerp, rnd, upload} from '../core.ts';
 import {smokeAt} from '../houses.ts';
-import {GATES, HOUSES, at, doorstep} from '../place.ts';
+import {GATES, HOUSES, SAY, at, doorstep} from '../place.ts';
 import {faceId} from '../team.ts';
 import {STATION, height} from '../world.ts';
 import {husks, pace, turn} from './people.ts';
@@ -385,8 +385,15 @@ export function nearest(p: Vec): Husk | null {
   }
   return best;
 }
-// own: by your bolt. The others close by duck for a moment.
-export function hurtVillager(h: Husk, n: number, push: Vec, own = false) {
+const lastVillager = {
+  own: SAY.own,
+  knife: 'A knife runner reached the last villager. Stop the fast runners first.',
+  blade: 'A raider cut down the last villager. Keep the paths to the houses covered.',
+  spear: 'A javelin hit the last villager. Stop the hillmen before they get close.',
+  fire: 'The last villager died in the fire. Pick off the fire archers.',
+  shot: 'The last villager was shot. Look for archers with a clear view of the houses.'
+};
+export function hurtVillager(h: Husk, n: number, push: Vec, cause: keyof typeof lastVillager) {
   if (h.st === 'dead' || S.over) return;
   h.hp = Math.max(0, h.hp - n);
   h.stag = 0.5;
@@ -394,15 +401,15 @@ export function hurtVillager(h: Husk, n: number, push: Vec, own = false) {
   if (h.hp > 0) return count();
   husks.kill(h, push);
   cry(h, 1);
-  feed(h.name!.split(',')[0] + (own ? ' died by your bolt' : ' is dead'));
+  feed(h.name!.split(',')[0] + (cause === 'own' ? ' died by your bolt' : ' is dead'));
   count();
-  if (!S.st) S.ownGoal = own;
+  if (!S.st) S.defeat = lastVillager[cause];
 }
 // Stones and fire hurt everyone they land beside.
 export function crush(p: Vec, reach: number, n: number) {
   for (const {h} of folk) {
     const d = Math.hypot(h.p.x - p.x, h.p.z - p.z);
-    if (d < reach) hurtVillager(h, n * (1 - (0.5 * d) / reach), V(h.p.x - p.x, 1.2, h.p.z - p.z).normalize().multiplyScalar(3));
+    if (d < reach) hurtVillager(h, n * (1 - (0.5 * d) / reach), V(h.p.x - p.x, 1.2, h.p.z - p.z).normalize().multiplyScalar(3), 'fire');
   }
 }
 // Between waves the wounded recover. The dead do not.
@@ -474,7 +481,7 @@ function hunt(o: Villager, dt: number) {
     d.x += rnd(-0.02, 0.02);
     d.y += rnd(-0.02, 0.02);
     d.z += rnd(-0.02, 0.02);
-    loose(from, d.normalize(), ARCHER.speed, {who: 'g', pow: ARCHER.power});
+    loose(from, d.normalize(), ARCHER.speed, {who: 'g', pow: ARCHER.power, hunter: true});
     snd('twang', h.p, {g: 0.7, rank: 'far'});
     o.fire = rnd(2.6, 3.6);
   }

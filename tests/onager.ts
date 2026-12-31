@@ -58,7 +58,8 @@ try{
   });
   console.log(JSON.stringify(result));
   await page.waitForFunction(()=>{G.step(1/30);return G.S.mode==='end'});
-  assert.match((await page.locator('#blurb').textContent())!,/^An onager broke a tower before/);
+  assert.doesNotMatch((await page.locator('#blurb').textContent())!,/onager/i);
+  assert.match((await page.locator('#contributions').textContent())!,/Towers lost to onagers: 1/);
   // The banner lets the wave's own pass first, and a dead crew cancels it.
   const banner=await page.evaluate(()=>{
     const {S}=G,seen: string[]=[],read=(n: number)=>{for(let i=0;i<n*30;i++){G.husks.L.forEach(h=>{h.hp=1e6});S.st=100;G.step(1/30);const m=document.getElementById('msg')!,t=m.style.opacity==='1'?m.textContent!:'';if(t&&t!==seen.at(-1))seen.push(t)}};

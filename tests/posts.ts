@@ -19,11 +19,18 @@ try{
 
   // The panel offers both towers, and one build uses up the practice allowance for either.
   await page.keyboard.press('Tab');await page.evaluate(()=>G.select(G.pads[2]));await step(.1);
-  assert.deepEqual(await page.locator('#pn button').allTextContents(),['Arbalest tower Tall, sees far','Archer tower Low, sturdy, quick']);
+  const options=page.locator('#pn button[aria-pressed]');
+  assert.deepEqual(await options.allTextContents(),['Build arbalest · Tall, long range60 m · 100 HP · 3 body hits5.4–6.4 s reload','Build archer · Low, sturdy40 m · 150 HP · 5 body hits2.3–2.9 s reload']);
+  assert.match(await page.locator('#pn').innerText(),/Free · 2 crew/);
+  const range=()=>page.evaluate(()=>G.ringM.visible&&Math.round(G.ringM.geometry.attributes.position.getX(0)));
+  assert.equal(await range(),60);
+  await options.nth(1).hover();assert.equal(await range(),40);
+  assert.equal(await page.evaluate(()=>G.towers.length),2);
+  await shot('preview');
   await page.locator('#pn button').nth(1).click();await step(.2);
   assert.deepEqual(await page.evaluate(()=>{const w=G.pads[2].tw!;return [w.low,w.old,w.hp,w.range,G.S.built,w.men.length]}),[true,false,150,40,1,2]);
   await page.evaluate(()=>G.select(G.pads[3]));await step(.1);
-  assert.match((await page.locator('#pn button').allTextContents()).join(),/^Build in \d+s$/);
+  assert.match(await page.locator('#pn p').innerText(),/^Build in \d+s$/);
   await step(20);
   const crew=await page.evaluate(()=>G.pads[2].tw!.men.map(h=>[h.type,!!h.way,+(h.p.y-G.pads[2].tw!.y).toFixed(2)]));
   assert.deepEqual(crew,[['husk',false,2.55],['husk',false,2.55]]);

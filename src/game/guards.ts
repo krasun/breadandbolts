@@ -154,17 +154,14 @@ export function duel(h: Husk, f: Husk, dt: number) {
               {d: 3}
             );
           f.stag = 0.55;
-          f.hp -= h.type == 'chief' ? 1.6 : h.knife ? (f.job !== undefined ? KNIFE.villager : KNIFE.guard) : f.job !== undefined ? 1 : 0.5;
-          if (f.hp <= 0 || f.type == 'chief') {
-            const im = V((dx / d) * 2.6, 0.2, (dz / d) * 2.6);
-            if (f.guard) {
-              fallGuard(f, im);
-            } else if (f.job !== undefined) hurtVillager(f, 0, im);
-            else {
-              if (f.type == 'chief') f.hp += 0.5;
-              killHusk(f, im, 'body', 'm');
-            }
-          }
+          const im = V((dx / d) * 2.6, 0.2, (dz / d) * 2.6);
+          if (f.guard) {
+            f.hp -= h.type === 'chief' ? 1.6 : h.knife ? KNIFE.guard : 0.5;
+            if (f.hp <= 0) fallGuard(f, im);
+          } else if (f.job !== undefined) {
+            f.hp -= h.type === 'chief' ? 1.6 : h.knife ? KNIFE.villager : 1;
+            if (f.hp <= 0) hurtVillager(f, 0, im, h.knife ? 'knife' : 'blade');
+          } else killHusk(f, im, 'body', ARENA && !h.ally ? 'arbalester' : 'm', false, 0.5);
         }
       }
     }

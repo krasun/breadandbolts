@@ -16,7 +16,7 @@ import {feed} from './notices.ts';
 import {husks, turn} from './people.ts';
 import {damage, leave} from './player.ts';
 import {blocks} from './raiders.ts';
-import {ARCHER, BUILD_GAP, BURN, CLOSE, CREW, EARLY, PADS, REBUILD, TRAINING} from './rules.ts';
+import {ARCHER, BUILD_GAP, BURN, CLOSE, CREW, CRITICAL, EARLY, PADS, REBUILD, TRAINING} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {M4, O, cb, cc, fx, scene} from './stage.ts';
 import {$, S, hc} from './state.ts';
@@ -24,12 +24,19 @@ import type {Husk, Pad} from '../types.ts';
 
 export let towers: Tower[] = [];
 export let pads: Pad[] = [];
+// Assigned crews count even while they are climbing the ladder.
+export const fullTowers = () => towers.filter(w => w.men.length >= 2).length;
+const NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+export const towerName = (w: Tower) => 'Tower ' + NUM[pads.findIndex(p => p.tw === w)];
 let padM: T.InstancedMesh;
 export let ringM: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
 export let markM: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>;
 export function hurtTower(w: Tower, n: number) {
   if (!towers.includes(w)) return; // Two stones may land in the same step, and the first can finish it.
+  const safe = w.life >= CRITICAL;
   splinter(w, w.hurt(n), 6);
+  if (n >= 1) w.hitAt = S.clock;
+  if (safe && w.life < CRITICAL) w.warnedAt = S.clock;
   if (w === S.at || (S.view === 'cmd' && S.sel?.tw === w)) shake(S, n * 0.029);
   if (w.hp > 0) return;
   const p = V(w.x, w.y, w.z);
@@ -81,10 +88,10 @@ export function hurtTower(w: Tower, n: number) {
   wrecks.push(w);
   towers = towers.filter(q => q != w);
   const pd = pads.find(q => q.tw == w);
+  feed(towerName(w) + ' lost · Rebuild in ' + REBUILD + 's');
   pd!.tw = null;
   pd!.ready = S.t + REBUILD;
   hc.pn = null;
-  feed('Tower lost');
   syncObst();
 }
 // Broken pieces drop from where they were fixed. A few planks stand in for many.
@@ -202,7 +209,10 @@ function manTower(w: Tower, h: Husk, q: Husk | null, dt: number) {
     if (h.fire < 0.9) h.fire = 0.9;
     turn(h, w.pt ? Math.atan2(w.pt.x - h.p.x, w.pt.z - h.p.z) : Math.PI, dt, 1.6);
   } else {
-    if (shootAt(h, q, w.low, dt)) h.fire = (w.low ? ARCHER : CREW).reload + rnd(w.low ? 0.6 : 1);
+    if (shootAt(h, q, w.low, dt)) {
+      const arm = w.low ? ARCHER : CREW;
+      h.fire = arm.reload + rnd(arm.extra);
+    }
   }
 }
 // Aim at q and shoot once h.fire runs out. True when the shot leaves: the caller then sets the next one.
@@ -253,7 +263,7 @@ export function towerStep(dt: number) {
     const forming = w.grow < 1;
     w.step(dt);
     // A tower close to falling smoulders.
-    if (w.life < 0.35 && rnd() < dt * 5) smoulder(w);
+    if (w.life < CRITICAL && rnd() < dt * 5) smoulder(w);
     if (forming && w.grow >= 1) {
       const p = w.m.position;
       fx.dust(p, 9, 1.25, 0.9);
@@ -334,21 +344,22 @@ export function build(pd: Pad, old = false, force = false, low = false) {
 export function select(pd: Pad | null) {
   S.sel = pd;
   hc.pn = null;
-  ringM.visible = !!(pd && pd.tw);
-  if (pd?.tw) {
-    ringM.position.set(pd.x, 0, pd.z);
-    const p = ringM.geometry.attributes.position,
-      r = pd.tw.range;
-    for (let i = 0; i < p.count; i++) {
-      const a = ((i >> 1) / ((p.count >> 1) - 1)) * 6.2832,
-        q = r + (i % 2 ? 0.35 : -0.35),
-        x = Math.cos(a) * q,
-        z = Math.sin(a) * q;
-      const ground = height(pd.x + x, pd.z + z);
-      p.setXYZ(i, x, (SHIP ? Math.max(0.2, ground) : ground) + 0.35, z);
-    }
-    p.needsUpdate = true;
+  ringM.visible = false;
+  if (pd?.tw) preview(pd, pd.tw.range);
+}
+export function preview(pd: Pad, range: number) {
+  ringM.visible = true;
+  ringM.position.set(pd.x, 0, pd.z);
+  const p = ringM.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = ((i >> 1) / ((p.count >> 1) - 1)) * 6.2832,
+      q = range + (i % 2 ? 0.35 : -0.35),
+      x = Math.cos(a) * q,
+      z = Math.sin(a) * q;
+    const ground = height(pd.x + x, pd.z + z);
+    p.setXYZ(i, x, (SHIP ? Math.max(0.2, ground) : ground) + 0.35, z);
   }
+  p.needsUpdate = true;
 }
 export function layFoundations() {
   {

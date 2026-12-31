@@ -1,7 +1,7 @@
 // The team, as circles along the top.
 import {ARENA, GREEN, PERCHES, SAY} from '../place.ts';
 import {TEST_MATE, makeTeam} from '../team.ts';
-import {towerName} from './command.ts';
+import {towerName} from './garrison.ts';
 import {$, S, TEST} from './state.ts';
 
 export let team: ReturnType<typeof makeTeam>;

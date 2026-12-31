@@ -20,19 +20,19 @@ import {MAPY, MAPZ, view} from './command.ts';
 import {setDead} from './death.ts';
 import {clearDebris} from './debris.ts';
 import {clearFootprints} from './footprints.ts';
-import {BUILT, build, clearTowers, pads, ringM, towers} from './garrison.ts';
+import {BUILT, build, clearTowers, fullTowers, pads, ringM, towers} from './garrison.ts';
 import {finishPlace} from './finished.ts';
 import {cut} from './graphics.ts';
 import {allies, clearGuards, muster} from './guards.ts';
 import {hideNext, offerNext} from './journey.ts';
 import {stackLogs} from './logs.ts';
 import {startLoop} from './loop.ts';
-import {say, sayNext, unsay} from './notices.ts';
+import {feed, say, sayNext, unsay} from './notices.ts';
 import {husks} from './people.ts';
 import {letSleep, stayAwake} from './phone.ts';
 import {ledge} from './player.ts';
 import {expectPointer, lock, releasePointer} from './pointer.ts';
-import {advance, clearRaiders, onField, sly, spawn, alive} from './raiders.ts';
+import {advance, clearRaiders, onField, sly, spawn, alive, resetScores, scores} from './raiders.ts';
 import {RESCUE, rescue, resetQuay} from './rescue.ts';
 import {finished, started} from './report.ts';
 import {team} from './roster.ts';
@@ -62,6 +62,7 @@ export function reset() {
   $('feed').replaceChildren();
   unsay();
   clearRaiders();
+  resetScores();
   clearTowers();
   clearDebris();
   clearBolts();
@@ -93,6 +94,7 @@ export function reset() {
     clock: 0,
     rally: 0,
     broken: 0,
+    defeat: undefined,
     over: 0,
     rel: 0,
     foc: 0,
@@ -119,6 +121,7 @@ export function reset() {
     cz: MAPZ,
     czs: 0,
     tut: 0,
+    coverUntil: 0,
     raise: false,
     walk: 0,
     winT: 0,
@@ -170,10 +173,8 @@ function approach() {
     });
   }
 }
-// How many rounds this player has kept going past practice. After the first, the opening key hints
-// stay away. From TRAINED on, rounds open with the first wave.
+// Controls are shared across places. Practice and the opening are local to each defense.
 const PLAYED = 'bread-and-bolts-played';
-const played = () => Number(recall(PLAYED)) || 0;
 // Skip practice: the first wave starts with the round, and whoever set out before then is on his way.
 function invade() {
   S.phase = 'war';
@@ -188,7 +189,8 @@ function invade() {
 }
 function finishPractice() {
   if (S.phase !== 'bal') return;
-  keep(PLAYED, String(played() + 1));
+  keep(PLAYED, '1');
+  keep(practiceKey(), String(practices() + 1));
   S.phase = 'war';
   S.rest = 0;
   S.tut = S.walk = 0;
@@ -224,9 +226,14 @@ export function send(i: number) {
   const guest = bearer(i, rnd);
   if (guest) queue('standard', ...(guest as XZ));
   // A massed garrison draws more attackers. The onager stands within player bolt range.
-  if (i >= 2 && towers.filter(w => w.men.length >= 2).length >= GARRISON.towers) {
-    if (i === 2 && !GATES) queue('onager', 2, 0);
-    for (const [n, type, delay, side] of GARRISON.party) for (let k = 0; k < n; k++) queue(type, delay + k * 0.8, side!);
+  if (i >= 2 && fullTowers() >= GARRISON.towers) {
+    const siege = i === 2 && !GATES;
+    feed('Your towers drew ' + (siege ? 'an onager and ' : '') + 'reinforcements for wave ' + ['III', 'IV', 'V'][i - 2]);
+    if (siege) queue('onager', 32, 0);
+    for (const [n, type, delay, side] of GARRISON.party) {
+      const at = siege && type !== 'husk' ? delay + 16 : delay;
+      for (let k = 0; k < n; k++) queue(type, at + k * 0.8, side!);
+    }
   }
 }
 // Waves set out ahead of their start.
@@ -264,26 +271,20 @@ export function flow(dt: number, elapsed: number) {
     if (S.clock > 9) S.tut = S.walk = 0;
     if (S.hp <= 0) return end(false, 'Tacfarinas found you first. Listen for the click of his lever as he reloads.');
     if (walkHome(dt)) return end(true, SAY.won);
-    if (S.shots >= BOLTS && !S.kills && !arrows.some(a => a.who === 'p')) end(false, 'Your last bolt is gone. Tacfarinas is still out there.');
+    if (S.shots >= BOLTS && !S.kills && !arrows.some(a => a.who === 'p')) end(false, 'Your last bolt is gone. Wait for the glint before you shoot.');
     return;
   }
   S.clock = Math.min(ROUND, S.clock + elapsed);
   S.tl = ROUND - S.clock;
   if (ARENA && S.clock >= 9) S.tut = S.walk = 0;
-  if (ARENA && S.hp <= 0) return end(false, 'You fell in wave '+(S.wave+1)+'. The gates were still shut.');
+  if (ARENA && S.hp <= 0) return end(false, 'You fell in wave ' + (S.wave + 1) + '. ' + (S.defeat || 'Use the columns to cover your reload.'));
   if (!ARENA && S.st <= 0) {
     S.st = 0;
-    if (S.phase === 'bal' && !S.ownGoal) return end(false, 'The scouts broke through.');
     if (!GATES) {
       fx.fire(STATION.clone(), 3.4, 40);
       snd('fire', STATION, {g: 3, rank: 'key'});
     }
-    if (S.ownGoal) return end(false, SAY.own);
-    if (S.broken) {
-      const what = S.broken > 1 ? `Onagers broke ${S.broken} towers` : 'An onager broke a tower';
-      return end(false, SAY.onager(what));
-    }
-    return end(false, SAY.burned);
+    return end(false, S.defeat || SAY.burned);
   }
   if (S.clock >= ROUND) return end(true, SAY.won);
   sendDue();
@@ -354,7 +355,7 @@ export function end(win: boolean, txt: string) {
     releasePointer();
     $('hud').classList.remove('on');
     $('blurb').textContent = txt;
-    $('go').textContent = 'Play again';
+    $('go').textContent = win ? 'Play again' : 'Try again';
     const s = $('stats');
     s.hidden = false;
     s.innerHTML = '';
@@ -373,8 +374,31 @@ export function end(win: boolean, txt: string) {
       d.innerHTML = `<b>${b}</b>${a}`;
       s.append(d);
     }
+    const table = $('contributions');
+    table.replaceChildren();
+    if (!HOME) {
+      const columns = table.insertRow();
+      for (const label of ['Defenders', 'Kills', 'Damage']) {
+        const th = document.createElement('th');
+        th.textContent = label;
+        columns.append(th);
+      }
+      const defenders = {
+        You: scores.you,
+        Guards: scores.guards,
+        [ARENA ? 'Arbalesters' : 'Tower crews']: scores.crew,
+        ...(GATES && {Hunters: scores.hunters})
+      };
+      for (const [role, result] of Object.entries(defenders)) {
+        const row = table.insertRow();
+        for (const cell of [role, result.kills, Math.round(result.damage * 100)]) row.insertCell().textContent = String(cell);
+      }
+      const caption = table.createCaption();
+      caption.textContent = '100 damage = one regular raider' + (S.broken ? ' · Towers lost to onagers: ' + S.broken : '');
+    }
     // Leave the open doorway on screen until a click, tap or Escape.
     $('menu').hidden = home;
+    $('menu').scrollTop = 0;
     if (win) offerNext();
     if (home) {
       releaseKeys();
@@ -388,7 +412,7 @@ export function begin(first?: boolean) {
   if (S.mode == 'menu' || S.over || S.mode == 'end') {
     const replay = S.mode !== 'menu';
     if (replay) reset();
-    S.trained = HOME || ARENA || played() >= TRAINED;
+    S.trained = HOME || ARENA || practices() >= TRAINED;
     if (HOME) {
       S.phase = 'war';
       pursue();
@@ -399,7 +423,7 @@ export function begin(first?: boolean) {
     }
     started(replay);
     track.currentTime = 0;
-    if (!played()) {
+    if (!recall(PLAYED)) {
       S.tut = 7;
       S.walk = HOME ? 0 : 1;
     }

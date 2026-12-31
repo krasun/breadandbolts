@@ -242,7 +242,7 @@ try {
   assert.ok(await page.evaluate(()=>G.S.shots===100&&!G.gun.userData.bolt.visible));
   await page.evaluate(()=>G.S.st=0);
   await step(180);
-  assert.equal(await page.textContent('#go'),'Play again');
+  assert.equal(await page.textContent('#go'),'Try again');
   await page.click('#go');await step(1);
   assert.equal(await page.textContent('#ammo'),'100');
   assert.ok(await page.isEnabled('#shoot'));

@@ -30,7 +30,7 @@ export const assault = siege(scene, {
     if (stood && w.hp <= 0) S.broken++;
   },
   alarm: (still: () => boolean) => sayNext('Onager in range', 'This catapult breaks towers. Shoot the men working it.', still),
-  damageConvoy,
+  damageConvoy: n => damageConvoy(n, 'An onager hit the wagons. Shoot its crew before it reloads.'),
   // Two puffs come from turning wheels, two dozen from a stone landing.
   dust: (p: Vec, n?: number, s?: number) => {
     fx.dust(p, n, s);
@@ -54,7 +54,7 @@ export function clearEngines() {
 // The ram head reaches the wagons: oil and timber go up and the round is lost.
 function breach(p: Vec) {
   if (S.over || S.st <= 0) return;
-  damageConvoy(100);
+  damageConvoy(100, SAY.ram);
   const blast = (q: Vec) => burst(q, 'e');
   blast(p.clone().setY(p.y + 1.3));
   [
@@ -65,9 +65,9 @@ function breach(p: Vec) {
   fx.fire(STATION.clone(), 3.4, 40);
   end(false, SAY.ram);
 }
-export function damageConvoy(amount: number, own = false) {
+export function damageConvoy(amount: number, cause: string) {
   // The life of the village is that of its people, see villagers.ts.
   if (GATES || S.over || S.st <= 0) return;
   S.st = Math.max(0, S.st - amount);
-  if (!S.st) S.ownGoal = own;
+  if (!S.st) S.defeat = cause;
 }

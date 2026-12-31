@@ -85,7 +85,7 @@ test('each place has its own address, on the site and in the single file',()=>{
   assert.equal(go('/a/game.html','#light&ship','ship',false),'/a/game.html#ship')
 });
 test('no text names the desert, or a real place in the mountains',()=>{
-  const text=[...STORY,...Object.values(SAY).map(v=>typeof v==='function'?v('x'):v)].join(' ');
+  const text=[...STORY,...Object.values(SAY)].join(' ');
   assert.doesNotMatch(text,/caravan|wagon|aqueduct|salt|mine\b|cilici|galicia|taurus/i)
 });
 test('the road on the map runs through every dot to the house at Home and leaves the same space around it',()=>{

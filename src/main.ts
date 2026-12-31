@@ -158,6 +158,7 @@ async function load() {
     if (HOME) {
       $('touchHelp').textContent = 'Move with your left thumb. Tap Cover to hide in the wheat. Drag to aim, tap Focus to zoom and Shoot to fire.';
       $('tut').children[1].innerHTML = '<kbd>C</kbd>Crouch';
+      $('cover').innerHTML = '<kbd>C</kbd> Crouch in the wheat';
     }
   }
   $('story').insertAdjacentHTML('afterend', wayHome);

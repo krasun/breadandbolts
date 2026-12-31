@@ -49,12 +49,21 @@ try{
   assert.equal(await page.evaluate(()=>whole(G.pads[1].tw!)),1);
   await shot('ledge');
 
-  // No view shows tower life as a bar or a number. The marker only counts the crew.
-  assert.equal(await page.locator('[role=meter]:visible').count(),0);
+  // Direction follows the camera. Even a hit to a post behind you is visible.
+  await page.evaluate(()=>{G.S.yaw=Math.PI;run(.05)});
+  assert.match((await page.textContent('#watch'))!,/^[←→] Tower I may fall/);
+  await page.evaluate(()=>{G.S.yaw=0;run(.05)});
+  // The occupied post takes priority, and a damaged marker keeps its crew count.
   await page.evaluate(()=>{G.enter(G.pads[0].tw!);run(.1)});await shot('inside');
+  assert.equal(await page.textContent('#watch'),'Tower I may fall. Tab to move.');
   await page.evaluate(()=>{G.view('cmd');run(.1)});
-  assert.deepEqual(await page.locator('.pd.tw:not(#post,#mine):visible').allTextContents(),['2','2']);
-  assert.equal(await page.locator('.pd.tw:not(#post,#mine):visible *:not(b)').count(),0);
+  assert.deepEqual(await page.locator('.pd.fort:visible b').allTextContents(),['2','2']);
+  assert.equal(await page.getAttribute('.pd.fort.low','aria-label'),'Tower I, 16 of 60 health, 2 crew');
+  assert.equal(await page.locator('.pd.fort.low').evaluate(e=>e.style.getPropertyValue('--life')),'27%');
+  await page.evaluate(()=>{const w=G.pads[0].tw!;G.hurtTower(w,1);w.burn=1;run(.05)});
+  assert.ok(await page.isVisible('.pd.low.burning.struck'));
+  await page.evaluate(()=>{G.pads[0].tw!.burn=0;run(.3)});
+  assert.equal(await page.locator('.pd.burning,.pd.struck').count(),0);
   await shot('command');
 
   // Repairs put the pieces back over a few seconds.
@@ -68,8 +77,12 @@ try{
   await page.evaluate(()=>{const w=G.pads[0].tw;w!.hp=2;window.crew=[...w!.men];stone(w!)});
   assert.deepEqual(await page.evaluate(()=>[!!G.pads[0].tw,G.wrecks.length,crew.map(h=>h.st)]),[false,1,['dead','dead']]);
   await page.evaluate(()=>run(.4));await shot('collapse');
+  assert.match((await page.textContent('#feed'))!,/Tower I lost · Rebuild in 32s/);
   await page.evaluate(()=>run(2));await shot('rubble');
   assert.equal(await page.evaluate(()=>G.wrecks.length),0);
+  await page.evaluate(()=>{G.view('cmd');run(.1)});
+  assert.match(await page.locator('.pd.rubble').innerText(),/^30s$/);
+  await page.evaluate(()=>{G.view('archer');run(.1)});
   // The bodies reach the ground instead of hanging where the deck was.
   assert.ok(await page.evaluate(()=>crew.every(h=>h.pts[0].y-G.height(h.pts[0].x,h.pts[0].z)<1)));
   // Replaying during a collapse clears the wreck.
@@ -86,7 +99,9 @@ try{
   const seats=()=>page.evaluate(()=>G.team.seats.filter(s=>/Tower/.test(s.role)).map(s=>s.name));
   const circles=()=>page.locator('#mates .mate:visible').count();
   const first=await seats();assert.equal(await circles(),10);
-  await page.evaluate(()=>{for(const p of G.pads)if(!p.tw)G.build(p);G.select(null);run(2)});
+  await page.evaluate(()=>{G.build(G.pads[2]);G.build(G.pads[3]);G.view('cmd');G.select(G.pads[4]);run(.1)});
+  assert.match(await page.locator('#pn p').innerText(),/5 fully crewed towers can draw reinforcements/);
+  await page.evaluate(()=>{for(const p of G.pads)if(!p.tw)G.build(p);G.select(null);G.view('archer');run(2)});
   const all=await seats();
   assert.equal(all.length,14);assert.equal(new Set(all).size,14);
   assert.deepEqual(all.slice(0,4),first);assert.equal(await circles(),20);

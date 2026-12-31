@@ -13,7 +13,7 @@ import {arrows, clearFlights, lob, loose, pinned, stuck, trace, trails} from './
 import {assault} from './caravan.ts';
 import * as fleet from './boats.ts';
 import {cmdClick, view} from './command.ts';
-import {build, hurtTower, pads, select, towers, wrecks} from './garrison.ts';
+import {build, hurtTower, pads, ringM, select, towers, wrecks} from './garrison.ts';
 import {adapt, draw, ema, pr, resize} from './graphics.ts';
 import {allies, duel, muster} from './guards.ts';
 import {gun} from './gun.ts';
@@ -71,6 +71,9 @@ const handle = () => ({
   },
   get allies() {
     return allies;
+  },
+  get ringM() {
+    return ringM;
   },
   get towers() {
     return towers;

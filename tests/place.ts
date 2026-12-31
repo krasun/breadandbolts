@@ -84,6 +84,7 @@ const village=(page: Page)=>page.evaluate(()=>{
   const b=V0()[1];b.hp=1;S.phase='war';G.wave(1);ok('the wounded recover between waves, the dead do not',b.hp===3&&V0().length===14);
   fresh();for(const h of V0().slice(1))h.hp=.01;for(const h of V0().slice(1))for(let i=0;i<6&&h.st!=='dead';i++)drop(h,'e',1.9);
   const one=V0().length===1&&!S.over;ok('one villager alive keeps the round going',one,[V0().length,S.over]);const last=V0()[0];if(last){last.hp=.01;for(let i=0;i<8&&last.st!=='dead';i++)drop(last,'e',1.9)}step(5);ok('the last death loses it',!!S.over&&S.st===0,[S.over,S.st]);
+  ok('the result names the last villager’s wound',!!S.defeat?.includes('last villager was shot'),S.defeat);
   ok('no siege engine comes up here',G.WAVES.every(w=>w[2].every(g=>!['ram','onager','ballista'].includes(g[1]))));
   // Archers look for a place with a clear shot, and shoot from there.
   fresh();{const men=Array.from({length:8},(_,i)=>put('husk',-28+i*8,-135));for(let i=0;i<40*60&&V0().length;i++){step();if(i%30===0)for(const h of V0())h.hp=Math.max(h.hp,.02)}
@@ -123,6 +124,8 @@ const crossing=(page: Page)=>page.evaluate(()=>{
     ok('until another man takes the oar',until(()=>alive().some(h=>h.duty==='helm'),12))}
   fresh();{const v=send('fireship',40),st=S.st;bolt(V(0,.8,0).applyMatrix4(v.m));ok('a bolt at the jars sets off a fire ship',v.st==='sinking',v.st);ok('far from the ship that costs nothing',S.st===st,S.st)}
   fresh();{const v=send('fireship',12),st=S.st;until(()=>v.st!=='row',20);step(30);ok('one that reaches her hurts her and sets her deck alight',S.st<st-8,[st,S.st]);const a=S.st;let b=0;until(()=>{const calm=b===S.st;b=S.st;return calm},40);step(120);ok('the sailors put the fire out',S.st===b&&b<a,[a,b,S.st])}
+  fresh();S.st=.01;fleet.kindle(0,-3.2);step(6);
+  ok('a fire that sinks the ship explains the loss',!!S.over&&!!S.defeat?.includes('deck burned'),S.defeat);
   // Wherever it burns, also beside the hatch and the mast.
   for(const [u,w] of [[0,-3.2],[1,-2.6],[0,1.2],[-1.7,-6.3],[1.5,8.2],[2.6,4]]){fresh();fleet.kindle(u,w);const a=S.st;until(()=>S.st<a-.1,5);let b=0;ok(`a fire at ${u}, ${w} goes out`,until(()=>{const calm=b===S.st;b=S.st;return calm},25),S.st)}
   fresh();{const v=send('fireship',30),q=send('skiff',30,3);q.p.copy(v.p).x+=4;step();bolt(V(0,.8,0).applyMatrix4(v.m));ok('it takes a boat close by with it',q.st==='sinking'&&!alive().some(h=>h.boat===q),q.st)}
@@ -212,6 +215,19 @@ await Promise.all(places.map(async place=>{
     if(place==='mountain-gates')report(place,'no engine shows up in the battle',!a.engines,a.engines);
     if(place==='ship')for(const [name,ok,info] of await crossing(two.page))report(place,name,ok,info);
     if(place==='mountain-gates')for(const [name,ok,info] of await village(two.page))report(place,name,ok,info);
+    // Crews count on their way up. A casualty before the next wave is sent changes the decision.
+    const notices=await two.page.evaluate(limit=>{
+      const {S,pads}=G;S.mode='end';G.begin();S.manual=1;
+      for(let i=2;i<limit-1;i++)G.build(pads[i]);
+      G.view('cmd');G.select(pads[limit-1]);G.step(1/60);
+      const warning=document.querySelector('#pn p').textContent!.includes(limit+' fully crewed');
+      const sent=()=>{document.getElementById('feed').replaceChildren();G.send(2);return document.getElementById('feed').textContent!};
+      const before=sent();G.build(pads[limit-1]);const after=sent();
+      pads[0].tw!.men.pop();
+      return {warning,before,after,loss:sent()}
+    },place==='mountain-gates'?4:5);
+    report(place,'only a full garrison draws reinforcements',!notices.before&&!notices.loss&&
+      (place==='ship'?!notices.warning&&!notices.after:notices.warning&&notices.after.includes('wave III')&&notices.after.includes('onager')===(place==='desert')),notices);
     const errors=[...one.errors,...two.errors];report(place,'no errors in the console',!errors.length,errors.slice(0,3));
     console.log(`     ${place}: ended at ${a.end[0]} s with ${a.end[2]}% left, at most ${a.peak} raiders`)
   }finally{await browser.close()}

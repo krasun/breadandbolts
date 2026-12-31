@@ -23,6 +23,8 @@ declare function prepare(place: '' | 'mountain-gates' | 'ship' | 'arena' | 'home
 // Sets the loading screen for a place: its picture and, for a newcomer, its mission. TOLD: since when the mission can be read.
 declare function dress(place: string): boolean;
 declare const TOLD: number;
+declare function practiceKey(): string;
+declare function practices(): number;
 declare const SITE: object | undefined;
 // The workers that shape the world, or nothing where they cannot run.
 declare let CREW: {workers: Worker[]; news: {role: string}[]; hear: ((news: {role: string})=>void) | null; done?: boolean} | undefined;

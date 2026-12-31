@@ -79,10 +79,14 @@ try {
     },PEN);
     await step(132);
     assert.equal(await p.evaluate(()=>G.S.hp),before-36);
-    await p.evaluate(()=>G.damage(100,G.V(1,0,0)));
+    await p.evaluate(()=>{
+      const a=G.loose(G.cam.position,G.V(1,0,0),60,{who:'e',stone:true,dmg:100});
+      G.strike(a,{part:'player',t:0});G.arrowsClear()
+    });
     await step(120);
     assert.deepEqual(await p.evaluate(()=>[G.S.mode,G.S.dead]),['end',1]);
-    assert.match((await p.textContent('#blurb'))!,/fell in wave 1/);
+    assert.match((await p.textContent('#blurb'))!,/fell in wave 1.*slinger/);
+    assert.match((await p.textContent('#contributions'))!,/Guards.*Arbalesters/);
     await p.click('#go');
     await step(1);
     assert.deepEqual(await p.evaluate(()=>[G.S.hp,G.S.kills,G.S.shots,G.S.dead,G.S.mound,G.trace(G.V(-24,2.61,0),G.V(-1,0,0),20,'p')?.latch]),[100,0,0,0,false,4]);

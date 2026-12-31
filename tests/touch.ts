@@ -23,6 +23,19 @@ try{
   assert.equal(requests.length,new Set(requests).size,"each startup asset should load once");
   assert.ok(await p.isVisible('#stick'));
   assert.equal(await p.isVisible('#shoot'),true);
+  assert.equal(await p.textContent('#stance'),'Standing');
+  await p.evaluate(()=>{
+    const from=G.V(24,G.height(24,-90)+1.5,-90),to=G.cam.position.clone();to.y-=.2;
+    G.loose(from,G.lob(from,to,46),46,{who:'e',at:'p',dmg:9});
+    for(let i=0;i<4;i++)G.step(1/60)
+  });
+  assert.ok(await p.isVisible('#pose.hint'));
+  for(const stance of ['Crouched','Seated','Standing']){
+    await p.tap('#pose');await p.evaluate(()=>G.step(1/60));
+    assert.equal(await p.textContent('#stance'),stance);
+    assert.equal(await p.isVisible('#pose.hint'),false)
+  }
+  await p.evaluate(()=>G.arrowsClear());
   const cdp=await p.context().newCDPSession(p);
   const touch=(type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',...touchPoints: {x:number;y:number;id?:number}[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
   await touch('touchStart',{x:72,y:770,id:1},{x:202,y:420,id:2});
@@ -87,13 +100,14 @@ try{
   await clear(932,430,{left:59,right:59,bottom:21});
   await clear(844,390,{left:59,right:59,bottom:21});
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
-  // During practice, one tower may go up. After it, the locked button counts down to the first wave.
+  // Preview remains available while construction waits for wave I.
   assert.deepEqual(await p.evaluate(()=>{
     const {S}=G,pad=G.pads.find(q=>!q.tw);
-    G.view('cmd');G.select(pad!);S.clock=9;G.step(.016);const free=document.querySelector('#pn button') as HTMLButtonElement,early=[free.textContent,free.disabled];S.built=1;
-    const out=[10,11].map(t=>{S.clock=t;G.step(.016);const b=document.querySelector('#pn button') as HTMLButtonElement;return [b!.textContent,b!.disabled]});
+    G.view('cmd');G.select(pad!);S.clock=9;const state=()=>{G.step(.016);return [document.querySelector('#pn p').textContent,!!document.querySelector('#pn .confirm').offsetWidth]};
+    const early=state();S.built=1;
+    const out=[10,11].map(t=>{S.clock=t;return state()});
     G.select(null);G.view('archer',false);return [early,...out]
-  }),[['Arbalest tower Tall, sees far',false],['Build in 35s',true],['Build in 34s',true]]);
+  }),[['One build before wave I.',true],['Build in 35s',false],['Build in 34s',false]]);
   // Building opens once practice ends.
   await p.evaluate(()=>{G.S.clock=46;G.step(.016)});
   await p.tap('#modes');
@@ -104,7 +118,12 @@ try{
   });
   await p.touchscreen.tap(...point as XZ);
   await p.evaluate(()=>G.step(.016));
+  await p.tap('#pn button:nth-child(2)');
+  assert.deepEqual(await p.evaluate(()=>[G.towers.length,Math.round(G.ringM.geometry.attributes.position.getX(0))]),[2,40]);
   await p.tap('#pn button:first-child');
+  assert.equal(await p.textContent('#pn .confirm'),'Build arbalest tower');
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/touch-preview.png'});
+  await p.tap('#pn .confirm');
   assert.equal(await p.evaluate(()=>G.towers.length),3);
   await p.tap('#modes');
   const muted=()=>p.getAttribute('#speaker','aria-pressed');

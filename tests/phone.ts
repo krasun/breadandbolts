@@ -109,7 +109,7 @@ async function visits(){
   assert.ok(asked.some(x=>x.includes('percussion-phone'))&&!asked.some(x=>x.includes('epic-')),'phones take the smaller music');
   await p.context().setOffline(true);asked=[];
   await p.reload();await p.waitForSelector('#load',{state:'detached',timeout:60000});
-  assert.equal(asked.filter(x=>x!=='/').length,0);
+  assert.deepEqual(asked.filter(x=>x!=='/'),[]);
   assert.deepEqual(await p.evaluate(()=>['sens','buzz','full'].map(id=>{const e=document.getElementById(id) as HTMLInputElement;return e.type==='range'?e.value:e.checked})),['1.6',false,false]);
   await p.context().close()
 }

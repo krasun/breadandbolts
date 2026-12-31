@@ -1,13 +1,13 @@
 // Numbers, circles and hints on the game screen.
 import {U, clamp} from '../core.ts';
 import {WINDOW, fade, settle} from '../feel.ts';
-import {LIGHT, SOFTWARE} from '../light.ts';
+import {keep, LIGHT, recall, SOFTWARE} from '../light.ts';
 import {map} from '../map.ts';
 import {postLabel} from './arena.ts';
 import {ARENA, HOME, SAY, SHIP} from '../place.ts';
 import {STATION} from '../world.ts';
 import {souls} from './boats.ts';
-import {sight} from './bolts.ts';
+import {arrows, sight} from './bolts.ts';
 import {panel} from './command.ts';
 import {assault} from './caravan.ts';
 import {pads} from './garrison.ts';
@@ -18,10 +18,29 @@ import {PROMPT, SPEED, startOf} from './rules.ts';
 import {cam} from './stage.ts';
 import {$, S, reduced, remaining, set, touching} from './state.ts';
 
+// The white incoming trail already accounts for walls and for the player's stance.
+const COVER = 'bread-and-bolts-cover';
+let learned = !!recall(COVER);
+function teachCover() {
+  const playing = !S.dead && !S.over && !S.ac && !S.intro && S.view === 'archer';
+  if (S.pose && !learned) {
+    learned = true;
+    keep(COVER, '1');
+  }
+  if (playing && !learned && !S.coverUntil && arrows.some(a => HOME ? a.who === 'e' && a.dmg === 0 : a.hits))
+    S.coverUntil = S.clock + 5;
+  const show = playing && !learned && S.clock < S.coverUntil;
+  set('cover', show, v => {
+    $('cover').hidden = !v;
+    $('pose').classList.toggle('hint', v);
+  });
+  set('stance', S.pose, v => $('stance').textContent = ['Standing', 'Crouched', 'Seated'][v]);
+}
 const aims = [$('ring'), $('landing')];
 export function hud(dt: number) {
   // The aim and landing circles are drawn at twice the real spread, so the small stance differences stay readable.
   // They glide between sizes and fade as they widen. The shot itself uses the real spread at once.
+  teachCover();
   const wide = settle(S, dt),
     ring = 8 + ((2 * wide) / Math.tan((cam.fov * Math.PI) / 360)) * innerHeight;
   set('ring', ring.toFixed(1), v => {

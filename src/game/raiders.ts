@@ -357,19 +357,33 @@ export const hazards = (h: Husk) => [
   ...near(h.p.x, h.p.z).filter(o => o.rock),
   ...assault.engines.filter(m => m !== h.haul).map(m => m.round)
 ];
-// Bolts carry their force in by, so own says whether the kill is yours.
-export function killHusk(h: Husk, imp: Vec, part: HitPart | 'pot', by: Killer, own = by === 'p') {
-  if (h.st == 'dead') return;
-  if (h.type == 'chief') {
-    h.hp -= part == 'head' ? 2.5 : part == 'pot' ? 3 : by == 'g' ? 0.35 : by == 'x' ? 1.8 : 1;
-    if (h.hp > 0) {
+// Count only health actually taken, including a wound finished by someone else.
+const tally = () => ({kills: 0, damage: 0});
+export const scores = {you: tally(), guards: tally(), crew: tally(), hunters: tally()};
+export function resetScores() {
+  for (const row of Object.values(scores)) row.damage = row.kills = 0;
+}
+// By default a hit finishes a regular raider. The chief has his own damage rules.
+export function killHusk(h: Husk, imp: Vec, part: HitPart | 'pot', by: Killer, own = by === 'p', amount = h.hp) {
+  if (h.st === 'dead') return;
+  if (h.type === 'chief')
+    amount = part === 'head' ? 2.5 : part === 'pot' ? 3 : by === 'g' || by === 'hunter' ? 0.35 : by === 'x' ? 1.8 : 1;
+  const lost = Math.min(amount, h.hp);
+  h.hp -= amount;
+  if (!S.over && by !== 'e') {
+    const row = own ? scores.you : by === 'm' ? scores.guards : by === 'hunter' ? scores.hunters : scores.crew;
+    row.damage += lost;
+    if (h.hp <= 0) row.kills++;
+  }
+  if (h.hp > 0) {
+    if (h.type === 'chief') {
       h.stag = 0.8;
       snd('metal', h.p);
-      return;
     }
+    return;
   }
-  husks.kill(h, imp, part == 'head');
-  if (own) S.kills++;
+  husks.kill(h, imp, part === 'head');
+  if (own && !S.over) S.kills++;
   h.yours = own;
   if (!HOME && h.type == 'chief') feed('Tacfarinas is down');
 }

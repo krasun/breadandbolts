@@ -72,18 +72,16 @@ const desert={
   protect:'Protect the caravan',goal:'Keep the raiders away from the wagons until dawn.',survive:'Survive and protect the caravan',safe:'The caravan is safe',lost:'Caravan lost',
   won:'Dawn breaks, and the caravan rolls on down the salt road.',
   own:'Your own bolt finished the caravan, so shoot clear of the wagons.',
-  onager:(what: string)=>what+' before the wagons burned, so shoot the onager crews first.',
   burned:'The wagons burned, so keep raiders and fire away from them.',
-  ram:'The ram blew the caravan apart, so kill its pushers and anyone who replaces them.',
+  ram:'The ram reached the wagons. Shoot the pushers and watch for replacements.',
   hit:'Your bolt hit the caravan',stone:'Stone inbound · caravan',signal:'A standard-bearer by the aqueduct',
-  ramNote:'A ram is coming. Shoot the men pushing it before they reach your wagons.',
+  ramNote:'One blow will destroy the wagons. Shoot the men pushing the ram.',
   charge:'Caravan',guard:'Wagon guard',mound:'Mine entrance',laying:'Laying the salt road'
 };
 const village: typeof desert={
   protect:'Protect the village',goal:'Keep its people alive until the raiders give up.',survive:'Survive and protect the village',safe:'The village is safe',lost:'Nobody is left',
   won:'The raiders give up, and the road home is open.',
   own:'Your own bolt killed the last villager, so shoot clear of them.',
-  onager:()=>'',
   burned:'The raiders killed everyone in the village, so stop them before they get close.',
   ram:'', // No engines come here, so this and the two like it are never said.
   hit:'Your bolt hit the village',stone:'',signal:'A standard-bearer by the stream',
@@ -94,7 +92,6 @@ const ship: typeof desert={
   protect:'Bring all eight to safety',goal:'Keep the ship afloat until she passes between the harbour beacons.',survive:'Keep the ship afloat',safe:'Everyone is safe',lost:'The ship is lost',
   won:'All eight made it ashore. The guards shut the gate behind them. Once the mast is mended, the ship will take you west.',
   own:'Your own bolt sank the ship with everyone on board, so shoot clear of her.',
-  onager:()=>'',
   burned:'The ship sank short of the harbour. Watch for boarding hooks, fire ships and archers on the beach.',
   ram:'', // Nothing on wheels comes here, so this and the two like it are never said.
   hit:'Your bolt hit the ship',stone:'',signal:'A standard-bearer on one of the boats',
@@ -104,7 +101,7 @@ const ship: typeof desert={
 const arena: typeof desert={
   protect:'Survive the arena',goal:'One life each. Hold out together until the gates open.',survive:'Survive together',safe:'You survived',lost:'You fell in the arena',
   won:'The gates open, and your team walks out onto the road to Rome.',
-  own:'',onager:()=>'',burned:'',ram:'',hit:'',stone:'',signal:'',ramNote:'',
+  own:'',burned:'',ram:'',hit:'',stone:'',signal:'',ramNote:'',
   charge:'Arena',guard:'Guard',mound:'Gallery',laying:'Raising the stands'
 };
 const home: typeof desert={

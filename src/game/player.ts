@@ -85,7 +85,7 @@ export function press() {
 export let god = false;
 // Only the tests turn damage off.
 export const setGod = (v: boolean) => (god = v);
-export function damage(n: number, dir: Vec) {
+export function damage(n: number, dir: Vec, cause?: string) {
   if (S.over || S.dead || god || S.ac) return;
   S.hp = Math.max(0, S.hp - n);
   const force = clamp(n / 22);
@@ -95,7 +95,10 @@ export function damage(n: number, dir: Vec) {
   play('hurt', {g: force, rank: 'key'});
   buzz(30 + 60 * force);
   play('stick', {rank: 'key'});
-  if (S.hp <= 0) die(dir);
+  if (S.hp <= 0) {
+    if (ARENA) S.defeat = cause;
+    die(dir);
+  }
   else groan();
 }
 // ---------- death and return: the battle goes on while the player is down ----------

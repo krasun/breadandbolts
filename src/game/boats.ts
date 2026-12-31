@@ -402,16 +402,16 @@ function relieve(v: Vessel, men: Husk[]) {
   }
 }
 // Leave the ship's side: the rope is cut, or nobody is left to pull on it.
-export function letGo(v: Vessel, own = false) {
+export function letGo(v: Vessel, by: Side | 'm' = 'e') {
   if (!v.hook) return;
   const p = v.hook.at.clone();
   v.hook = null;
-  snd('metal', p, {g: 1.1, rank: own ? 'key' : 'near'});
+  snd('metal', p, {g: 1.1, rank: by === 'p' ? 'key' : 'near'});
   fx.sparks(p, 7, [5, 3.8, 1.6], 0.35);
   for (const h of husks.L)
     if (h.duty === 'climb' && h.st !== 'dead' && h.rope === v) {
       h.boat = null;
-      killHusk(h, V(Math.sin(ship!.yaw + (v.side * Math.PI) / 2) * 1.6, 0.4, Math.cos(ship!.yaw + (v.side * Math.PI) / 2) * 1.6), 'body', own ? 'p' : 'g', own);
+      killHusk(h, V(Math.sin(ship!.yaw + (v.side * Math.PI) / 2) * 1.6, 0.4, Math.cos(ship!.yaw + (v.side * Math.PI) / 2) * 1.6), 'body', by);
     }
   v.st = 'loose';
   v.t = 0;
@@ -582,7 +582,7 @@ export function blow(v: Vessel, by: Side) {
   local(ship!, p, a1);
   const gap = Math.max(Math.abs(a1.x) - HULL.ship.b, Math.abs(a1.z) - HULL.ship.l);
   if (gap < 2.4) {
-    damageConvoy(BOAT.blast);
+    damageConvoy(BOAT.blast, 'A fire ship exploded alongside. Shoot its oil jars while it is still offshore.');
     shake(S, 0.5);
     for (let i = 0; i < 3; i++) kindle(clamp(a1.x, -2.6, 2.6) * rnd(0.5, 1), clamp(a1.z + rnd(-3, 3), -7, 10));
     feed('A fire ship struck');
@@ -590,7 +590,7 @@ export function blow(v: Vessel, by: Side) {
 }
 // She fills and goes down, and everyone in her with her.
 function scuttle(v: Vessel, by: Side) {
-  if (v.hook) letGo(v, by === 'p');
+  if (v.hook) letGo(v, by);
   v.st = 'sinking';
   v.t = 0;
   for (const h of aboard(v)) killHusk(h, V(rnd(-3, 3), 3.4, rnd(-3, 3)), 'pot', by);
@@ -611,7 +611,7 @@ function burning(dt: number) {
   for (const b of blazes) {
     deckAt(ship!, b.u, b.w, b.o);
     b.f.t = b.life > 0 ? 20 * b.life + 1.5 : 0;
-    damageConvoy(DECK.fire * dt);
+    damageConvoy(DECK.fire * dt, 'The deck burned. Stop fire ships and fire archers before they get close.');
   }
   blazes = blazes.filter(b => b.life > 0);
 }
@@ -853,7 +853,8 @@ export function afloat(h: Husk, dt: number, shoot: (h: Husk, dt: number, mad: bo
       h.st = 'sap';
       h.blade = 0;
       turn(h, v.yaw + Math.PI, dt);
-      if (i < DECK.looters) damageConvoy(dt * (DECK.loot + S.wave * DECK.wave));
+      if (i < DECK.looters) damageConvoy(dt * (DECK.loot + S.wave * DECK.wave),
+        'Boarders broke into the cabin. Shoot the hooks before they climb aboard.');
       if (rnd() < dt * 2) snd('wood', h.p, {g: 0.6, rank: 'far'});
     } else h.st = 'sea';
     return;
@@ -910,7 +911,7 @@ export function deckhands(dt: number) {
             snd('wood', h.p, {g: 0.7, rank: 'far'});
           }
           if ((tied.hook!.cut += dt) > DECK.cut) {
-            letGo(tied);
+            letGo(tied, 'm');
             h.swg = -1;
           }
         }

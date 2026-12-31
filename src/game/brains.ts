@@ -263,7 +263,8 @@ function wreck(h: Husk, dt: number, place: number) {
   h.look = 0;
   h.cr = lerp(h.cr, 0.12, 1 - Math.exp(-dt * 2.6));
   if (!S.over) {
-    if (place < WRECKERS) damageConvoy(dt * (WRECKING.base + S.wave * WRECKING.wave));
+    if (place < WRECKERS) damageConvoy(dt * (WRECKING.base + S.wave * WRECKING.wave),
+      'Raiders overran the wagons. Cover the approach with an archer tower.');
     if (rnd() < dt * 3) snd('wood', h.p, {g: 0.5, rank: 'far'});
   }
 }

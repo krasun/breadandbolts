@@ -15,7 +15,7 @@ try {
   // The opening labels wait in the bottom centre. Each dims once used, and all three leave after the last.
   const labels=page.locator('#tut button'),shown=()=>page.evaluate(()=>document.getElementById('tut')!.classList.contains('on'));
   await step(400);
-  assert.deepEqual(await labels.allTextContents(),['FFocus','ZSit','SpaceJump']);
+  assert.deepEqual(await labels.allTextContents(),['FFocus','ZSit behind cover','SpaceJump']);
   assert.ok(await shown());
   await page.waitForTimeout(400);
   const tut=await page.locator('#tut').boundingBox();
@@ -88,6 +88,14 @@ try {
   // Playing again in the same visit opens the same way.
   await page.evaluate(()=>{G.S.mode='end'});assert.deepEqual(await hints(),['war',0,0]);
   start=await opening();assert.ok(start.clock<.1);assert.equal(start.wave,0);
+  // Learning the controls carries over to other maps. Finishing practice does not.
+  for(const place of ['mountain-gates','ship']){
+    await page.evaluate(place=>{location.hash='test&'+place},place);
+    await page.reload();await page.waitForFunction(()=>window.G);
+    assert.deepEqual(await hints(),['bal',0,0]);
+    await page.evaluate(()=>{G.S.clock=45;G.step(.016)});
+    assert.deepEqual(await page.evaluate(()=>['desert','mountain-gates','ship'].map(k=>localStorage.getItem('bread-and-bolts-practice-'+k))),['2','1',place==='ship'?'1':null])
+  }
   assert.deepEqual(errors,[]);
   console.log('Passed opening labels: place, keys, clicks, dimming, hiding together and staying away for returning players, the prompt to build, and rounds without practice.');
 } finally {

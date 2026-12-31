@@ -31,7 +31,9 @@ try{
     window.land=a=>{let i=0;while(!a.dead&&i++<400)G.step(1/60);return i};
   });
   const snap=async (n: string)=>{if(process.argv[2]){await page.evaluate(()=>G.draw());await page.screenshot({path:`${process.argv[2]}/${n}.png`})}};
-  const flying=await page.evaluate(()=>{window.a=fire();go(50);return a.hits});await snap('far');
+  const hint=()=>page.evaluate(()=>!document.getElementById('cover').hidden);
+  assert.equal(await hint(),false);
+  const flying=await page.evaluate(()=>{window.a=fire();go(50);return a.hits});await snap('far');assert.equal(await hint(),true);
   await page.evaluate(()=>go(42));await snap('close');
   const hit=await page.evaluate(()=>{land(a);return {hp:G.S.hp,n:G.trails.wakes.length}});
   await page.evaluate(()=>go(4));await snap('hit');
@@ -50,6 +52,10 @@ try{
   assert.equal(flying,true);
   assert.deepEqual(hit,{hp:91,n:1});assert.equal(held,1);assert.equal(later,0);
   assert.deepEqual(miss,[false,0,true]);assert.deepEqual(dodge,[true,false]);
+  await page.keyboard.press('c');await page.evaluate(()=>go(2));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('bread-and-bolts-cover')),'1');
+  await page.keyboard.press('c');await page.evaluate(()=>{G.S.over=1;G.begin();G.S.manual=1;go(2);fire();go(40)});
+  assert.equal(await hint(),false);
   assert.deepEqual(errors,[]);
   console.log('Passed incoming shot checks.')
 }finally{await browser.close()}

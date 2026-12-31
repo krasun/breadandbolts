@@ -41,12 +41,26 @@ try{
     out.lost=[shots,S.st,!!S.over];
     run(3);out.blurb=document.querySelector('#blurb')!.textContent;
     setup();out.reset=[S.st,!!S.over];
-    S.st=.01;
+    // A wound and the finishing blow share one raider's health. Earlier tower losses do not explain this defeat.
+    const h=G.husks.spawn('husk',V(15,G.height(15,-60),-60));
+    G.strike(G.loose(h.p,V(0,0,1),90,{who:'g'}),{part:'body',t:0,h});
+    G.arrowsClear();G.killHusk(h,V(),'body','m',false,.5);G.killHusk(h,V(),'body','p');
+    S.st=.01;S.broken=1;
     G.loose(V(STATION.x+2,STATION.y+1.4,STATION.z-12),V(0,0,1),60,{who:'e'});run(3.5);
     out.enemy=document.querySelector('#blurb')!.textContent;
     return out
   });
   console.log(JSON.stringify(out));
+  assert.equal(await page.textContent('#go'),'Try again');
+  const rows=()=>page.locator('#contributions tr').evaluateAll(rows=>rows.map(row=>[...row.children].map(cell=>cell.textContent)));
+  assert.deepEqual(await rows(),[['Defenders','Kills','Damage'],['You','1','5'],['Guards','0','50'],['Tower crews','0','45']]);
+  if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/results.png'});
+  await page.evaluate(()=>{G.begin();G.S.manual=1;G.step(.016)});
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isVisible('#menu'));
+  assert.equal(await page.isVisible('#contributions'),false);
+  await page.evaluate(()=>{G.begin();G.S.st=0;for(let i=0;i<120;i++)G.step(1/30)});
+  assert.ok((await rows()).slice(1).every(row=>row[1]==='0'&&row[2]==='0'));
   assert.deepEqual(errors,[]);
   assert.ok(out.tip);
   assert.deepEqual(out.hit.slice(0,2),[92,0]);
@@ -55,7 +69,7 @@ try{
   assert.deepEqual(out.lost,[13,0,true]);
   assert.match(out.blurb,/Your own bolt/);
   assert.deepEqual(out.reset,[100,false]);
-  assert.match(out.enemy,/scouts broke through/);
+  assert.match(out.enemy,/Enemy fire destroyed the wagons/);
   assert.ok(out.pots.every(p=>p[2]===0),'practice targets must be safe to shoot');
   console.log('Passed own-bolt caravan damage checks.')
 }finally{await browser.close()}

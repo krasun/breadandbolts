@@ -17,6 +17,7 @@ interface Elements {
   buzz: HTMLInputElement;
   shoot: HTMLButtonElement;
   soundtrack: HTMLAudioElement;
+  contributions: HTMLTableElement;
 }
 export const $ = <I extends string>(i: I) => document.getElementById(i) as I extends keyof Elements ? Elements[I] : HTMLElement;
 export const TEST = location.hash.includes('test');

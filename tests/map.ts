@@ -46,6 +46,8 @@ try{
   await p.locator('#at-caravan .reach').click({force:true});assert.equal(await asked(p),false,'the place you are in asks nothing');
   await p.focus('#at-village');await p.keyboard.press('Enter');assert.ok(await asked(p),'the keyboard works too');await p.click('#stay');
   assert.equal(p.url(),site+'/');
+  // An experienced caravan player still gets the opening at each new place.
+  await p.evaluate(()=>{localStorage.setItem('bread-and-bolts-played','2');localStorage.setItem('bread-and-bolts-practice-desert','2')});
   await go(p,'at-village');assert.equal(p.url(),site+'/village');assert.equal(await here(p),'at-village');
   await go(p,'at-ship');assert.equal(p.url(),site+'/ship');assert.equal(await here(p),'at-ship');assert.match(await p.title(),/The Crossing/);
   // A newcomer reads the mission while the place loads, and the opening goes on with the same words in the same spot.
@@ -57,11 +59,11 @@ try{
   await ready(p);assert.ok(await p.evaluate(()=>document.body.classList.contains('intro')),'the opening follows');
   assert.deepEqual(await words('#msg'),told);
   await p.waitForFunction(()=>!document.body.classList.contains('intro'),null,{timeout:15000});
-  const kept0=await p.evaluate(()=>{const n=localStorage.getItem('bread-and-bolts-played');localStorage.setItem('bread-and-bolts-played','2');return n});
+  const kept0=await p.evaluate(()=>{const n=localStorage.getItem('bread-and-bolts-practice-ship');localStorage.setItem('bread-and-bolts-practice-ship','2');return n});
   await p.reload({waitUntil:'commit'});await p.waitForSelector('#load img[src]');
   assert.match(await picture(),/-ship-ledge\.webp$/);assert.equal(await p.locator('#load.tale').count(),0);
   await ready(p);assert.equal(await p.evaluate(()=>document.body.className.includes('cine')),false,'no opening after practice');
-  await p.evaluate(n=>n===null?localStorage.removeItem('bread-and-bolts-played'):localStorage.setItem('bread-and-bolts-played',n),kept0);
+  await p.evaluate(n=>n===null?localStorage.removeItem('bread-and-bolts-practice-ship'):localStorage.setItem('bread-and-bolts-practice-ship',n),kept0);
   await menu(p);await go(p,'at-arena');assert.equal(p.url(),site+'/arena');assert.equal(await here(p),'at-arena');
   assert.match(await p.title(),/Arena/);assert.equal(await p.textContent('#switchLabel'),'Gallery');
   await go(p,'home');assert.equal(p.url(),site+'/home');assert.equal(await here(p),'home');

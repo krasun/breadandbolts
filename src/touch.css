@@ -42,6 +42,10 @@
 /* Shoot is the hub at --fx, --fy from the corner. Jump, Cover and, in portrait, Focus lie on an arc around it, one short thumb move away. */
 .touch #hud{--fx:calc(64px + var(--sr));--fy:calc(89px + var(--sb))}
 #actions{position:absolute;right:var(--fx);bottom:var(--fy)}
+#stance{display:block;font-size:11px;font-weight:500}
+#actions #pose.hint{border-color:var(--ink);box-shadow:0 0 0 4px var(--hot);background:#18212e}
+.touch #hud #watch{bottom:calc(12px + var(--sb));max-width:calc(100% - 280px);font-size:14px;padding:5px 8px}
+@media(orientation:portrait){.touch #hud #watch{bottom:calc(var(--fy) + 143px);max-width:88%}}
 #focus{right:54px;bottom:-30px}#jump{right:30px;bottom:30px}#pose{right:-30px;bottom:54px}
 .touch.cmd #focus{right:-30px}
 /* Held sideways, Focus sits by the stick, so the right thumb can keep aiming and shooting. On tall screens it keeps under the map. */
@@ -52,7 +56,9 @@
 #stick{position:absolute;bottom:calc(var(--fy) - 54px);left:calc(18px + var(--sl));width:108px;height:108px;border-radius:50%;border:1px solid #fffaf088;background:#18212e55;pointer-events:auto;display:grid;place-items:center}
 #stick i{width:42px;height:42px;border-radius:50%;background:#fffaf099;pointer-events:none}
 .touch #chain{bottom:calc(84px + var(--sb))}
-.touch #pn{max-height:55dvh;overflow:auto;overscroll-behavior:contain}.touch #pn,.touch #pn *{touch-action:pan-y}
+.touch #pn{max-height:calc(100dvh - 24px - var(--st) - var(--sb));overflow:auto;overscroll-behavior:contain}.touch #pn,.touch #pn *{touch-action:pan-y}
+.touch #pn button{min-height:44px;padding:7px 10px}
+@media(max-height:450px){.touch #pn{gap:4px;padding:7px}.touch #pn button{padding:5px 9px}}
 /* The menu's controls, large enough for a thumb. */
 .touch .set>*{grid-template-rows:auto 44px}.touch .set>.tick{min-height:44px}.touch #mute{width:44px;height:44px;margin-left:-12px}.touch .set :is(select,input[type=range]){height:44px}
 /* On low screens the map stands beside the stick and Focus, or makes way. */

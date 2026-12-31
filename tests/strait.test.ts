@@ -86,6 +86,6 @@ test('only boats come, in time for their wave, and Tacfarinas last',()=>{
   assert.deepEqual(Object.keys(routes.ARRIVALS),[])
 });
 test('no text speaks of the other places',()=>{
-  const text=[...STORY,...Object.values(SAY).map(v=>typeof v==='function'?v('x'):v)].join(' ');
+  const text=[...STORY,...Object.values(SAY)].join(' ');
   assert.doesNotMatch(text,/caravan|wagon|aqueduct|salt|mine\b/i)
 });

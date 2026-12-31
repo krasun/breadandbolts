@@ -81,7 +81,7 @@ function stampede(dt:number){
     killHusk(h,V(7,4,4*Math.cos(x*Math.PI/RX)),'pot','p');
   }
   if(!hitByBull&&S.p.y<1.4&&Math.hypot(S.p.x-x,S.p.z-z)<1.65){
-    damage(36,V(Math.sin(yaw),0,Math.cos(yaw)));
+    damage(36,V(Math.sin(yaw),0,Math.cos(yaw)),'The bull trampled you. Clear its path before shooting the latch.');
     hitByBull=true;
   }
 }
@@ -106,7 +106,7 @@ function race(dt:number){
   const u=S.p.x-x,v=S.p.z-z,c=Math.cos(yaw),s=Math.sin(yaw);
   if(ride>hitAt&&S.p.y<1.4&&Math.abs(c*u-s*v)<1.28&&Math.abs(s*u+c*v-1.6)<2.7){
     hitAt=ride+1.5;
-    damage(25,V(s,0,c));
+    damage(25,V(s,0,c),'The chariot ran you down. Move inside its path or up to the gallery.');
   }
   ride+=dt;
 }

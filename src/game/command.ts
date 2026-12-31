@@ -5,16 +5,18 @@ import {V, clamp} from '../core.ts';
 import {resetMotion} from '../feel.ts';
 import type {Tower} from '../towers.ts';
 import {height} from '../world.ts';
+import {WAVES} from '../waves.ts';
 import {GREEN, SHIP, PERCHES, SAY} from '../place.ts';
 import {respawn, takeMound, takeLedge} from './death.ts';
-import {build, buildWait, markM, pads, select} from './garrison.ts';
+import {build, buildWait, fullTowers, markM, pads, preview, select, towerName} from './garrison.ts';
 import {cut} from './graphics.ts';
 import {feed} from './notices.ts';
 import {husks} from './people.ts';
 import {mine, enter, ledge} from './player.ts';
 import {lock, releasePointer} from './pointer.ts';
 import {cam, cb, cc, safe, scr} from './stage.ts';
-import {$, S, TEST, hc, releaseKeys} from './state.ts';
+import {ARCHER, BUILD_GAP, CREW, CREW_HIT, CRITICAL, GARRISON, REBUILD, RELIEF} from './rules.ts';
+import {$, S, TEST, hc, releaseKeys, set, touching} from './state.ts';
 import type {Husk, Pad, View} from '../types.ts';
 
 // Frame the island foundations as well as the beach when opening the chart.
@@ -93,7 +95,7 @@ export function cmdClick(x: number, y: number) {
       tw.focus = b;
       tw.pt = null;
       play('tick');
-      feed('Arbalesters on target');
+      feed(tw.low ? 'Archers on target' : 'Arbalesters on target');
       return;
     }
   }
@@ -135,8 +137,6 @@ export function cmdClick(x: number, y: number) {
 export function zoomMap() {
   S.cz = S.dead ? (S.cz === PICKZ ? 58 : PICKZ) : S.cz === MAPZ ? 32 : MAPZ;
 }
-const NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-export const towerName = (w: Tower) => 'Tower ' + NUM[pads.findIndex(p => p.tw === w)];
 function padCenter(p: Pad) {
   return cb.copy(p.p).setY(p.p.y + (p.tw ? p.tw.deck + (p.tw.low ? 3.2 : 4.6) : 0.05));
 }
@@ -267,7 +267,98 @@ export function markCrags() {
     if (i) first.parentElement!.append(e);
   });
 }
+function ring(e: HTMLElement, w: Tower) {
+  e.style.setProperty('--life', Math.ceil(w.life * 100) + '%');
+  e.classList.toggle('low', w.life < CRITICAL);
+  e.classList.toggle('struck', S.clock - w.hitAt < 0.28);
+  e.classList.toggle('burning', !!w.burn);
+}
+
+// One short warning away from the aim. A failing post under your feet takes priority.
+function watch() {
+  let best = 0, tower = null, arrow = '';
+  if (!S.dead && !S.over && !S.ac && S.view === 'archer') for (const pad of pads) {
+    const w = pad.tw;
+    if (!w) continue;
+    const here = S.at === w, critical = w.life < CRITICAL;
+    if (!here && !w.burn && S.clock - w.warnedAt > 5 && S.clock - w.hitAt > 3) continue;
+    const at = seen(padCenter(pad));
+    const direction = here ? '' : at.x < 0 ? '← ' : at.x > innerWidth ? '→ ' : at.y < 0 ? '↑ ' : at.y > innerHeight ? '↓ ' : '';
+    const rank = critical && here ? 5 : critical && S.clock - w.warnedAt < 5 ? 4 :
+      w.burn ? 3 : !here && (direction || S.clock - w.hitAt < 1) ? 2 : here ? 1 : 0;
+    if (rank > best) {
+      best = rank;
+      tower = w;
+      arrow = direction;
+    }
+  }
+  const e = $('watch');
+  if (!tower) {
+    if (!e.hidden) e.hidden = true;
+    return;
+  }
+  if (e.hidden) e.hidden = false;
+  ring(e, tower);
+  const name = arrow + towerName(tower);
+  const msg = tower.life < CRITICAL ? ' may fall' + (tower === S.at ? (touching ? '. Tap Towers to move.' : '. Tab to move.') : '')
+    : tower.burn ? ' is burning' : tower === S.at ? ' · ' + Math.ceil(tower.hp) + ' HP' : ' under attack';
+  set('watch', name + msg, v => e.lastElementChild!.textContent = v);
+}
+
+function marker(p: Pad) {
+  const e = p.e, w = p.tw, wait = Math.ceil((p.ready || 0) - S.t);
+  const key = w ? [S.dead, w.men.length, Math.ceil(w.hp), w.max, !!w.burn, w.life < CRITICAL, S.clock - w.hitAt < 0.28].join() : String(Math.max(0, wait));
+  if (e.k === key) return;
+  e.k = key;
+  e.className = 'pd';
+  if (!w) {
+    e.removeAttribute('aria-label');
+    e.classList.toggle('rubble', wait > 0);
+    e.textContent = wait > 0 ? wait + 's' : '';
+    return;
+  }
+  e.classList.add('tw', 'fort');
+  ring(e, w);
+  const name = towerName(w);
+  e.setAttribute('aria-label', name + ', ' + Math.ceil(w.hp) + ' of ' + Math.ceil(w.max) + ' health, ' + w.men.length + ' crew' + (w.burn ? ', burning' : ''));
+  e.innerHTML = '<b>' + w.men.length + '</b>' + (S.dead || w.life < CRITICAL || w.burn ? '<em>' + name + '</em>' : '');
+}
+
+function choices(p: Pad, el: HTMLElement) {
+  const buttons = [CREW, ARCHER].map((arm, i) => {
+    const b = document.createElement('button');
+    const title = i ? 'Archer' : 'Arbalest';
+    b.innerHTML = (touching ? title : 'Build ' + title.toLowerCase()) + ' · ' + (i ? 'Low, sturdy' : 'Tall, long range') +
+      '<small>' + arm.range + ' m · ' + arm.life + ' HP · ' + Math.ceil(1 / (CREW_HIT * arm.power)) + ' body hits<br>' +
+      arm.reload + '–' + (arm.reload + arm.extra).toFixed(1) + ' s reload</small>';
+    b.onmouseenter = () => { if (!touching) choose(i); };
+    b.onfocus = () => choose(i);
+    b.onclick = () => {
+      b.blur();
+      if (touching) choose(i);
+      else build(p, false, false, !!i);
+    };
+    el.append(b);
+    return b;
+  });
+  const info = document.createElement('small'), confirm = document.createElement('button');
+  let selected = -1;
+  info.textContent = 'Free · 2 crew · Hits per regular raider';
+  confirm.className = 'confirm';
+  confirm.onclick = () => build(p, false, false, selected === 1);
+  function choose(i: number) {
+    if (selected === i) return;
+    selected = i;
+    preview(p, i ? ARCHER.range : CREW.range);
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+    confirm.textContent = i ? 'Build archer tower' : 'Build arbalest tower';
+  }
+  el.append(info, confirm);
+  choose(0);
+}
+let width = 0, heightPx = 0;
 export function panel() {
+  watch();
   const c = S.view === 'cmd',
     p = S.sel,
     el = $('pn');
@@ -282,11 +373,7 @@ export function panel() {
     e.hidden = s.z > 1 || s.z < -1;
     if (e.hidden) continue;
     place(e, s);
-    const key = (S.dead ? 'pick' : '') + (q.tw ? q.tw.men.length : 'x');
-    if (e.k === key) continue;
-    e.k = key;
-    e.className = 'pd' + (q.tw ? ' tw' : '');
-    e.innerHTML = q.tw ? `<b>${q.tw.men.length}</b>${S.dead ? `<em>${towerName(q.tw)}</em>` : ''}` : '';
+    marker(q);
   }
   const at = c && S.dead !== 1 ? spots() : null;
   for (const i of [LEDGE, ...MOUNDS]) {
@@ -303,38 +390,52 @@ export function panel() {
     markM.visible = false;
     return;
   }
-  const delay = (p.ready || 0) - S.t,
-    wait = Math.ceil(Math.max(delay, buildWait()));
-  const s = scr(padCenter(p), cc);
-  el.hidden = false;
-  const x = s.x + 260 > innerWidth ? s.x - 232 : s.x + 32;
-  el.style.transform = `translate(${clamp(x, 12 + safe.l, innerWidth - 212 - safe.r)}px,${clamp(s.y - 52, 60, innerHeight - (p.tw || wait > 0 ? 135 : 178))}px)`;
-  const label = delay > 0 ? 'Rebuild in ' : 'Build in ';
-  const key = p.tw ? 'tower' + (p.tw.grow >= 1) : wait > 0 ? label + wait : 'new';
+  const w = p.tw, delay = (p.ready || 0) - S.t, gap = buildWait(), wait = Math.ceil(Math.max(delay, gap));
+  const warn = !w && !SHIP && S.sent < WAVES.length && fullTowers() === GARRISON.towers - 1;
+  const key = [!!w, touching, innerWidth, innerHeight].join();
+  if (el.hidden) el.hidden = false;
   if (hc.pn !== key) {
     hc.pn = key;
+    hc.explain = null;
     el.replaceChildren();
-    const button = (label: string, action: (() => void) | null, enabled = true, note = '') => {
+    if (!w) choices(p, el);
+    else {
       const b = document.createElement('button');
-      b.textContent = label;
-      if (note) b.append(' ', Object.assign(document.createElement('small'), {textContent: note}));
-      b.disabled = !enabled;
-      b.onclick = e => {
-        b.blur();
-        e.stopPropagation();
-        action!();
-      };
+      b.textContent = 'Shoot from here';
+      b.onclick = () => enter(w);
       el.append(b);
-    };
-    const w = p.tw;
-    if (!w && wait > 0) button(label + wait + 's', null, false);
-    else if (!w) {
-      button('Arbalest tower', () => build(p), true, 'Tall, sees far');
-      button('Archer tower', () => build(p, false, false, true), true, 'Low, sturdy, quick');
-    } else {
-      button('Shoot from here', () => enter(w), w.grow >= 1);
     }
+    el.append(document.createElement('p'));
   }
+  let text: string;
+  if (w) {
+    const coming = w.men.filter(h => h.way).length;
+    text = towerName(w) + (w.old ? ' · Old watchtower' : w.low ? ' · Archer' : ' · Arbalest') +
+      '\n' + Math.ceil(w.hp) + ' / ' + Math.ceil(w.max) + ' HP · ' + w.men.length + ' crew' + (coming ? ' (' + coming + ' on the way)' : '') +
+      '\nAuto-repair +' + RELIEF.tower + ' HP between waves' + (w.old && w.max < CREW.life ? ', up to ' + CREW.life : '') + '. No upgrades.';
+    const shoot = el.firstElementChild as HTMLButtonElement;
+    if (shoot.disabled !== (w.grow < 1)) shoot.disabled = w.grow < 1;
+  } else {
+    text = wait ? (delay >= gap ? 'Rebuild in ' : 'Build in ') + wait + 's' :
+      S.phase === 'bal' ? 'One build before wave I.' : BUILD_GAP + 's between builds · ' + REBUILD + 's to rebuild';
+    if (warn) text += '\n' + GARRISON.towers + ' fully crewed towers can draw reinforcements.';
+  }
+  set('explain', text, v => {
+    el.lastElementChild!.textContent = v;
+    el.classList.toggle('wait', !w && wait > 0);
+    el.classList.toggle('risk', warn);
+    width = el.offsetWidth;
+    heightPx = el.offsetHeight;
+  });
+  const s = scr(padCenter(p), cc);
+  const left = 12 + safe.l, right = innerWidth - width - 12 - safe.r, bottom = innerHeight - heightPx - 12 - safe.b;
+  let x = s.x + 32 <= right ? s.x + 32 : s.x - width - 32, y = s.y - 52;
+  // On a narrow screen keep the selected foundation visible above or below the choices.
+  if (x < left && s.x >= left) {
+    x = s.x - width / 2;
+    y = s.y + 32 <= bottom ? s.y + 32 : s.y - heightPx - 32;
+  }
+  el.style.transform = `translate(${clamp(x, left, right)}px,${clamp(y, 12, bottom)}px)`;
   const t = p.tw && (p.tw.focus ? p.tw.focus.p : p.tw.pt);
   markM.visible = !!t;
   if (t) {

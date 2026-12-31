@@ -20,6 +20,15 @@ test('all groups enter before the next wave clears the queue',()=>{
   WAVES.forEach((w,i)=>{for(let h=1;h<=10;h++)for(const [n,type,t] of groups(i,h))
     assert.ok(t+n*.8+(adapts(i,type,t)?6:0)<(WAVES[i+1]?.[0]??300)-w[0])})
 });
+test('Caravan wave III separates the first threats without dropping any attackers',()=>{
+  const wave=groups(2);
+  assert.equal(count(wave),32);
+  for(const [type,delay] of [['ram',9],['lob',12],['sapper',22],['smoke',31]] as const){
+    assert.equal(wave.find(g=>g[1]===type)![2],delay);
+    assert.equal(adapts(2,type,delay),false)
+  }
+  assert.ok(adapts(2,'sapper',36)&&adapts(2,'lob',25))
+});
 test('follow-up groups adapt within limits',()=>{
   assert.equal(Math.abs(shift(.5,1)),0);
   assert.equal(shift(1,1),-4);

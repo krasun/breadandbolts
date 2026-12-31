@@ -17,7 +17,7 @@ const site='http://localhost:'+(server.address() as AddressInfo).port,file=new U
 const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--ignore-gpu-blocklist']});
 const open=async(url: string,init?: () => void)=>{
   const page=await (await browser.newContext({viewport:{width:1440,height:810}})).newPage();
-  await page.addInitScript(()=>{try{localStorage.setItem('bread-and-bolts-played','5');localStorage.setItem('bread-and-bolts-built','1')}catch{}});
+  await page.addInitScript(()=>{try{for(const place of ['desert','mountain-gates','ship'])localStorage.setItem('bread-and-bolts-practice-'+place,'2');localStorage.setItem('bread-and-bolts-played','1');localStorage.setItem('bread-and-bolts-built','1')}catch{}});
   if(init)await page.addInitScript(init);await page.goto(url);return page
 };
 // The game as a player has it, and the Crossing with the handle for the checks.
@@ -69,7 +69,7 @@ const checks: Record<string,() => Promise<void>>={
   async banner(){
     const page=await crossing();
     const heard=await page.evaluate(()=>{
-      const again=()=>{localStorage.setItem('bread-and-bolts-played','1');G.begin()};
+      const again=()=>{localStorage.setItem('bread-and-bolts-practice-ship','1');G.begin()};
       const {S,fleet}=G,said=()=>document.getElementById('msg')!.textContent!,far='far side';
       S.mode='end';again();
       // Tries until a boat ties up while the first banner still shows, so that the next one has to wait.

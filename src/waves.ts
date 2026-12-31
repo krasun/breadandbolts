@@ -1,7 +1,7 @@
 // The attack. Every group is [count, type, delay in seconds, side], with side -1 west, 1 east.
 // An optional last entry is a one-sentence subheadline for the wave's banner.
 // Numbers grow wave by wave, then again for every human beyond the first.
-import {ARENA, GATES, HOME, SAY, SHIP} from './place.ts';
+import {ARENA, GATES, HOME, PLACE, SAY, SHIP} from './place.ts';
 import type {Group, WaveType} from './types.ts';
 export type Wave=[start: number,title: string,groups: Group[],note?: string];
 export const WAVES: Wave[]=HOME?[]:ARENA?[
@@ -14,7 +14,13 @@ export const WAVES: Wave[]=HOME?[]:ARENA?[
 ]:[
   [45,'Dust on the road',[[2,'husk',0,-1],[3,'husk',7,1],[2,'husk',18,-1],[2,'husk',23,1],[3,'husk',26,1]]],
   [75,'Both sides',[[2,'husk',0,-1],[1,'wall',3],[2,'husk',8,1],[2,'shield',12,-1],[2,'sling',15,1],[2,'husk',20,1],[3,'husk',24,-1],[2,'shield',34,1],[2,'husk',36,1],[2,'husk',40,-1]]],
-  [125,'Oil and flame',[[2,'lob',0],[2,'husk',5],[2,'sapper',1,1],[1,'smoke',2,-1],[1,'ram',10],[2,'sling',8,-1],[2,'lob',14,-1],[2,'husk',19,-1],[1,'glint',22,1],[3,'husk',26,1],[2,'sapper',34,-1],[1,'smoke',35,1],[1,'glint',38,-1],[2,'lob',42,1],[3,'husk',48],[2,'husk',52,-1]],SAY.ramNote],
+  // Give the ram the first clear approach. The pass keeps its own opening without engines.
+  [125,'Oil and flame',GATES?[
+    [2,'lob',0],[2,'husk',5],[2,'sapper',1,1],[1,'smoke',2,-1],[2,'sling',8,-1],[2,'lob',14,-1],[1,'glint',22,1],[2,'sapper',34,-1],[1,'smoke',35,1],[1,'glint',38,-1],[2,'lob',42,1]
+  ]:[
+    [1,'ram',9],[2,'husk',5],[2,'sling',8,-1],[2,'lob',12],[2,'husk',19,-1],[2,'sapper',22,-1],[2,'lob',25,-1],
+    [3,'husk',26,1],[1,'glint',28,1],[1,'smoke',31,-1],[2,'sapper',36,-1],[1,'glint',38,-1],[2,'lob',42,1],[1,'smoke',45,1],[3,'husk',48],[2,'husk',52,-1]
+  ],SAY.ramNote],
   [187,'The masked host',[[1,'onager',0,-1],[1,'ballista',4],[2,'glint',0],[3,'husk',3],[1,'wall',8],[2,'sling',10,1],[2,'lob',13,1],[2,'glint',16,-1],[3,'husk',21,1],[3,'husk',28,-1],[2,'sling',34,-1],[2,'husk',38,-1],[2,'glint',42,1],[1,'wall',50],[2,'lob',56,-1],[3,'husk',60,1],[2,'husk',65,-1]]],
   [264,'Tacfarinas',[[1,'chief',0],[1,'onager',0,1],[1,'wall',0],[1,'smoke',1,1],[1,'sapper',2,-1],[2,'glint',3],[3,'husk',6,-1],[2,'sling',7,1],[2,'lob',9,1],[1,'glint',11,1],[1,'glint',11,-1],[3,'husk',14,1],[3,'husk',18,-1]]]
 ];
@@ -51,7 +57,13 @@ export const steadiness=(humans=1)=>Math.max(.6,1-.06*(humans-1));
 // Follow-up groups adapt to how the defence is going. Practice, the first wave, wave openings,
 // engines, shield walls and Tacfarinas always keep to the schedule.
 const FIXED: WaveType[]=['wall','ram','onager','ballista','chief'];
-export const adapts=(wave: number,type: WaveType,delay: number)=>wave>0&&delay>=10&&!FIXED.includes(type);
+export function adapts(wave: number,type: WaveType,delay: number){
+  if(wave<=0||delay<10||FIXED.includes(type))return false;
+  // In Caravan wave III keep the first fire archers, sappers and smoke apart.
+  if(PLACE==='desert'&&wave===2&&(type==='lob'||type==='sapper'||type==='smoke'))
+    return delay!==WAVES[wave][2].find(g=>g[1]===type)?.[2];
+  return true
+}
 // Recent accuracy from 0 to 1, where each bolt counts for a sixth and older ones fade.
 export const form=(now: number,hit: boolean)=>now+((hit?1:0)-now)/6;
 // Seconds to move a group: up to 4 early for a sharp shot, up to 6 late when bolts miss or the

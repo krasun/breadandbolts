@@ -203,7 +203,8 @@ function cutAtPlayer(h:Husk,d:number,dt:number) {
   h.swg+=dt*0.94;
   if(old<0.48 && h.swg>=0.48) {
     snd('swish',h.p);
-    if(d<1.95 && off<0.95 && S.p.y<1.3) damage(h.knife?8:13,V(dx,0,dz).normalize());
+    if(d<1.95 && off<0.95 && S.p.y<1.3) damage(h.knife?8:13,V(dx,0,dz).normalize(),
+      'A raider caught you with a blade. Move to the gallery when surrounded.');
   }
   if(h.swg>=1) {h.swg=-1;h.fire=0.7}
 }

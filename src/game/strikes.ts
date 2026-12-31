@@ -22,7 +22,7 @@ import {buzz} from './phone.ts';
 import {husks} from './people.ts';
 import {damage} from './player.ts';
 import {killHusk, takeStandard} from './raiders.ts';
-import {ARROW, BURN, CARAVAN_HIT, OWN_BOLT, OWN_SOUL, TOWER_HIT} from './rules.ts';
+import {ARROW, BURN, CARAVAN_HIT, CREW_HIT, OWN_BOLT, OWN_SOUL, TOWER_HIT} from './rules.ts';
 import {cry, protest, snd} from './sound.ts';
 import {cb, dOf2, fx} from './stage.ts';
 import {S} from './state.ts';
@@ -34,7 +34,7 @@ import type {Hit, HitPart, Husk, Shot, Side, Vec} from '../types.ts';
 const rank = (who: Side | undefined) => (who === 'p' ? 'key' : 'far');
 
 // An oil jar goes up and takes everyone close by with it.
-export function burst(p: Vec, by: Side) {
+export function burst(p: Vec, by: Side | 'hunter') {
   const distance = dOf2(p),
     force = 1 / (1 + distance * 0.045);
   shake(S, 0.86 * force);
@@ -118,7 +118,9 @@ function hitVillager(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
     fx.impact(p, a.d, force, 'cloth');
     snd('stick', p, {g: 0.6, rank: a.who === 'p' ? 'key' : 'far'});
     q!.stag = 0.5;
-    damageConvoy(a.who === 'p' ? OWN_SOUL : 0.5, a.who === 'p');
+    damageConvoy(a.who === 'p' ? OWN_SOUL : 0.5, a.who === 'p'
+      ? 'Your bolt hit someone aboard. Wait for a clear shot past the deck.'
+      : 'Someone aboard was shot. Cover the deck from the nearest post.');
     if (a.who === 'p') {
       S.ttl = S.chain = 0;
       cry(q!, 0.8);
@@ -129,7 +131,8 @@ function hitVillager(a: Shot, {h: q, part}: Hit, force: number, n: Vec) {
   fx.debris(p, a.d, force, false);
   fx.impact(p, a.d, force, 'cloth');
   snd('stick', p, {g: 0.54 + 0.46 * force, rank: a.who === 'p' ? 'key' : 'near'});
-  hurtVillager(q!, a.heavy ? 3 : a.spear ? 1.6 : part === 'head' ? 2 : part === 'body' ? 1 : 0.5, n, a.who === 'p');
+  hurtVillager(q!, a.heavy ? 3 : a.spear ? 1.6 : part === 'head' ? 2 : part === 'body' ? 1 : 0.5, n,
+    a.who === 'p' ? 'own' : a.spear ? 'spear' : 'shot');
   if (a.who === 'p') {
     sight.hit(q, oldHP);
     buzz(10);
@@ -145,7 +148,7 @@ function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
     q = h.h,
     oldHP = q!.hp,
     part = h.part,
-    by = a.x ? 'x' : a.who;
+    by = a.hunter ? 'hunter' : a.x ? 'x' : a.who;
   if (part === 'shield') {
     // The shield takes the whole bolt and shatters. The bearer is unhurt but exposed.
     snd('wood', p, {g: 1.3 * force, rank: rank(a.who)});
@@ -159,18 +162,18 @@ function hitRaider(a: Shot, h: Hit, force: number, n: Vec) {
     snd('stick', p, {g: 0.54 + 0.46 * force, rank: rank(a.who)});
     if (part === 'cell') {
       q!.cell = false;
-      burst(p.clone(), a.who);
-      killHusk(q!, n, 'pot', a.who);
+      const source = a.hunter ? 'hunter' : a.who;
+      burst(p.clone(), source);
+      killHusk(q!, n, 'pot', source);
     } else if (part === 'head') {
       if (a.who === 'p') S.heads++;
       fx.helmet(p, a.d, clamp(force, 0.6, 1.3));
       snd('metal', p, {g: 1.2 * force, rank: rank(a.who)});
       killHusk(q!, n, 'head', by, a.who === 'p');
     } else {
-      const dm = (part === 'body' ? 1 : 0.5) * (a.who === 'g' ? 0.45 * a.pow : a.pow + 0.12);
-      if (q!.type !== 'chief') q!.hp -= dm;
-      if (q!.type === 'chief' || q!.hp <= 0) killHusk(q!, n, 'body', by, a.who === 'p');
-      else {
+      const dm = (part === 'body' ? 1 : 0.5) * (a.who === 'g' ? CREW_HIT * a.pow : a.pow + 0.12);
+      killHusk(q!, n, 'body', by, a.who === 'p', dm);
+      if (q!.type !== 'chief' && q!.hp > 0) {
         // Arrows from a low tower come fast. At a bolt's weight they would pin him to the spot.
         const light = a.who === 'g' && a.pow < 1;
         q!.stag = Math.max(q!.stag, light ? ARROW.stag : 0.9);
@@ -206,10 +209,16 @@ function hitPerson(a: Shot, h: Hit, force: number, n: Vec) {
 // Wagons, towers, engines, stone and sand.
 function hitThing(a: Shot, h: Hit, force: number) {
   const p = a.p;
-  if (h.convoy && a.who === 'e' && !a.fire) damageConvoy(a.heavy ? CARAVAN_HIT.heavy : CARAVAN_HIT.arrow);
+  if (h.convoy && a.who === 'e' && !a.fire) {
+    const cause = a.heavy ? 'A ballista hit the ' + (SHIP ? 'ship' : 'wagons') + '. Shoot the operators.'
+      : SHIP ? 'Enemy fire sank the ship. Change posts to cover her far side.'
+      : a.stone ? 'A sling stone struck the wagons. Pick off the slingers in the ruins.'
+      : 'Enemy fire destroyed the wagons. Target the shooters lining up on them.';
+    damageConvoy(a.heavy ? CARAVAN_HIT.heavy : CARAVAN_HIT.arrow, cause);
+  }
   // The player's own bolts hurt the wagons.
   if (h.convoy && a.who === 'p' && !S.over) {
-    damageConvoy(OWN_BOLT, true);
+    damageConvoy(OWN_BOLT, SAY.own);
     S.ttl = S.chain = 0;
     impact(S, 0.45 * force);
     feed(SAY.hit);
@@ -218,7 +227,6 @@ function hitThing(a: Shot, h: Hit, force: number) {
     if (a.fire && !h.tw.burn) {
       h.tw.burn = BURN.time;
       fx.fire(h.tw.m.position.clone().add(V(0, h.tw.low ? 1.6 : 3, 0)), 1, BURN.time);
-      feed('Tower ablaze');
     }
     hurtTower(h.tw, TOWER_HIT[a.fire ? 'fire' : a.heavy ? 'heavy' : a.stone ? 'stone' : 'bolt']);
   }
@@ -228,7 +236,7 @@ function hitThing(a: Shot, h: Hit, force: number) {
     return;
   }
   if (h.hook || h.latch !== undefined) {
-    if (h.hook) letGo(h.hook, true);
+    if (h.hook) letGo(h.hook, 'p');
     else trip(h.latch!);
     S.reward = 1.4;
     note('hook');
@@ -264,7 +272,7 @@ function hitThing(a: Shot, h: Hit, force: number) {
     if (SHIP) {}
     else if (GATES) crush(p, 2, 0.6);
     else if (a.at === 'c' && p.distanceTo(cb.copy(STATION).setY(p.y)) < 11) {
-      damageConvoy(CARAVAN_HIT.fire);
+      damageConvoy(CARAVAN_HIT.fire, 'Fire arrows burned the wagons. Shoot the fire archers first.');
       S.heat = clamp(S.heat + 0.26);
     }
   }
@@ -283,7 +291,8 @@ export function strike(a: Shot, h: Hit) {
   if (h.part === 'player') {
     if (HOME && a.dmg === 0) return 1;
     a.hurt = true;
-    damage(a.dmg || 14, a.d);
+    damage(a.dmg || 14, a.d, a.stone ? 'A slinger hit you. Duck behind a column between shots.'
+      : 'You were shot. Break the line of sight behind a column while reloading.');
   } else if (h.h) hitPerson(a, h, force, n);
   else if (h.part !== 'cover') hitThing(a, h, force);
   // Cover stands for the rail of a deck. A bolt that meets it is simply gone, so none hangs in the air.
