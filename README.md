@@ -582,12 +582,12 @@ Crouch in the wheat to hide until he gets close. Slip between the vines or throu
 
 The game was built with AI coding agents: Claude Code with Claude Opus 5.5 and 5.6, and Codex with GPT-6.2 Sol and GPT-6.3 Astra. The portraits and the shouts are AI-generated too. The music is not: it is a [credited track](#sound).
 
-The first published version took, approximately:
+So far it has taken, approximately:
 
-- **Time:** 32 hours from start to finish, about 21 of them active work. AI agents were running for about 17 hours.
-- **Prompts:** 450 (iterations).
-- **Tokens:** 790 million, mostly earlier context being re-read from the cache.
-- **Cost:** $540 at API list prices.
+- **Time:** 3 days, with 56 agent hours.
+- **Prompts:** 420+.
+- **Tokens:** 1.4 billion, mostly earlier context being re-read from the cache.
+- **Cost:** it would have cost about $870 at API prices.
 
 ## License
 
