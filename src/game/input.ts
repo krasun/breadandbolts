@@ -1,18 +1,17 @@
 // Mouse, keyboard and menu controls. Touch controls are in ../touch.js.
 import {initAudio} from '../audio.ts';
 import {clamp} from '../core.ts';
-import {LIGHT, choice, choose, keep, recall} from '../light.ts';
+import {choice, choose, keep, recall} from '../light.ts';
 import {takePost} from './arena.ts';
 import {ARENA, HOME, address, PLACE, SPOTS} from '../place.ts';
 import type {Place} from '../place.ts';
-import {helpAhead} from '../helpers.ts';
 import {touchControls} from '../touch.ts';
 import {sight} from './bolts.ts';
 import {camera, returnToArcher} from './cameras.ts';
 import {cmdClick, view, zoomMap} from './command.ts';
 import {select} from './garrison.ts';
 import {requestResize} from './graphics.ts';
-import {ld} from './loading.ts';
+import {moveTo, plain, shapeAhead, stopCount} from './journey.ts';
 import {wake} from './loop.ts';
 import {endIntro} from './mission.ts';
 import {jump, press} from './player.ts';
@@ -85,9 +84,6 @@ export function offerPlaces() {
   }
 }
 const placeOf = (spot: HTMLElement | null) => (Object.keys(SPOTS) as Place[]).find(p => SPOTS[p] === spot?.id) ?? 'desert';
-// index.html knows the desert by an empty name.
-const plain = (place: Place) => (place === 'desert' ? '' : place);
-const shapeAhead = (place: Place) => Promise.all([prepare(plain(place), !LIGHT), helpAhead(place)]);
 function askToMove(spot: HTMLElement) {
   stay();
   const place = placeOf(spot);
@@ -102,22 +98,6 @@ function askToMove(spot: HTMLElement) {
   box.style.left = Math.max(10, dot.left - box.offsetWidth) + 'px';
   box.style.top = clamp(dot.top + dot.height / 2 - box.offsetHeight / 2, 10, innerHeight - box.offsetHeight - 10) + 'px';
   $('stay').focus();
-}
-// The opening picture of the place shows at once. Whatever is still being shaped finishes behind it, because a new page
-// would have to start over.
-async function moveTo(place: Place) {
-  if (SITE) {
-    ld.classList.remove('go');
-    document.body.append(ld);
-    ld.style.setProperty('--p', '0');
-    ld.style.setProperty('--b', '24px');
-    $('lt').textContent = 'Loading';
-    dress(plain(place));
-    $('menu').inert = true;
-    await Promise.race([shapeAhead(place), new Promise(r => setTimeout(r, 4000))]);
-  }
-  history.replaceState(null, '', address(location, place));
-  location.reload();
 }
 function stay() {
   asked?.classList.remove('asked');
@@ -249,6 +229,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') {
     if (e.repeat || $('menu').inert) return; // Another place is on its way, see moveTo().
     if (asked) return stay();
+    stopCount();
     if (S.mode === 'pause') {
       keepGraphics();
       return begin();

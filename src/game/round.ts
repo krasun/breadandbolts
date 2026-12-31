@@ -24,6 +24,7 @@ import {BUILT, build, clearTowers, pads, ringM, towers} from './garrison.ts';
 import {finishPlace} from './finished.ts';
 import {cut} from './graphics.ts';
 import {allies, clearGuards, muster} from './guards.ts';
+import {hideNext, offerNext} from './journey.ts';
 import {stackLogs} from './logs.ts';
 import {startLoop} from './loop.ts';
 import {say, sayNext, unsay} from './notices.ts';
@@ -374,6 +375,7 @@ export function end(win: boolean, txt: string) {
     }
     // Leave the open doorway on screen until a click, tap or Escape.
     $('menu').hidden = home;
+    if (win) offerNext();
     if (home) {
       releaseKeys();
       S.dirty = 1;
@@ -381,6 +383,7 @@ export function end(win: boolean, txt: string) {
   });
 }
 export function begin(first?: boolean) {
+  hideNext();
   if (first !== true) initAudio();
   if (S.mode == 'menu' || S.over || S.mode == 'end') {
     const replay = S.mode !== 'menu';

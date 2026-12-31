@@ -135,6 +135,8 @@ A dashed road with four arrows passes through the middle of four equal circles a
 
 A place you have won turns gold on the map, dot and name. In the Caravan, Village, Ship and Arena that takes a full five-minute round, and at Home it takes winning the duel. The place you are playing keeps its red dot, so only its name turns gold. Home has no name, so its farmhouse, trees and fields turn gold around the red roof. A later defeat changes nothing. The browser remembers finished places in localStorage, so clearing the site's data clears them too. Wins from before this was added are not counted.
 
+A win takes you on along the road: from the Caravan to the Village, the Ship, the Arena and Home. The result stays for ten seconds, counted down on the button that names the next place, and then the game goes there by itself. Press the button to go at once. **Play again**, any setting or Esc stops the count, and the button stays. The count also waits while the tab is hidden. A defeat offers only **Play again**, and Home is the end of the road.
+
 The menu also shows sensitivity, volume, music and graphics, with the Music checkbox beside the volume. The speaker button beside the volume slider mutes all sound, and a second click brings back the previous volume, also after you drag the slider all the way down. M and the speaker button under Menu on the game screen do the same during play. The Music checkbox turns off only the soundtrack and leaves the effects. The browser remembers volume, mute and music for later visits, and on a phone also sensitivity, full screen and vibration. Everything the game remembers stays in the browser's localStorage. It uses no cookies and sends none of these settings anywhere. The menu does not list the keys on a computer; on a phone it keeps a short description of the touch controls.
 
 ## Your team
@@ -379,7 +381,7 @@ node tests/arena.ts                 # Desktop and touch, both posts, traps, defe
 node tests/home.ts                  # The gate shot, pursuit, a decoy, the duel, the walk home and replay.
 node tests/place.ts                 # The three defence locations with fixed dice, the same battle twice, nobody stuck or inside something, crews reach every foundation, and the rules of the village and the ship. Name one place to check only that. Give every bug found a check here.
 node tests/map.ts                   # The map in the menu: highlights a place, asks first, and switches both ways on the site and in the single file. Also the stored worlds: used again, prepared ahead, damaged or refused.
-node tests/finished.ts              # Finished places: wins and losses, gold on the menu's map, and what the browser remembers.
+node tests/finished.ts              # Finished places: wins and losses, gold on the menu's map, what the browser remembers, and the way on to the next place.
 node tests/play.ts
 node tests/labels.ts
 node tests/touch.ts
@@ -472,6 +474,7 @@ Start with [rules](src/game/rules.ts). It holds the numbers behind this page in 
 | [bolts](src/game/bolts.ts), [strikes](src/game/strikes.ts), [targets](src/game/targets.ts), [debris](src/game/debris.ts), [footprints](src/game/footprints.ts) | Shots in flight, what a hit does, practice targets, and what is left behind |
 | [player](src/game/player.ts), [death](src/game/death.ts), [gun](src/game/gun.ts), [cameras](src/game/cameras.ts) | You, falling and returning, the arbalest, and every point of view |
 | [input](src/game/input.ts), [pointer](src/game/pointer.ts), [command](src/game/command.ts), [hud](src/game/hud.ts), [notices](src/game/notices.ts), [roster](src/game/roster.ts) | Controls, tower view, and everything written on the screen |
+| [journey](src/game/journey.ts) | Going to another place, and on to the next one after a win |
 | [finished](src/game/finished.ts) | The places you have won, remembered and gold on the menu's map |
 | [phone](src/game/phone.ts) | The screen that stays on, full screen and vibration on phones |
 | [report](src/game/report.ts) | Round events for the site's analytics |

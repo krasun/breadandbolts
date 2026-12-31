@@ -139,6 +139,8 @@ export const STORY=HOME?[
 // The map in way-home.svg and the addresses of its places. The desert is also the front page.
 export const SPOTS: Record<Place,string>={desert:'at-caravan','mountain-gates':'at-village',ship:'at-ship',arena:'at-arena',home:'home'};
 const NAMES: Record<Place,string>={desert:'caravan','mountain-gates':'village',ship:'ship',arena:'arena',home:'home'};
+// The road home: where a win takes you. Home is the end of it.
+export const NEXT: Record<Place,Place|null>={desert:'mountain-gates','mountain-gates':'ship',ship:'arena',arena:'home',home:null};
 export const SPOT=SPOTS[PLACE];
 // The site has a page for each. The single file, or a copy under any other path, tells them apart after the #, where flags
 // such as light may stand too.

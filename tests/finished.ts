@@ -28,6 +28,20 @@ try{
   assert.equal(await fill('#at-caravan text'),GOLD);assert.equal(await fill('#at-caravan circle:not(.reach)'),RED);
   await play(5,true);assert.equal(await kept(),'desert','a later defeat keeps it');
   await open('&arena');await play(400);assert.equal(await kept(),'desert,arena');
+  // A win leads on to the next place, by itself or with the button. A defeat does not, and Home is the end.
+  const result=(seconds: number,lose=false)=>play(seconds,lose).then(()=>p.evaluate(()=>{for(let i=0;i<1200&&G.S.mode!=='end';i++)G.step(1/30);document.getElementById('menu')!.hidden=false})),next=p.locator('#next');
+  await open('&onward');await result(5,true);assert.equal(await next.isVisible(),false,'a defeat stays');
+  await p.click('#go');assert.equal(await p.evaluate(()=>G.S.mode),'play');
+  await open('&onward');await result(400);assert.match((await next.textContent())!,/^On to the village \(\d+\)$/);
+  if(process.env.SHOT)await p.screenshot({path:process.env.SHOT.replace(/(\.\w+)$/,'-won$1')});
+  await p.keyboard.press('Escape');assert.equal(await next.textContent(),'On to the village','Esc stops the count');
+  await p.click('#go');assert.equal(await next.isVisible(),false,'playing again puts the button away');
+  await open('&onward');await result(400);await p.waitForEvent('load',{timeout:20000});assert.match(p.url(),/&village$/,'goes on by itself');
+  for(const [from,label,to] of [['&village','On to the ship','ship'],['&ship','On to the arena','arena'],['&arena','Go home','home']]){
+    await open(from);await result(400);assert.equal(await next.textContent(),label);
+    await Promise.all([p.waitForEvent('load'),next.click()]);assert.ok(p.url().endsWith('&'+to),p.url());
+  }
+  await open('&home');await p.evaluate(()=>{G.begin();G.S.manual=1});assert.equal(await p.locator('#nextName').textContent(),'','the road ends at Home');
   // Every place at once, with a name nobody knows.
   await p.evaluate(()=>localStorage.setItem('bread-and-bolts-finished','home,desert,nowhere,mountain-gates'));
   await open('&ship','');assert.deepEqual(await done(),['at-caravan','at-village','home']);
@@ -38,5 +52,5 @@ try{
   await p.locator('#way').waitFor();
   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
   assert.deepEqual(errors,[]);
-  console.log('Passed: a win turns a place gold at once and after a reload, a defeat neither gives nor takes it, and unknown names are ignored.')
+  console.log('Passed: a win turns a place gold at once and after a reload, a defeat neither gives nor takes it, unknown names are ignored, and a win leads on to the next place.')
 }finally{await browser.close()}
