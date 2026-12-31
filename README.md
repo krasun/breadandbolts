@@ -12,7 +12,7 @@ From a ledge above the wagons, you can see scouts coming through the arches. Beh
 
 [![Shooting an arbalest from the ledge as an oil jar bursts among the raiders](src/share/og.gif)](https://breadandbolts.dmytrokrasun.com/)
 
-**[Play it in your browser](https://breadandbolts.dmytrokrasun.com/)** · [Watch the trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) · [Short preview](https://breadandbolts.dmytrokrasun.com/preview.mp4) · [What's new](changelog/README.md)
+**[Play it in your browser](https://breadandbolts.dmytrokrasun.com/)** · [Watch the trailer](https://breadandbolts.dmytrokrasun.com/trailer.mp4) · [Short preview](https://breadandbolts.dmytrokrasun.com/preview.mp4) · [What's new](changelog/README.md) · [Ideas](ideas.md)
 
 ## Contents
 
