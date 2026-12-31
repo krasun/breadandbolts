@@ -21,6 +21,7 @@ import {setDead} from './death.ts';
 import {clearDebris} from './debris.ts';
 import {clearFootprints} from './footprints.ts';
 import {BUILT, build, clearTowers, pads, ringM, towers} from './garrison.ts';
+import {finishPlace} from './finished.ts';
 import {cut} from './graphics.ts';
 import {allies, clearGuards, muster} from './guards.ts';
 import {stackLogs} from './logs.ts';
@@ -334,6 +335,7 @@ export function end(win: boolean, txt: string) {
   if (S.over) return;
   S.over = 1;
   finished(win);
+  if (win) finishPlace();
   if ((!ARENA && !HOME) || win) setDead(0);
   track.pause();
   if (S.ac) returnToArcher();

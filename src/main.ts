@@ -15,6 +15,7 @@ import {makeFootprints} from './game/footprints.ts';
 import {layFoundations, towers} from './game/garrison.ts';
 import {compile, draw, fenceShadows, prime, requestResize, resize, shadows, warm} from './game/graphics.ts';
 import {gunPose, takeGun} from './game/gun.ts';
+import {showFinished} from './game/finished.ts';
 import {away, offerPlaces} from './game/input.ts';
 import {LATE, STAND, faces, late, ld, standIn, texture, tick, use} from './game/loading.ts';
 import {startLoop, wake} from './game/loop.ts';
@@ -161,6 +162,7 @@ async function load() {
   }
   $('story').insertAdjacentHTML('afterend', wayHome);
   $(SPOT).classList.add('here');
+  showFinished();
   offerPlaces();
   S.mode = 'menu';
   camera(0);
