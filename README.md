@@ -585,7 +585,7 @@ The game was built with AI coding agents: Claude Code with Claude Opus 5.5 and 5
 So far it has taken, approximately:
 
 - **Time:** 3 days, with 56 agent hours.
-- **Prompts:** 420+.
+- **Prompts:** about 500.
 - **Tokens:** 1.4 billion, mostly earlier context being re-read from the cache.
 - **Cost:** it would have cost about $870 at API prices.
 
