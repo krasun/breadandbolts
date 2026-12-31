@@ -7,12 +7,11 @@ This is the approved scenario: 30 seconds, and since 29 December 2026 the last s
 ```sh
 node trailer/make.ts --draft     # small pictures of every shot, about a minute
 node trailer/make.ts             # full trailer with the current game, a few minutes
-node trailer/make.ts --approved  # the same with the game exactly as it was on 29 December 2026
 ```
 
 Results go to `trailer/out/`: `trailer.mp4` (full quality) and `trailer-web.mp4` (under the site's 25 MB limit). Nothing is replaced or published by itself. To publish, copy `trailer-web.mp4` to `src/share/preview.mp4`, then push to `main`. The run needs Chrome, ffmpeg, a Mac video encoder, and Python 3 with numpy.
 
-`approved/` (not in git, because of its size) holds the approved video and the game build it was filmed with. Never overwrite them unless a new version is approved.
+The approved video and the game build it was filmed with were deleted on 31 December 2026. `--approved`, mentioned below, filmed with that build and works only if it is put back as `trailer/approved/game.html`. The published preview is `src/share/preview.mp4`.
 
 ## The link preview
 
