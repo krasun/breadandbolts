@@ -6,7 +6,7 @@ import {chromium} from 'playwright-core';
 import {LEAD} from './cut.ts';
 import {sound} from './shots.ts';
 import {stages} from './stages.ts';
-import type {Camera} from './stages.ts';
+import type {Camera, Flight} from './stages.ts';
 
 const work = fileURLToPath(new URL('../out/showcase-v6/', import.meta.url));
 const game = work + 'game.html';
@@ -44,7 +44,7 @@ try {
       window.STAGE.film(c);
       window.STAGE.film(c);
       return JSON.stringify(window.STAGE.info());
-    }, [tick, from !== undefined ? typeof from === 'number' ? {flight: from} : {from, at: at!, fov: fov!} : null] as [number, Camera | null]);
+    }, [tick, from !== undefined ? typeof from === 'number' ? {flight: from, fov: 56} : {from, at: at!, fov: fov!} : null] as [number, Camera | Flight | null]);
     console.log(i, tick, info);
     await p.screenshot({path: `${work}scout-${place}-${i}.jpg`, type: 'jpeg', quality: 90});
   }

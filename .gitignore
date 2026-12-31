@@ -14,7 +14,7 @@ node_modules/
 /src/percussion-phone.m4a
 /trailer/sound/music.m4a
 
-# Working copies of the films. The finished trailer is trailer/trailer.mp4, and the site's copies are in src/share/.
+# Working copies of the films. The finished trailers are trailer/trailer-landscape.mp4 and trailer/trailer-portrait.mp4, and the site's copies are in src/share/.
 /trailer/out/
 /trailer/approved/
 /trailer.mp4

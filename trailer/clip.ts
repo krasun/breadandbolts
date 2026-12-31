@@ -16,7 +16,7 @@ try{
   else{
     node('effects.ts',frames,tmp+'fx.f32');
     ff(...pics,'-ss',String(FROM/60),'-f','f32le','-ar','44100','-ac','2','-i',tmp+'fx.f32','-ss',String(DROP),'-i',here+'../src/epic-middle-eastern-percussion.m4a','-filter_complex',
-      '[0:v]scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p[v];[2:a]aresample=48000,volume=1.6[m];[1:a]aresample=48000,volume=.6[f];[m][f]amix=inputs=2:normalize=0,alimiter=limit=.86:level=0,afade=t=in:d=0.01,afade=t=out:st=3.98:d=0.03[a]',
+      '[0:v]scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709[v];[2:a]aresample=48000,volume=1.6[m];[1:a]aresample=48000,volume=.6[f];[m][f]amix=inputs=2:normalize=0,alimiter=limit=.86:level=0,afade=t=in:d=0.01,afade=t=out:st=3.98:d=0.03[a]',
       '-map','[v]','-map','[a]','-frames:v',String(LENGTH),'-t',String(LENGTH/60),'-c:v','libx264','-preset','slow','-crf','20','-maxrate','12M','-bufsize','12M','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','160k','-movflags','+faststart',out+'og.mp4');
     ff('-i',`${frames}/clip/${String(FROM).padStart(4,'0')}.jpg`,'-vf','scale=1200:630:flags=lanczos','-q:v','2',out+'og.jpg');
     ff('-i',out+'og.mp4','-vf','fps=12,scale=720:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=single[p];[b][p]paletteuse=dither=none:diff_mode=rectangle:new=1','-loop','0',out+'og.gif');

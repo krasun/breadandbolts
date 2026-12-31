@@ -119,7 +119,7 @@ function encode() {
         '-map',
         '1:a:0',
         '-vf',
-        `scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,fade=out:st=${duration - 0.94}:d=0.72`,
+        `scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,fade=out:st=${duration - 0.94}:d=0.72`,
         '-c:v',
         'libx264',
         '-crf',

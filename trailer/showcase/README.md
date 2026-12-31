@@ -1,15 +1,21 @@
 # Bread and Bolts · The road home
 
-A film of 45.4 seconds, approved on 31 December 2026. It opens over the farm in Tuscany with Home lit on a faint map, goes back to the caravan and follows the road through the village, the strait and the arena to the gate of the farm, where a bolt strikes the post. It is the game's trailer: the finished film is [trailer.mp4](../trailer.mp4), and the site shows a 1080p copy under 25 MB, `src/share/trailer.mp4`. After a new final film, replace both. The first trailer is now the [preview](../README.md).
+A film of 45.4 seconds, approved on 31 December 2026. It opens over the farm in Tuscany with Home lit on a faint map, goes back to the caravan and follows the road through the village, the strait and the arena to the gate of the farm, where a bolt strikes the post. It is the game's trailer: the finished film is [trailer-landscape.mp4](../trailer-landscape.mp4), and the site shows a 1080p copy under 25 MB, `src/share/trailer-landscape.mp4`, at the address `/trailer.mp4`. After a new final film, replace both. The first trailer is now the [preview](../README.md).
 
 ```sh
 node trailer/showcase/direct.ts          # a small copy for review, 640 × 360 at 30 fps
 node trailer/showcase/direct.ts --final  # the film, 2560 × 1440 at 60 fps, about 100 MB
+node trailer/showcase/direct.ts --portrait          # the same film upright, 360 × 640 at 30 fps
+node trailer/showcase/direct.ts --portrait --final  # upright, 1440 × 2560 at 60 fps
 ```
 
 They write `showcase-v6.mp4` and `Bread-and-Bolts-The-Road-Home.mp4` to `trailer/out/`. The final film draws the game at 3840 × 2160 with four samples per pixel, an 8192-pixel shadow map and full-resolution reflections, then scales it down. Its frames take about 7 GB in `trailer/out/showcase-final/` and can be deleted afterwards. Both need Chrome, ffmpeg and the music, `trailer/out/The Lyre's Last Note.m4a`, which is not in git.
 
 Name places (`home`, `caravan`, `mountain-gates`, `ship`, `arena`), `map` or `mix` to redo only those parts. `intro` redoes only the map over the first shot, which needs no place but `home`. After filming a place again, redo `map` and `mix`.
+
+## Portrait
+
+`--portrait` makes the film for YouTube Shorts and writes files that end in `-portrait`. The finished one is [trailer-portrait.mp4](../trailer-portrait.mp4). It is not on the site. The battles, cuts, music and sound are the same. Only the framing differs: `tall` in `cut.ts` holds the upright cameras, the arbalest is drawn smaller so that the whole bow is seen, the interface keeps clear of the title and buttons of Shorts, and the maps show only the part with the road.
 
 ## How it is staged
 

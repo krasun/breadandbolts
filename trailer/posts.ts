@@ -16,7 +16,7 @@ try{
   if(!draft){
     node('effects.ts',frames,tmp+'fx.f32');
     ff('-framerate','60','-i',frames+'/posts/%04d.jpg','-f','f32le','-ar','44100','-ac','2','-i',tmp+'fx.f32','-ss',String(DROP),'-i',here+'../src/epic-middle-eastern-percussion.m4a','-filter_complex',
-      `[0:v]scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p[v];[2:a]aresample=48000,volume=1.6[m];[1:a]aresample=48000,volume=.6[f];[m][f]amix=inputs=2:normalize=0,alimiter=limit=.86:level=0,afade=t=in:d=0.01,afade=t=out:st=${LENGTH/60-.5}:d=0.5[a]`,
+      `[0:v]scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709[v];[2:a]aresample=48000,volume=1.6[m];[1:a]aresample=48000,volume=.6[f];[m][f]amix=inputs=2:normalize=0,alimiter=limit=.86:level=0,afade=t=in:d=0.01,afade=t=out:st=${LENGTH/60-.5}:d=0.5[a]`,
       '-map','[v]','-map','[a]','-frames:v',String(LENGTH),'-t',String(LENGTH/60),'-c:v','libx264','-preset','slow','-crf','17','-maxrate','30M','-bufsize','40M','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','256k','-movflags','+faststart',out+'posts.mp4');
     // A lighter copy for git, and its picture: an explosion seen from the mine.
     ff('-i',out+'posts.mp4','-c:v','libx264','-preset','slow','-b:v','14M','-maxrate','20M','-bufsize','28M','-profile:v','high','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',out+'posts-web.mp4');

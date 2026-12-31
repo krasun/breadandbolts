@@ -107,7 +107,7 @@ function encode(name: string, duration: number) {
     '-t',
     String(duration),
     '-vf',
-    `scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,fade=out:st=${duration - 0.56}:d=0.50`,
+    `scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,fade=out:st=${duration - 0.56}:d=0.50`,
     '-af',
     `volume=4.8,alimiter=limit=0.89:level=0:latency=1,afade=out:st=${duration - 0.6}:d=0.5`,
     '-c:v',

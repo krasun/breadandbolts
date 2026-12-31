@@ -18,6 +18,7 @@ export interface Camera {
 // On the back of an eagle, this many seconds into its pass over the arena.
 export interface Flight {
   flight: number;
+  fov: number;
 }
 declare global {
   interface Window {
@@ -26,7 +27,7 @@ declare global {
   }
 }
 
-export function stages({place, lead}: {place: string; lead: number}) {
+export function stages({place, lead, tall = false}: {place: string; lead: number; tall?: boolean}) {
   const {S, V, cam, husks, height} = G;
   const track = document.querySelector('audio')!;
   track.pause();
@@ -43,7 +44,9 @@ export function stages({place, lead}: {place: string; lead: number}) {
       textContent: '#menu,#mobile,#walk,#tut,#raise,#msg,#modes,#help,#speaker{display:none!important}body.clean #hud{display:none!important}' +
         // The aim is the game's own dot and muted ring. The second circle, which predicts where a bolt will land, stays out.
         // Both are drawn larger, because a hairline a player sees on a screen is lost in a film.
-        '#landing,#fuse,#chain{display:none!important}#dot{width:7px;height:7px;margin:-3.5px}#ring{width:34px;height:34px;border-width:2px;opacity:.6;box-shadow:0 0 3px #0008,inset 0 0 3px #0008}'
+        '#landing,#fuse,#chain{display:none!important}#dot{width:7px;height:7px;margin:-3.5px}#ring{width:34px;height:34px;border-width:2px;opacity:.6;box-shadow:0 0 3px #0008,inset 0 0 3px #0008}' +
+        // YouTube Shorts lays its own title and buttons over the edges of a portrait film.
+        (tall ? '#hud{--top:96px!important}#chart{bottom:310px!important}#br{bottom:316px!important;right:104px!important}' : '')
     })
   );
   document.getElementById('hud')!.style.transition = 'none';
@@ -368,7 +371,7 @@ export function stages({place, lead}: {place: string; lead: number}) {
     const w = 1 - u;
     return V(...([0, 1, 2].map((k) => w * w * w * p[0][k] + 3 * w * w * u * p[1][k] + 3 * w * u * u * p[2][k] + u * u * u * p[3][k]) as [number, number, number]));
   };
-  function ride({flight: t}: Flight): Camera {
+  function ride({flight: t, fov}: Flight): Camera {
     const {time, way, ahead} = FLIGHT,
       u = t / time,
       at = curve(way, u),
@@ -389,7 +392,7 @@ export function stages({place, lead}: {place: string; lead: number}) {
     eagle.set(0, bird.matrix, t * 6.5, t < 1.9 ? 0.32 : 0.1, t, 0.05);
     roll = bank * 0.4;
     const from = at.clone().addScaledVector(d, -1.75).add(V(0, 0.62, 0));
-    return {from: from.toArray() as Camera['from'], at: look.toArray() as Camera['at'], fov: 56};
+    return {from: from.toArray() as Camera['from'], at: look.toArray() as Camera['at'], fov};
   }
   // Another camera may film the same tick first, so remember what the player saw.
   const eyes = {position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov, gun: true};

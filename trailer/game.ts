@@ -23,6 +23,8 @@ const FILM: Record<string,[string,string][]>={
 if (modes.includes('--uhd')) FILM['src/game/graphics.ts'] = [
   ['Math.min(devicePixelRatio || 1, most, Math.sqrt(budget / (width * height)))', '3']
 ];
+// A portrait film shows the arbalest smaller, as an upright phone does, so that both ends of the bow are in the picture.
+if (modes.includes('--portrait')) FILM['src/game/graphics.ts'].push(['if (mobile) {\n    const k = width < height ? 0.55 : 0.72;', '{\n    const k = 0.62;']);
 const finest={name:'finest',setup(b: PluginBuild){b.onLoad({filter:/src\/(core|world|water|flock|game\/(graphics|stage|loading))\.ts$/},a=>{let code=fs.readFileSync(a.path,'utf8');
  for(const [x,y] of FILM[a.path.slice(root.length)]){if(!code.includes(x))throw Error('The game changed. Update FILM in game.ts: '+x);code=code.replace(x,()=>y)}return{contents:code,resolveDir:a.path.slice(0,a.path.lastIndexOf('/')),loader:'ts'}})}};
 const r=await build({absWorkingDir:root,entryPoints:['src/start.ts'],bundle:true,loader:{'.m4a':'dataurl','.svg':'text'},format:'iife',write:false,target:'es2022',tsconfigRaw:{},define:{SHAPER:'false'},plugins:[finest,{name:'film',setup(b: PluginBuild){

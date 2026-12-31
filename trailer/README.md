@@ -1,6 +1,6 @@
 # The preview
 
-This folder makes the first trailer, which the site now calls the preview. The current trailer, [trailer.mp4](trailer.mp4), is described in [showcase](showcase/README.md).
+This folder makes the first trailer, which the site now calls the preview. The current trailer, [trailer-landscape.mp4](trailer-landscape.mp4), is described in [showcase](showcase/README.md).
 
 This is the approved scenario: 30 seconds, and since 29 December 2026 the last seconds of a round before the title, 33.5 in all. Keep its shots, order, timing, eagle and music when making the trailer again. Change only what is asked for.
 

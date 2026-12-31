@@ -1,11 +1,11 @@
-// The showcase film: node trailer/showcase/direct.ts [--final] [places…] [intro] [map] [mix]
+// The showcase film: node trailer/showcase/direct.ts [--portrait] [--final] [places…] [intro] [map] [mix]
 // With `sound` it only records the sound again and puts it under the finished picture.
 // Without --final it is a small, quick copy for review. The final film is drawn at 4K and scaled down to 1440p at 60 fps.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
-import {BLEND, INTRO, LEAD, LENGTH, MAP, RELEASE, maps, shots, voices} from './cut.ts';
+import {BLEND, INTRO, LEAD, LENGTH, MAP, RELEASE, maps, shots, view, voices} from './cut.ts';
 import type {Shot} from './cut.ts';
 import {prepare} from './map.ts';
 import {mixdown, sound} from './shots.ts';
@@ -14,16 +14,19 @@ import type {Camera, Flight} from './stages.ts';
 
 const out = fileURLToPath(new URL('../out/', import.meta.url)),
   FINAL = process.argv.includes('--final'),
-  work = out + (FINAL ? 'showcase-final/' : 'showcase-v6/'),
-  film6 = out + (FINAL ? 'Bread-and-Bolts-The-Road-Home.mp4' : 'showcase-v6.mp4'),
+  // Upright, 9:16, for YouTube Shorts. The same battles, cuts and sound with the cameras framed again.
+  TALL = process.argv.includes('--portrait'),
+  shape = TALL ? '-portrait' : '',
+  work = out + (FINAL ? 'showcase-final' : 'showcase-v6') + shape + '/',
+  film6 = out + (FINAL ? 'Bread-and-Bolts-The-Road-Home' : 'showcase-v6') + shape + '.mp4',
   game = work + 'game.html';
 const fps = FINAL ? 60 : 30,
   rate = 48000,
   END = Math.round(LENGTH * fps),
   AUDIO = 14;
 fs.mkdirSync(work + 'seq', {recursive: true});
-if (!fs.existsSync(game)) execFileSync(process.execPath, [fileURLToPath(new URL('../game.ts', import.meta.url)), game, '--sound', ...(FINAL ? ['--uhd'] : [])]);
-const pick = process.argv.slice(2).filter((a) => a !== '--final' && a !== 'sound'),
+if (!fs.existsSync(game)) execFileSync(process.execPath, [fileURLToPath(new URL('../game.ts', import.meta.url)), game, '--sound', ...(FINAL ? ['--uhd'] : []), ...(TALL ? ['--portrait'] : [])]);
+const pick = process.argv.slice(2).filter((a) => !['--final', '--portrait', 'sound'].includes(a)),
   SOUND = process.argv.includes('sound'),
   places = [...new Set(shots.map((s) => s.place))],
   want = (n: string) => (!pick.length && !(SOUND && ['map', 'intro', 'mix'].includes(n))) || pick.includes(n);
@@ -40,7 +43,7 @@ const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--allow-file-access-from-files']
 });
-const page = () => browser.newPage({viewport: {width: 1280, height: 720}, deviceScaleFactor: FINAL ? 2 : 0.5});
+const page = () => browser.newPage({viewport: TALL ? {width: 720, height: 1280} : {width: 1280, height: 720}, deviceScaleFactor: FINAL ? 2 : 0.5});
 
 async function film(place: string) {
   const p = await page();
@@ -50,11 +53,11 @@ async function film(place: string) {
   await p.goto(pathToFileURL(game).href + '#test&full&' + place);
   await p.waitForFunction(() => window.G, null, {timeout: 60000});
   await p.waitForSelector('#load', {state: 'detached', timeout: 60000});
-  await p.evaluate(stages, {place, lead: LEAD[place as Shot['place']]});
+  await p.evaluate(stages, {place, lead: LEAD[place as Shot['place']], tall: TALL});
   await p.evaluate(async () => void (await document.fonts.ready));
   if (FINAL) {
     const size = await p.evaluate(() => [G.R.domElement.width, G.R.domElement.height, G.post.w, G.post.h, G.post.rt.samples].join());
-    if (size !== '3840,2160,3840,2160,4') throw Error('The final film must be drawn at 4K, not ' + size);
+    if (size !== (TALL ? '2160,3840,2160,3840,4' : '3840,2160,3840,2160,4')) throw Error('The final film must be drawn at 4K, not ' + size);
   }
   // All cameras of a place share one battle, so film them in the order in which it happens.
   const takes = shots
@@ -66,23 +69,6 @@ async function film(place: string) {
     .sort((a, b) => a.tick - b.tick || a.f - b.f);
   let last: Shot | undefined;
   for (const {s, f, tick} of takes) {
-    let c: Camera | Flight | 'farm' | 'gate' | null = s.camera === 'eagle' ? {flight: f / fps - s.from} : (s.camera ?? null);
-    if (c === 'gate') {
-      // At the entrance the camera drifts a hand's breadth or two to the left, at one slow speed.
-      const x = 0.3 - (0.6 * (f / fps - s.from)) / (s.to - s.from);
-      c = {from: [x, 4.26, 42.6], at: [5.5 + x, -1.83, -23.5], fov: 53};
-    }
-    if (c === 'farm') {
-      // One slow, straight pull back over the farm. It has all but settled when the cut comes.
-      const t = Math.min(1, f / fps / 7.9),
-        // It starts far enough away to show the whole house.
-        pull = 0.323 + 0.677 * t * t * (3 - 2 * t),
-        r = 26.5 * (76 / 26.5) ** pull,
-        a = Math.atan2(9, 67.05),
-        eye = [9 - r * Math.sin(a), 18.66 + 22 * pull, -23.5 + r * Math.cos(a)],
-        k = 0.36 * pull;
-      c = {from: eye as [number, number, number], at: [9 + (eye[0] - 9) * k, 3.8 - 1.6 * pull, -23.5 + (eye[2] + 23.5) * k], fov: 32 + 10 * pull};
-    }
     await p.evaluate(
       async ([tick, c, cut]) => {
         await window.advanceTo(tick);
@@ -90,7 +76,7 @@ async function film(place: string) {
         // The game blends frames in motion. A cut must not carry the last picture over.
         if (cut) window.STAGE.film(c);
       },
-      [tick, c, s !== last] as [number, Camera | Flight | null, boolean]
+      [tick, view(s, f / fps, TALL), s !== last] as [number, Camera | Flight | null, boolean]
     );
     last = s;
     if (!SOUND) await p.screenshot({path: still(s, f), type: 'jpeg', quality: FINAL ? 98 : 92, timeout: 90000});
@@ -104,11 +90,14 @@ async function film(place: string) {
 
 async function route() {
   const p = await page();
+  // Upright, only the part of the map with the road fits the width, from Home to the caravan.
+  const middle = TALL ? '-68.3%,-60.4%' : '-50%,-50%';
   const svg = fs.readFileSync(new URL('../../src/way-home.svg', import.meta.url), 'utf8');
   await p.setContent(`<style>
     body{margin:0;overflow:hidden;background:#141c28}
     #sheet,#footage,#veil,img{position:absolute;inset:0;width:100%;height:100%}
-    #way{position:absolute;left:50%;top:50%;width:min(92vw,150vh);transform:translate(-50%,-50%);overflow:visible}
+    #way{position:absolute;left:50%;top:50%;width:${TALL ? '155vw' : 'min(92vw,150vh)'};transform:translate(${middle});overflow:visible}
+    .intro #way{transform:translate(${TALL ? '-46%,-47%' : middle})}
     #way text{display:none}
     .spot{opacity:.5}.spot circle{fill:#141c28;stroke:#fffaf0;stroke-width:2}
     .spot.here{opacity:1}.spot.here :is(circle,.roof){fill:#e8402a}.spot.done{opacity:1}.spot.done circle{fill:#f2c14e}.spot .reach{fill:transparent!important;stroke:none}
@@ -145,7 +134,7 @@ async function route() {
         blend = smooth((t - BLEND[0]) / (BLEND[1] - BLEND[0]));
       const opacity = smooth(Math.min(t / 0.4, (MAP - t) / 0.45));
       await p.evaluate(
-        async ({index, t, opacity, from, to, blend}) => {
+        async ({index, t, opacity, from, to, blend, middle, tall}) => {
           for (const [id, src] of [['outgoing', from], ['incoming', to]]) {
             const image = document.getElementById(id) as HTMLImageElement;
             image.hidden = !src;
@@ -160,12 +149,12 @@ async function route() {
             u = index ? 0 : Math.max(0, Math.min(1, (t + 0.4) / 1.7)),
             zoom = u * u * (3 - 2 * u);
           way.style.transformOrigin = `${((1026.4 + 15) / 1130) * 100}% ${((575.5 + 35) / 730) * 100}%`;
-          way.style.transform = `translate(-50%, -50%) translate(${-13 * zoom}vw, ${-15 * zoom}vh) scale(${1 + 0.45 * zoom})`;
+          way.style.transform = `translate(${middle}) translate(${(tall ? -22 : -13) * zoom}vw, ${(tall ? -6 : -15) * zoom}vh) scale(${1 + (tall ? 0.25 : 0.45) * zoom})`;
           // Blurring the footage itself would let the dark page shine through along the edges. A veil over it does not.
           document.getElementById('footage')!.style.filter = 'none';
           document.getElementById('veil')!.style.backdropFilter = `blur(${2.4 * opacity}px) brightness(${1 - 0.36 * opacity})`;
         },
-        {index, t: t - 0.4, opacity, from: data(now[0], f), to: now[1] ? data(now[1], f) : '', blend: now[1] ? blend : 0}
+        {index, t: t - 0.4, opacity, from: data(now[0], f), to: now[1] ? data(now[1], f) : '', blend: now[1] ? blend : 0, middle, tall: TALL}
       );
       await p.screenshot({path: `${work}map-${pad(f)}`, type: 'jpeg', quality: FINAL ? 98 : 94});
     }
@@ -227,7 +216,7 @@ function mix() {
     ...voices.flatMap((v) => ['-f', 'f32le', '-ar', '48000', '-ac', '1', '-i', fileURLToPath(new URL('../sound/' + v.file, import.meta.url))]),
     '-filter_complex',
     [
-      ...(SOUND ? [] : [`[0:v]scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,fade=out:st=${black}:d=0.45[v]`]),
+      ...(SOUND ? [] : [`[0:v]scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,fade=out:st=${black}:d=0.45[v]`]),
       // The same four-bar reprise as in the approved mix: the drums keep their grid across it.
       '[2:a]asplit=4[q][a][b][c]',
       // The singing before the drums is slowed by a seventh, at its own pitch, to fill the longer opening.

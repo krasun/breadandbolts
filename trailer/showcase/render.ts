@@ -96,7 +96,7 @@ try {
       '-t',
       String(duration),
       '-vf',
-      `scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,fade=out:st=${duration - 0.94}:d=0.72`,
+      `scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,fade=out:st=${duration - 0.94}:d=0.72`,
       '-af',
       `volume=1.7,alimiter=limit=0.89:level=0:latency=1,afade=out:st=${duration - 0.94}:d=0.44`,
       '-c:v',
