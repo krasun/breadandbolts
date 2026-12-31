@@ -30,6 +30,10 @@ const r=await build({absWorkingDir:root,entryPoints:['src/start.ts'],bundle:true
  // With --sound the game keeps its own synthesizer, for a film that records it directly.
  if(!modes.includes('--sound'))b.onLoad({filter:/src\/audio\.ts$/},a=>{const names=[...fs.readFileSync(a.path,'utf8').matchAll(/^export (?:const|let|function) (\w+)/gm)].map(m=>m[1]).filter(n=>n!=='play');
   return{contents:'export const play=(n,o={})=>{window.EV?.push({t:window.VT,n,o:{...o}})};'+names.map(n=>`export const ${n}=()=>{};`).join('')}});
+ // In a film many swords clash at once, so each one is quieter there than in the game.
+ else b.onLoad({filter:/src\/audio\.ts$/},a=>{let code=fs.readFileSync(a.path,'utf8');
+  for(const [x,y] of [['nz(t,o,.052,.58,5800','nz(t,o,.052,.22,5800'],['tn(t,o,.15*variation(),.065,f*k','tn(t,o,.15*variation(),.022,f*k']]){if(!code.includes(x))throw Error('The game changed. Update the sword in game.ts: '+x);code=code.replace(x,y)}
+  return{contents:code,resolveDir:root+'src',loader:'ts'}});
  // The scenario also needs the wave banner.
  b.onLoad({filter:/src\/game\/testing\.ts$/},a=>{const code=fs.readFileSync(a.path,'utf8');if(!code.includes('const handle = () => ({'))throw Error('testing.ts no longer builds the handle this way');
   return{contents:"import {say} from './notices.ts';\n"+code.replace('const handle = () => ({','const handle = () => ({say,'),resolveDir:root+'src/game',loader:'ts'}})}}]});

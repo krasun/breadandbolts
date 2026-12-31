@@ -23,6 +23,8 @@ Name places (`home`, `caravan`, `mountain-gates`, `ship`, `arena`), `map` or `mi
 * The boats keep a straight course and one speed. The game's pause and slow motion on a hit are off at sea, where they make the boats jerk.
 * The opening is quiet. The film ends on one still frame that holds the house, the gatepost and the bolt that strikes it.
 * The music starts after a second of cicadas. The singing is slowed by a seventh and the drums enter at 14.97 seconds and fall on a 0.2-second grid. Four bars repeat twice, so the last drum lands as the road reaches Home. The first raider in the desert falls just before the drums and the second on them. The fire ship, the arena shots and most cuts sit on it.
+* Two recordings from the first trailer, in `trailer/sound`, are heard once each: “Raiders are coming” in the desert, just before the first shot, and “Hold the line!” from the air over the arena. The music and the battle step back a little under them. Swords are about 9 dB quieter than in the game, because many clash at once.
+* `node trailer/showcase/direct.ts --final sound` records only the sound again and puts it under the finished picture in `trailer/out/`, in a few minutes. Add `mix` to skip the recording and only mix again.
 
 ## Files
 

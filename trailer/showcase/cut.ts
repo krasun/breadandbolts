@@ -20,6 +20,13 @@ export const BLEND = [0.5, 1.1] as const;
 export const MAP = 1.7;
 // Over the first shot: a faint map with only Home lit, while the camera pulls back from the house.
 export const INTRO = [0.3, 4.3] as const;
+// Two lines of the old legionary, from the recordings in trailer/sound: the seconds to use of each and when it is heard.
+export const voices = [
+  // "Raiders are coming", over the quiet desert before the first shot.
+  {file: 'story.f32', from: 13.6, to: 15.6, at: 12.25, gain: 3.2},
+  // "Hold the line!", from the air over the arena.
+  {file: 'orders.f32', from: 2.78, to: 3.95, at: 34.5, gain: 3.4}
+];
 // Every battle is already under way when its map clears: this many ticks run before the script starts to count.
 export const LEAD = {home: 0, caravan: 60, 'mountain-gates': 100, ship: 110, arena: 195};
 const leave = (i: number) => maps[i] + BLEND[1],

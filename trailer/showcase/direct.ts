@@ -1,10 +1,11 @@
 // The showcase film: node trailer/showcase/direct.ts [--final] [places…] [intro] [map] [mix]
+// With `sound` it only records the sound again and puts it under the finished picture.
 // Without --final it is a small, quick copy for review. The final film is drawn at 4K and scaled down to 1440p at 60 fps.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
-import {BLEND, INTRO, LEAD, LENGTH, MAP, RELEASE, maps, shots} from './cut.ts';
+import {BLEND, INTRO, LEAD, LENGTH, MAP, RELEASE, maps, shots, voices} from './cut.ts';
 import type {Shot} from './cut.ts';
 import {prepare} from './map.ts';
 import {mixdown, sound} from './shots.ts';
@@ -22,9 +23,10 @@ const fps = FINAL ? 60 : 30,
   AUDIO = 14;
 fs.mkdirSync(work + 'seq', {recursive: true});
 if (!fs.existsSync(game)) execFileSync(process.execPath, [fileURLToPath(new URL('../game.ts', import.meta.url)), game, '--sound', ...(FINAL ? ['--uhd'] : [])]);
-const pick = process.argv.slice(2).filter((a) => a !== '--final'),
+const pick = process.argv.slice(2).filter((a) => a !== '--final' && a !== 'sound'),
+  SOUND = process.argv.includes('sound'),
   places = [...new Set(shots.map((s) => s.place))],
-  want = (n: string) => !pick.length || pick.includes(n);
+  want = (n: string) => (!pick.length && !(SOUND && ['map', 'intro', 'mix'].includes(n))) || pick.includes(n);
 const pad = (i: number) => String(i).padStart(4, '0') + '.jpg';
 // Numbered within its place, so a shot added elsewhere leaves these frames alone.
 const still = (s: Shot, f: number) => `${work}${s.place}.${shots.filter((o) => o.place === s.place).indexOf(s)}-${pad(f)}`;
@@ -91,7 +93,7 @@ async function film(place: string) {
       [tick, c, s !== last] as [number, Camera | Flight | null, boolean]
     );
     last = s;
-    await p.screenshot({path: still(s, f), type: 'jpeg', quality: FINAL ? 98 : 92, timeout: 90000});
+    if (!SOUND) await p.screenshot({path: still(s, f), type: 'jpeg', quality: FINAL ? 98 : 92, timeout: 90000});
     if (errors.length) throw Error(place + ': ' + errors[0]);
   }
   await p.evaluate(() => window.advanceTo(740));
@@ -207,7 +209,7 @@ function mix() {
   }
   fs.writeFileSync(work + 'cut.f32', new Uint8Array(total.buffer));
 
-  for (let f = 0; f < END; f++) {
+  for (let f = 0; f < END && !SOUND; f++) {
     const map = `${work}map-${pad(f)}`,
       s = shots.filter((s) => frames(s)[0] <= f && f < frames(s)[1])[0];
     if (!s) throw Error('No picture at ' + f / fps);
@@ -217,33 +219,46 @@ function mix() {
   }
   const music = out + "The Lyre's Last Note.m4a";
   const black = RELEASE + 1;
-  const encode = (video: string[], to: string) => execFileSync('ffmpeg', [
-    '-v', 'error', '-y', '-framerate', String(fps), '-i', work + 'seq/%04d.jpg',
+  // The music and the battle step back a little under a voice.
+  const under = (depth: number) => `volume='1-${depth}*(${voices.map((v) => `clip((t-${v.at - 0.15})/0.15,0,1)*clip((${v.at + v.to - v.from + 0.2}-t)/0.2,0,1)`).join('+')})':eval=frame`;
+  const encode = (picture: string[], video: string[], to: string) => execFileSync('ffmpeg', [
+    '-v', 'error', '-y', ...picture,
     '-f', 'f32le', '-ar', String(rate), '-ac', '2', '-i', work + 'cut.f32', '-i', music,
+    ...voices.flatMap((v) => ['-f', 'f32le', '-ar', '48000', '-ac', '1', '-i', fileURLToPath(new URL('../sound/' + v.file, import.meta.url))]),
     '-filter_complex',
     [
-      `[0:v]scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,fade=out:st=${black}:d=0.45[v]`,
+      ...(SOUND ? [] : [`[0:v]scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,fade=out:st=${black}:d=0.45[v]`]),
       // The same four-bar reprise as in the approved mix: the drums keep their grid across it.
       '[2:a]asplit=4[q][a][b][c]',
       // The singing before the drums is slowed by a seventh, at its own pitch, to fill the longer opening.
       `[q]atrim=end=11.88,asetpts=PTS-STARTPTS,atempo=${11.88 / 13.92}[quiet]`, '[a]atrim=start=11.84:end=25.5,asetpts=PTS-STARTPTS[drums]', '[quiet][drums]acrossfade=d=0.08:c1=qsin:c2=qsin[first]', '[b]atrim=start=18.93:end=25.5,asetpts=PTS-STARTPTS[again]',
       '[c]atrim=start=18.93,asetpts=PTS-STARTPTS[last]',
       '[first][again]acrossfade=d=0.17:c1=qsin:c2=qsin[most]', '[most][last]acrossfade=d=0.17:c1=qsin:c2=qsin[cue]',
-      `[cue]volume=0.8,adelay=1000:all=1,afade=out:st=${RELEASE - 1.2}:d=1.1[music]`,
-      `[1:a]volume=1.5,alimiter=limit=0.89:level=0:latency=1,volume=0.85,afade=out:st=${black}:d=0.6[game]`,
-      '[game][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.82:level=0:latency=1[m]'
+      `[cue]volume=0.8,adelay=1000:all=1,afade=out:st=${RELEASE - 1.2}:d=1.1,${under(0.35)}[music]`,
+      `[1:a]volume=1.5,alimiter=limit=0.89:level=0:latency=1,volume=0.85,afade=out:st=${black}:d=0.6,${under(0.45)}[game]`,
+      // Rumble out, the quiet words brought up to the loud ones, and a short echo, as in the first trailer.
+      ...voices.map((v, i) => `[${i + 3}:a]atrim=start=${v.from}:end=${v.to},asetpts=PTS-STARTPTS,afade=in:d=0.02,afade=out:st=${v.to - v.from - 0.12}:d=0.12,highpass=f=85,acompressor=threshold=0.05:ratio=3:attack=4:release=90,volume=${v.gain},aecho=1:1:77|162:0.13|0.07,aformat=channel_layouts=stereo,adelay=${Math.round(v.at * 1000)}:all=1[voice${i}]`),
+      `[game][music]${voices.map((_, i) => `[voice${i}]`).join('')}amix=inputs=${voices.length + 2}:duration=first:normalize=0,alimiter=limit=0.82:level=0:latency=1[m]`
     ].join(';'),
-    '-map', '[v]', '-map', '[m]', '-t', String(END / fps), '-c:v', 'libx264', '-profile:v', 'high', ...video,
-    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', FINAL ? '256k' : '192k', '-movflags', '+faststart',
+    '-map', SOUND ? '0:v' : '[v]', '-map', '[m]', '-t', String(END / fps), ...video, '-c:a', 'aac', '-b:a', FINAL ? '256k' : '192k', '-movflags', '+faststart',
     to
   ], {cwd: work});
   // Two passes put the bits where the picture moves and keep the film near 100 MB.
-  const web = ['-preset', 'slow', '-b:v', '17000k', '-maxrate', '34000k', '-bufsize', '34000k', '-g', '120'];
+  const colour = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'],
+    seq = ['-framerate', String(fps), '-i', work + 'seq/%04d.jpg'],
+    x264 = ['-c:v', 'libx264', '-profile:v', 'high', ...colour];
+  if (SOUND) {
+    const next = work + 'sound.mp4';
+    encode(['-i', film6], ['-c:v', 'copy'], next);
+    fs.renameSync(next, film6);
+    return console.log(film6);
+  }
+  const web = [...x264, '-preset', 'slow', '-b:v', '17000k', '-maxrate', '34000k', '-bufsize', '34000k', '-g', '120'];
   if (FINAL) {
-    encode([...web, '-pass', '1'], work + 'first-pass.mp4');
-    encode([...web, '-pass', '2'], film6);
+    encode(seq, [...web, '-pass', '1'], work + 'first-pass.mp4');
+    encode(seq, [...web, '-pass', '2'], film6);
     fs.rmSync(work + 'first-pass.mp4');
-  } else encode(['-crf', '21', '-preset', 'fast'], film6);
+  } else encode(seq, [...x264, '-crf', '21', '-preset', 'fast'], film6);
   console.log(film6);
 }
 try {
@@ -255,4 +270,4 @@ try {
 } finally {
   await browser.close();
 }
-if (want('mix')) mix();
+if (SOUND || want('mix')) mix();
