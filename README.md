@@ -105,6 +105,8 @@ Left to themselves, crews shoot at the nearest raider in range. An onager's oper
 
 On the minimap each raider is a red dot. A siege engine with people at work on it has its own icon in place of its crew's dots, and an onager's shows its throwing arm.
 
+I'm considering [letting you place a tower, arrange the guards and choose your post before the battle](ideas.md#before-the-first-shot).
+
 ### The mine entrance
 
 In tower view, a post's marker stands on the post while it is in view. When it is not, the marker waits at the edge of the screen on that side, with an arrow on its rim that points to the post. Markers keep clear of each other, of tower markers and of the buttons.

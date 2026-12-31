@@ -66,9 +66,48 @@ I'd keep personal records and give each place a few optional medals. You'd see w
 
 ## Before the first shot
 
-What if you had as much time as you wanted to look over the ground before the fighting started? You could pick a foundation, choose which tower to build there and decide where your guards should stand. You could also skip all this and go straight into the fight. Either way, you could still build under fire, especially when a tower falls and leaves a whole side of the caravan exposed.
+I'd try this at the Caravan first. Looking down from the ledge, I'd like to be able to say, "Fabia can hold the right. I'll watch the road."
 
-I'd hold off on currencies, elaborate upgrade trees and losing a comrade for the rest of the journey. I want to keep most of your time in the game behind the arbalest.
+**Fight now** would take you straight into the usual opening. **Prepare your defences** would give you as long as you like in tower view, looking down on the actual wagons, towers and people. Faint red arrows would show which ways the raiders can come through the arches. The scouts would wait and you'd still have all five minutes to fight.
+
+### Where to put the third tower
+
+The two old watchtowers stay where they are. Pick one of the five empty foundations and you'd see the outline of a tower there, with its range drawn on the ground. Switch between the two kinds, move the outline or take it away as often as you like. Either tower comes with two people of its own. All five sword guards stay with the wagons.
+
+I'd try a tall arbalest tower on foundation VI, out on the left. Its crew can reach the men working the onager on that side, but the onager aims at tall towers first. Or I'd put a low archer tower on IV, closer to the wagons. It can take more punishment and shoot about twice as often. Then the onager crew is my job.
+
+### Where the five guards stand
+
+I'd mark three places around the wagons and let you pick a formation in one tap.
+
+| Formation | Left | Centre | Right |
+| --- | ---: | ---: | ---: |
+| Balanced | 2 | 1 | 2 |
+| Guard the road | 1 | 3 | 1 |
+| Hold the left | 3 | 1 | 1 |
+| Hold the right | 1 | 1 | 3 |
+
+You could also tap Fabia's portrait, see her name, weapon, health and damage, then tap the right flank and watch her walk over. The three counts would change as you moved people. During the fight the guards would step out to meet raiders, then return to the posts you chose. Anyone sent to replace a fallen guard would take the same post.
+
+### Where you stand
+
+Pick the ledge for a view of the whole field, the mine entrance for a closer shot from behind the salt blocks, or a tower if you're willing to go down with it. I'd like to be able to look out from each spot before deciding.
+
+Press **Begin battle** and the horn sounds, the guards answer and the camera drops to your post. The tower you ordered would be ready and crewed. It would use up your one build during practice. If you already start with the first wave, it would count as your first build and you could build again seven seconds later. You could still change posts, give orders and rebuild for free under fire.
+
+### What you'd change next time
+
+Say I put the archers on IV to cover the left, keep three guards in the centre to stop the ram and take my own shots from the mine entrance. After the fight I'd want to know where that plan let me down. A few lines in the battle report might tell me.
+
+- Tower IV killed 14 raiders and had 12% of its health left.
+- Fabia stopped five raiders on the right.
+- Three more got past her and reached the wagons.
+
+I'd have the game remember the tower, each guard's post and my own starting position in this browser. Next time I could move a guard from the centre to help Fabia and see how many got through. I could always go back to the usual positions.
+
+I'd watch whether people try a different plan after a defeat. If they do, I'd try it in the Village, where the goat path matters, and at the strait, where you have to guess how far the ship will drift before your archers can reach the boats alongside her. I'd leave the Arena and Home alone.
+
+Later, a place you saved might send you on your way with timber to reinforce a tower or a barricade you could put across one approach. I'd try the Caravan with what we have first. I'd hold off on currencies, elaborate upgrade trees and losing a comrade for the rest of the journey.
 
 ## What I'd try next
 
