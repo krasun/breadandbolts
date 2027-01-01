@@ -20,8 +20,10 @@ try{
   // The panel offers both towers, and one build uses up the practice allowance for either.
   await page.keyboard.press('Tab');await page.evaluate(()=>G.select(G.pads[2]));await step(.1);
   const options=page.locator('#pn button[aria-pressed]');
-  assert.deepEqual(await options.allTextContents(),['Build arbalest · Tall, long range60 m · 100 HP · 3 body hits5.4–6.4 s reload','Build archer · Low, sturdy40 m · 150 HP · 5 body hits2.3–2.9 s reload']);
-  assert.match(await page.locator('#pn').innerText(),/Free · 2 crew/);
+  assert.deepEqual(await options.locator('strong').allTextContents(),['Arbalest','Archer']);
+  assert.deepEqual(await options.locator('.tower-row:last-child span').allTextContents(),['3 hits to kill','Reload 5.4–6.4 s','5 hits to kill','Reload 2.3–2.9 s']);
+  assert.deepEqual(await options.locator('.durability i').evaluateAll(bars=>bars.map(bar=>Math.round(parseFloat(getComputedStyle(bar).getPropertyValue('--health'))))),[67,100]);
+  assert.match(await page.locator('#pn').innerText(),/2 crew/);
   const range=()=>page.evaluate(()=>G.ringM.visible&&Math.round(G.ringM.geometry.attributes.position.getX(0)));
   assert.equal(await range(),60);
   await options.nth(1).hover();assert.equal(await range(),40);

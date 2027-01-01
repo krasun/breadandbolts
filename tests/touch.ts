@@ -118,6 +118,7 @@ try{
   });
   await p.touchscreen.tap(...point as XZ);
   await p.evaluate(()=>G.step(.016));
+  assert.deepEqual(await p.locator('#pn .timers span').allTextContents(),['7s cooldown','32s rebuild']);
   await p.tap('#pn button:nth-child(2)');
   assert.deepEqual(await p.evaluate(()=>[G.towers.length,Math.round(G.ringM.geometry.attributes.position.getX(0))]),[2,40]);
   await p.tap('#pn button:first-child');

@@ -76,6 +76,20 @@ button{font:inherit;font-weight:700;line-height:1.2;color:var(--ink);background:
 #pn button[aria-pressed]{background:#2c3b50}#pn button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--cy)}
 body:not(.touch) #pn:not(.wait) button[aria-pressed=true]{background:var(--am);box-shadow:none}
 body:not(.touch) #pn .confirm,#pn.wait .confirm{display:none}#pn[hidden]{display:none}#pn button{width:100%;text-align:left;font-size:16px;padding:12px 14px}#pn em{font-style:normal}#pn button small{display:block;font-size:14px;font-weight:500;line-height:1.25;opacity:.94;margin-top:3px}#pn button:disabled{background:#344052;color:#b4bcc6;cursor:default}#pn p{font-size:14px;padding:2px 4px}
+#pn.building{width:min(282px,100vw - 24px - var(--sl) - var(--sr));padding:13px;gap:10px;max-height:calc(100dvh - 24px - var(--st) - var(--sb));overflow:auto}
+#pn.building button[aria-pressed]{padding:14px 16px}
+#pn.building span,#pn.building small{display:flex;align-items:center;gap:5px}
+#pn.building .tower-row,#pn.building small,#pn.building .timers{justify-content:space-between;font-size:14px}
+#pn.building strong{font-size:18px;min-width:3.3em}
+#pn .tower-row+.tower-row{margin-top:10px;font-weight:500}
+#pn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pn .durability{margin-right:auto;margin-left:5px}
+#pn .durability i{width:40px;height:9px;border-radius:2px;background:linear-gradient(to right,#ffe1a3 var(--health),#111b2b80 var(--health));mask:repeating-linear-gradient(to right,black 0 12px,transparent 12px 14px)}
+#pn.building small{font-size:13px;color:#d8dfea}
+#pn.building small span{font-size:15px;color:var(--ink)}
+#pn.building p{border-top:1px solid #ffffff29;padding:9px 0 0}
+#pn.building .timers{color:var(--ink);justify-content:space-around;white-space:normal}
+@media(max-height:450px){#pn.building{gap:6px;padding:8px}#pn.building button[aria-pressed]{padding:7px 12px}#pn .tower-row+.tower-row{margin-top:4px}#pn.building p{padding-top:4px}}
 #chart{position:absolute;left:24px;bottom:23px;width:clamp(139px,23vh,206px)}
 #map{display:block;width:100%;height:auto}
 #feed{left:auto;right:32px;bottom:98px;text-align:right}
