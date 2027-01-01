@@ -65,7 +65,8 @@ export function ballistics(gravity: number,intersect: (p: Vec,d: Vec,length: num
     p.copy(origin);v.copy(velocity);
     // At Earth gravity this bounds the chord error to under 6 mm.
     for(let t=0;t<seconds;){
-      const dt=Math.min(1/15,seconds-t);
+      // Short first steps keep that error small in screen pixels at close range.
+      const dt=Math.min(1/15,1/60+t,seconds-t);
       const length=advance(preview,dt),hit=intersect(p,d,length,query);
       if(hit){
         p.addScaledVector(d,hit.t);

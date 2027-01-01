@@ -9,17 +9,6 @@ import type {Query} from './physics.ts';
 
 type Trace=(o: Vec,d: Vec,max: number,who: Side,from?: Tower | null)=>Hit | null;
 type Flight=Pick<ReturnType<typeof ballistics>,'predict'>;
-// Beyond long-shot range a low post sees almost every ground hit on the
-// horizon. Show the bolt crossing that range unless it hits something solid.
-const guideRange=75;
-export function sightPoint(flight: Flight,origin: Vec,velocity: Vec,query: Query){
-  const landing=flight.predict(origin,velocity,query);
-  const time=(guideRange-.5)/velocity.length(); // release is half a metre ahead of the eye
-  if(landing&&(landing.time<=time||!['ground','water'].includes(landing.hit.part)))return landing;
-  const point=origin.clone().addScaledVector(velocity,time);
-  point.y-=G*time*time/2;
-  return {point,hit:null}
-}
 const $=(id: string)=>document.getElementById(id)!;
 // Romans, and the villagers at the Mountain Gates.
 const friend=(h: Husk)=>!!h.guard||h.job!==undefined;
@@ -113,18 +102,29 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
       camera.getWorldDirection(velocity);
       origin.copy(camera.position).addScaledVector(velocity,.5);
       query.from=s.at;
-      landing=sightPoint(flight,origin,velocity.multiplyScalar(speed),query)
+      landing=flight.predict(origin,velocity.multiplyScalar(speed),query)
     }
     if(landing&&visible(project(landing.point))){
       if(tip!.hidden)tip!.hidden=false;
       place(tip,projected);
       const hit=landing.hit;
-      tip!.classList.toggle('guide',!hit);
-      const h=hit?.h?.st==='dead'?null:hit?.h;
-      tip!.classList.toggle('target',!!(h||hit?.latch!==undefined||hit?.bal||hit?.aim!>=0));
-      tip!.classList.toggle('friendly',!!(h&&friend(h)||hit?.convoy));
-      tip!.classList.toggle('human',!!h?.seat?.human);
-      const text=(hit?Math.round(landing.point.distanceTo(camera.position)):guideRange)+' m';
+      const h=hit.h?.st==='dead'?null:hit.h;
+      tip.classList.toggle('target',!!(h||hit.latch!==undefined||hit.bal||hit.aim!>=0));
+      tip.classList.toggle('friendly',!!(h&&friend(h)||hit.convoy));
+      tip.classList.toggle('human',!!h?.seat?.human);
+      // A half-flight tick lifts away from the horizon even when the impact
+      // stays on level ground. Project it separately for pitch and camera roll.
+      const endX=projected.x,endY=projected.y,t=landing.time/2;
+      point.copy(origin).addScaledVector(velocity,t);
+      point.y-=G*t*t/2;
+      const mid=project(point);
+      const show=Math.hypot(endX-mid.x,endY-mid.y)>20&&visible(mid);
+      tip.toggleAttribute('data-path',show);
+      if(show){
+        tip.style.setProperty('--mx',Math.round(mid.x-endX)+'px');
+        tip.style.setProperty('--my',Math.round(mid.y-endY)+'px')
+      }
+      const text=Math.round(landing.point.distanceTo(camera.position))+' m';
       if(tip!.textContent!==text)tip!.textContent=text;
       hover=hover||h
     }else if(!tip!.hidden)tip!.hidden=true;
