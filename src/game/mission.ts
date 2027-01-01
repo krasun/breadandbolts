@@ -3,13 +3,13 @@
 // The loading screen already shows the first frame with the same words, so the game takes over from it without a cut.
 // Only newcomers see it: once practice is over for a player, so is this.
 import * as T from 'three';
-import {V, lerp, sstep} from '../core.ts';
+import {V, clamp, lerp, sstep} from '../core.ts';
 import {GATES, SAY, SHIP} from '../place.ts';
 import {STATION, height} from '../world.ts';
 import {camera} from './cameras.ts';
 import {cut} from './graphics.ts';
 import {say} from './notices.ts';
-import {INTRO} from './rules.ts';
+import {INTRO, LOSS} from './rules.ts';
 import {cam} from './stage.ts';
 import {S, TEST, reduced} from './state.ts';
 
@@ -74,4 +74,31 @@ export function introCam(dt: number) {
     if (cam.position.y < ground) cam.position.y = Math.min(ground, Math.max(cam.position.y, mine.y));
   }
   cam.fov = lerp(44, fov, k);
+}
+// A lost round ends the way it began: black bars, why it was lost under the words, and the camera on what you protected,
+// drawing back from it while the world runs slow. Then the menu.
+const from = V();
+export function mourn(reason: string) {
+  say(SAY.lost, LOSS.look + 1, '', reason);
+  S.lost = LOSS.look;
+  S.foc = S.shake = S.hurt = S.dark = S.slow = S.rush = S.jolt = S.stop = 0;
+  from.copy(cam.position);
+  document.body.classList.remove('back');
+  document.body.classList.add('cine', 'intro');
+  cut();
+}
+export function lossCam(dt: number) {
+  S.lost = Math.max(1e-3, S.lost - dt);
+  // On the line from where you stood, close at first, then out and up.
+  const u = reduced.matches ? 0.4 : clamp((LOSS.look - S.lost) / LOSS.look),
+    e = 1 - (1 - u) ** 2;
+  look.copy(STATION).add(AT);
+  const x = from.x - look.x,
+    z = from.z - look.z,
+    d = Math.hypot(x, z) || 1,
+    far = FAR * lerp(0.8, 1.7, e);
+  cam.position.set(look.x + (x / d) * far, look.y + HIGH * lerp(0.9, 2.1, e), look.z + (z / d) * far);
+  cam.position.y = Math.max(cam.position.y, height(cam.position.x, cam.position.z) + 1.4);
+  cam.lookAt(look);
+  cam.fov = 44;
 }

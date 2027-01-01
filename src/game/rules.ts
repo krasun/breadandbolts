@@ -32,6 +32,8 @@ export const OWN_SOUL = 10; // What the ship loses when you hit one of the peopl
 // The opening of a round in seconds: close to what you protect, back to your place, and the arbalest coming up.
 // Time spent reading the mission on the loading screen counts towards the first, down to a short look.
 export const INTRO = {hold: 3.4, look: 1.3, fly: SHIP ? 3.4 : 2.8, rise: 0.75};
+// A lost round's last look in real seconds, and how fast the world runs meanwhile.
+export const LOSS = {look: 2.8, pace: 0.3};
 export const RESPAWN = 5; // Down for this long, then you choose a post.
 
 // ---------- towers ----------

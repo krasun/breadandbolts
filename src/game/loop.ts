@@ -26,8 +26,8 @@ import {disembark} from './rescue.ts';
 import {team} from './roster.ts';
 import {moveRigging} from './rigging.ts';
 import {flow} from './round.ts';
-import {introCam} from './mission.ts';
-import {TRAINING} from './rules.ts';
+import {introCam, lossCam} from './mission.ts';
+import {LOSS, TRAINING} from './rules.ts';
 import {eagles} from './sound.ts';
 import {TRACK, cue, track} from './soundtrack.ts';
 import {R, W, aura, cam, contacts, flock, fx} from './stage.ts';
@@ -81,7 +81,7 @@ export function step(rdt: number, elapsed = rdt) {
   // Keep mouse look and the HUD live throughout the pause, freeze world physics only.
   const hold = Math.min(S.stop, rdt);
   S.stop -= hold;
-  const dt = (rdt - hold) * (S.ac ? S.ts : worldPace(S)) * (S.foc > 0.6 && S.view == 'archer' && !S.ac ? 0.72 : 1);
+  const dt = (rdt - hold) * (S.ac ? S.ts : worldPace(S)) * (S.lost ? LOSS.pace : 1) * (S.foc > 0.6 && S.view == 'archer' && !S.ac ? 0.72 : 1);
   advance(S, rdt, dt);
   S.t += dt;
   U.time.value += dt;
@@ -90,7 +90,7 @@ export function step(rdt: number, elapsed = rdt) {
   S.rise = Math.max(0, S.rise - rdt);
   dying(elapsed);
   runTimers(dt);
-  if (S.dead || S.winT || HOME && S.over) {}
+  if (S.dead || S.winT || S.lost || HOME && S.over) {}
   else if (S.intro) idleSelf(rdt);
   else if (S.view == 'archer' && !S.ac) player(rdt);
   else if (!S.ac) idleSelf(rdt);
@@ -115,6 +115,7 @@ export function step(rdt: number, elapsed = rdt) {
   flow(dt, elapsed);
   if (homeWon()) homecoming(dt);
   else if (S.winT) disembark(dt);
+  else if (S.lost) lossCam(rdt);
   else if (S.intro) introCam(rdt);
   else if (S.ac) arrowCam(rdt - hold);
   else if (S.dead === 1) {

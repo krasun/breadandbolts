@@ -14,7 +14,7 @@ import {STATION, height} from '../world.ts';
 import {arrows, clearBolts, sight} from './bolts.ts';
 import {returnToArcher} from './cameras.ts';
 import {callShip, scouts, souls} from './boats.ts';
-import {present} from './mission.ts';
+import {mourn, present} from './mission.ts';
 import {clearEngines, assault} from './caravan.ts';
 import {MAPY, MAPZ, view} from './command.ts';
 import {setDead} from './death.ts';
@@ -36,7 +36,7 @@ import {advance, clearRaiders, onField, sly, spawn, alive, resetScores, scores} 
 import {RESCUE, rescue, resetQuay} from './rescue.ts';
 import {finished, started} from './report.ts';
 import {team} from './roster.ts';
-import {BOLTS, GARRISON, ENGINES, FREE, MOST, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
+import {BOLTS, GARRISON, ENGINES, FREE, LOSS, MOST, NOTICE, RELIEF, ROUND, TRAINED, TRAINING, startOf} from './rules.ts';
 import {order, snd} from './sound.ts';
 import {playTrack, track} from './soundtrack.ts';
 import {clearEffects, fx} from './stage.ts';
@@ -49,6 +49,7 @@ import type {Queued, WaveType, XYZ, XZ} from '../types.ts';
 // Everything a new round starts from. Each system clears what it owns.
 export function reset() {
   if (SHIP) resetQuay();
+  if (S.lost) document.body.classList.remove('cine', 'intro');
   setDead(0);
   S.dark = 0;
   S.fall = null;
@@ -125,6 +126,7 @@ export function reset() {
     raise: false,
     walk: 0,
     winT: 0,
+    lost: 0,
     intro: 0,
     rise: 0
   });
@@ -345,10 +347,12 @@ export function end(win: boolean, txt: string) {
   S.buffer = 0;
   if (S.view == 'cmd') view('archer');
   if (SHIP && win) rescue();
+  else if (!win && !SHIP && !ARENA && !HOME) mourn(txt);
   else say(win ? SAY.safe : SAY.lost, 3);
   const home = HOME && win;
-  later(home ? HOMECOMING : SHIP ? (win ? RESCUE : 4.5) : win ? 4 : 2.2, () => {
-    if (S.winT) document.body.classList.remove('cine', 'intro');
+  // The world runs slow while the camera draws back from the loss, and so does this timer.
+  later(home ? HOMECOMING : SHIP ? (win ? RESCUE : 4.5) : win ? 4 : S.lost ? LOSS.look * LOSS.pace : 2.2, () => {
+    if (S.winT || S.lost) document.body.classList.remove('cine', 'intro');
     S.mode = 'end';
     letSleep();
     hush();

@@ -572,6 +572,8 @@ export interface GameState extends Feel {
   raise: boolean;
   walk: number;
   winT: number;
+  // Seconds left of the camera drawing back from what was lost, at the end of a lost round.
+  lost: number;
   dirty?: Flag;
   manual?: Flag;
 }
