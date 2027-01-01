@@ -81,7 +81,7 @@ A shield stops one bolt and shatters, leaving its bearer unhurt but exposed, so 
 
 ### Stance and Focus
 
-Your stance sets your accuracy. Standing still is fairly precise, crouching halves the spread, and sitting is the most precise at a fifth of it. The bonus builds as you settle into the stance. Move right up to the low ledge wall to shoot over it while seated; from farther back, the wall blocks low shots. Moving in any stance, even slowly or in Focus, makes shots go wide, sprinting is worse, and shots fired mid-jump go widest.
+Your stance sets your accuracy. The landing circle predicts a shot through the centre of the sight. Individual bolts can stray left, right, up or down within the spread, with the same accuracy in every direction you face. Standing still is fairly precise, crouching halves the spread, and sitting is the most precise at a fifth of it. The bonus builds as you settle into the stance. Move right up to the low ledge wall to shoot over it while seated; from farther back, the wall blocks low shots. Moving in any stance, even slowly or in Focus, makes shots go wide, sprinting is worse, and shots fired mid-jump go widest.
 
 Focus cuts the resting spread to a quarter, so sitting still helps while zoomed in. Focus stays on until you turn it off, including through reloads, tower view and bolt cameras. Neither F nor a right-click changes it during a bolt camera. Focus has no stamina limit.
 

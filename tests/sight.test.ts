@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {PerspectiveCamera,Vector3} from 'three';
 import {G,SPEED} from '../src/game/rules.ts';
 import {ballistics,terrainEntry} from '../src/physics.ts';
-import {createSight} from '../src/sight.ts';
+import {aimBolt,createSight} from '../src/sight.ts';
 import type {Actors,GameState,Hit,Shot} from '../src/types.ts';
 
 // Exercise the HUD, including pixel rounding and clearing the previous frame.
@@ -16,10 +16,10 @@ function setup(height=1.7,fov=24,width=2000,water=false){
     document:{pointerLockElement:{},getElementById:(id:string)=>id==='landing'?tip:{hidden:true}}});
   const camera=new PerspectiveCamera(fov,width/1148,.05,1500);
   camera.position.y=height;
-  let wall=Infinity;
+  let wall=Infinity,top=Infinity;
   const flight=ballistics(G,(p,d,len):Hit|null=>{
     const t=terrainEntry(p,d,len,()=>0),cover=(-wall-p.z)/d.z;
-    if(cover>=0&&cover<=(t??len))return {t:cover,part:'wall'};
+    if(cover>=0&&cover<=(t??len)&&p.y+d.y*cover<=top)return {t:cover,part:'wall'};
     return t===null?null:{t,part:water?'water':'ground'}
   });
   const sight=createSight(camera,()=>null,flight);
@@ -44,7 +44,7 @@ function setup(height=1.7,fov=24,width=2000,water=false){
     assert.ok(Math.abs(marker.range-camera.position.distanceTo(shot.p))<.7);
     return marker
   }
-  return {draw,check,sight,tip,cover:(range:number)=>wall=range}
+  return {draw,check,sight,tip,cover:(range:number,height=Infinity)=>{wall=range;top=height}}
 }
 
 test('96 m low shot and focused village ledge both respond to raising aim',()=>{
@@ -86,4 +86,33 @@ test('cover, clear sky, reload, command view and reset never leave a stale marke
   assert.ok(!draw(.04).hidden);
   sight.reset();
   assert.ok(tip.hidden);
+});
+
+test('spread and release stay aligned with the dot at every yaw, pitch and lean',()=>{
+  const camera=new PerspectiveCamera();
+  camera.position.set(40,12,-60);
+  const origin=new Vector3(),direction=new Vector3();
+  for(const yaw of [0,Math.PI/2,-Math.PI/2,Math.PI,.72]){
+    for(const pitch of [-1.3,0,1.2]){
+      camera.rotation.set(pitch,yaw,.15,'YXZ');
+      camera.updateMatrixWorld();
+      for(const [right,up] of [[0,0],[.004,-.004],[-.079,.079]]){
+        aimBolt(camera,origin,direction,right,up);
+        assert.ok(Math.abs(direction.length()-1)<1e-12);
+        assert.ok(origin.sub(camera.position).distanceTo(direction.clone().multiplyScalar(.5))<1e-12);
+        direction.transformDirection(camera.matrixWorldInverse);
+        assert.ok(Math.abs(direction.x/-direction.z-right)<1e-12);
+        assert.ok(Math.abs(direction.y/-direction.z-up)<1e-12);
+      }
+    }
+  }
+});
+
+test('a small pitch change clears cover and lowering aim reacquires it immediately',()=>{
+  const {cover,check}=setup();
+  cover(50,1.7);
+  const low=check(.018),high=check(.020);
+  assert.equal(low.range,50);
+  assert.ok(high.range>90&&high.y>low.y);
+  assert.deepEqual(check(.018),low);
 });

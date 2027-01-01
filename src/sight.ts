@@ -10,6 +10,14 @@ import type {Query} from './physics.ts';
 type Trace=(o: Vec,d: Vec,max: number,who: Side,from?: Tower | null)=>Hit | null;
 type Flight=Pick<ReturnType<typeof ballistics>,'predict'>;
 const $=(id: string)=>document.getElementById(id)!;
+// The preview uses the centre of the same shot pattern as the live bolt.
+// Apply spread along the camera's right and up axes before turning into the world.
+export function aimBolt(camera: T.PerspectiveCamera,origin: Vec,direction: Vec,right=0,up=0){
+  origin.setFromMatrixPosition(camera.matrixWorld);
+  direction.set(right,up,-1).transformDirection(camera.matrixWorld);
+  origin.addScaledVector(direction,.5)
+}
+
 // Romans, and the villagers at the Mountain Gates.
 const friend=(h: Husk)=>!!h.guard||h.job!==undefined;
 export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Flight){
@@ -90,6 +98,7 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
   }
   function update(s: GameState,actors: Actors,dt: number,speed: number){
     hitTime=Math.max(0,hitTime-dt);
+    camera.updateWorldMatrix(true,false);
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     const command=s.view==='cmd';
     const x=command?cursorX:innerWidth/2,y=command?cursorY:innerHeight/2;
@@ -99,8 +108,7 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
     s.onT=!!hover&&!friend(hover)&&s.foc>.5;
     let landing=null;
     if(speed&&!command&&!s.ac&&!s.over){
-      camera.getWorldDirection(velocity);
-      origin.copy(camera.position).addScaledVector(velocity,.5);
+      aimBolt(camera,origin,velocity);
       query.from=s.at;
       landing=flight.predict(origin,velocity.multiplyScalar(speed),query)
     }

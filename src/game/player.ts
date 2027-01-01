@@ -2,6 +2,7 @@
 import {play} from '../audio.ts';
 import {clamp, lerp, rnd} from '../core.ts';
 import {move, resetMotion, shake, spread} from '../feel.ts';
+import {aimBolt} from '../sight.ts';
 import {BEAT} from '../weapons.ts';
 import {floorAt, passable} from '../farm.ts';
 import {heard} from './hunt.ts';
@@ -47,10 +48,6 @@ export function leave() {
 // ---------- the player's shot ----------
 export const eye = () => (S.cr < 1 ? lerp(1.66, 1.26, S.cr) : lerp(1.26, 0.95, S.cr - 1));
 export const eyeP = (o: Vec) => o.set(S.p.x, S.p.y + eye(), S.p.z);
-function aim() {
-  cam.getWorldPosition(O);
-  return DIR.set(0, 0, -1).applyQuaternion(cam.quaternion);
-}
 export function press() {
   if (S.mode !== 'play' || HOME && S.kills || S.over || S.dead || S.ac || S.view !== 'archer') return;
   if (!remaining()) {
@@ -62,16 +59,12 @@ export function press() {
     else play('click', {g: 0.18});
     return;
   }
-  aim();
-  const d = DIR.clone(),
-    sp = spread(S);
-  d.x += rnd(-sp, sp);
-  d.y += rnd(-sp, sp);
-  d.normalize();
-  const p = O.clone().addScaledVector(d, 0.5);
+  const sp = spread(S);
+  cam.updateWorldMatrix(true, false);
+  aimBolt(cam, O, DIR, rnd(-sp, sp), rnd(-sp, sp));
   S.shots++;
   if (HOME) heard(S.p, 'bow');
-  S.last = loose(p, d, SPEED, {who: 'p', x: true, o: p.clone(), unaided: !S.want && S.foc < 0.05});
+  S.last = loose(O, DIR, SPEED, {who: 'p', x: true, o: O.clone(), unaided: !S.want && S.foc < 0.05});
   const recoil = (SPEED / 80) * 1.25;
   S.kv += 0.86 * recoil;
   S.gk = recoil;
