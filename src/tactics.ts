@@ -22,7 +22,7 @@ export function takeCover(h: Husk,sites: Vec[],raiders: Husk[],towers: Tower[]){
       for(const w of towers){
         const d=Math.hypot(w.x-x,w.z-z);
         if(d<3.7){score=Infinity;break}
-        score+=clamp(1-d/w.range)*w.men.length*5
+        score+=clamp(1-d/w.range)*w.manned*5
       }
       for(const peer of raiders){
         if(peer===h||peer.st==='dead'||!peer.tgt)continue;
@@ -81,7 +81,7 @@ export function flank(h: Husk,player: Vec,sites: Vec[],raiders: Husk[],towers: T
 const ROCK_DRAW=.4;
 // Pick a target before drawing and commit to it through the release.
 export function chooseTarget(h: Husk,towers: Tower[],s: GameState): Aim{
-  if(h.type==='lob')return towers.filter(w=>w.grow>=1&&!w.burn&&w.m.position.distanceTo(h.p)<85).sort((a,b)=>b.men.length-a.men.length)[0]||'c';
+  if(h.type==='lob')return towers.filter(w=>w.grow>=1&&!w.burn&&w.m.position.distanceTo(h.p)<85).sort((a,b)=>b.manned-a.manned)[0]||'c';
   if(GATES&&h.keen&&rnd()<.72)return 'c';
   const reach=!s.dead&&(h.type!=='sling'||h.p.distanceTo(s.p)<115);
   if(h.type==='sling'&&reach&&s.view==='archer'&&(s.pose!==2||rnd()<.3))return 'p';
@@ -94,7 +94,7 @@ export function chooseTarget(h: Husk,towers: Tower[],s: GameState): Aim{
   for(const tower of towers){
     const dist=Math.hypot(h.p.x-tower.x,h.p.z-tower.z);
     if(tower.grow<1||dist>72)continue;
-    const threat=.83+(1-dist/72)*.47+.11*tower.men.length+.35*(1-(tower.low?tower.life:tower.hp/100))+rnd(.36);
+    const threat=.83+(1-dist/72)*.47+.11*tower.manned+.35*(1-(tower.low?tower.life:tower.hp/100))+rnd(.36);
     if(threat>score){score=threat;target=tower}
   }
   return target

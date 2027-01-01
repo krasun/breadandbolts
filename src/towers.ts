@@ -208,8 +208,8 @@ const geo=(xb: number)=>{const k=new Frame(),low=xb===2,H=low?LOW:DECK,post=low?
   if(low)vexPole();else{k.bar([0,H+3.5,0],[0,H+5.9,0],.036,wood(D,{r2:.024}),8);k.one(()=>{pennant(k,[.03*.894,H+5.78,.03*.447],{l:3.3,w:.72,c:xb?RED:0x8d2a1c,band:xb?OCHRE:CREAM});if(!LIGHT){finial(k,0,H+5.88,0,1);for(const y of[5.28,5.74])coil(k,[0,H+y-.03,0],[0,H+y+.03,0],.036,.009,3,{},7,3)}})}
   function vexPole(){const p=[1.34,H-.2,1.34];k.bar([p[0],p[1],p[2]],[p[0],H+3.3,p[2]],.036,wood(D,{r2:.028}),8);k.one(()=>{vexillum(k,{at:[p[0],H+3.1,p[2]],tall:0,w:.95,h:1.05,mark:'boar',pole:false});if(!LIGHT)finial(k,p[0],H+3.28,p[2],1.2)})}
   tag(k);return assemble(k)};
-const G: {mesh: Geometry; parts: Piece[]}[]=[];const SLOTS=[[-.72,-.72],[.72,-.72]];
-// A tower is built with a crew of two: arbalesters on a tall one, archers on a low one. An old watchtower has less health.
+const G: {mesh: Geometry; parts: Piece[]}[]=[];const SLOTS=[[-.72,-.72],[.72,-.72],[0,.3]];
+// A tower is built with its crew: two arbalesters on a tall one, three archers on a low one. An old watchtower has less health.
 export class Tower{
   declare scene: T.Scene;
   declare husks: Husks;
@@ -240,12 +240,15 @@ export class Tower{
   declare burn?: number;
   hitAt = -Infinity;
   warnedAt = -Infinity;
+  // The crew it was built with, and how much of it is left on a scale where two is everyone. Raiders weigh a tower by that.
+  get crew(){return (this.low?ARCHER:CREW).men}
+  get manned(){return this.men.length*2/this.crew}
   get island(){return SHIP&&ISLANDS.some(([x,z])=>this.x===x&&this.z===z)}
   constructor(scene: T.Scene,husks: Husks,x: number,z: number,old=false,low=false){const xb=low?2:old?0:1;this.scene=scene;this.husks=husks;this.xb=1;this.old=old;this.low=low;this.deck=low?LOW:DECK;this.x=x;this.z=z;this.y=height(x,z);this.max=this.hp=low?ARCHER.life:old?60:REPAIRED;this.mat=hullMat({side:T.DoubleSide});this.mat.userData.soil=1;this.char=this.mat.userData.burn={value:0};const {mesh,parts}=G[xb]??=geo(xb);this.parts=parts;this.n=parts.length;this.shown=1;this.jolt=this.t=this.down=0;this.way=rnd(6.283);this.m=new T.Mesh(mesh,this.mat);this.m.onBeforeRender=this.m.onBeforeShadow=()=>mesh.setDrawRange(0,this.n?parts[this.n-1].end:0);this.m.castShadow=this.m.receiveShadow=true;this.m.position.set(x,this.y,z);this.m.scale.y=.02;scene.add(this.m);this.grow=0;this.men=[];this.range=low?ARCHER.range:CREW.range;this.focus=null;this.pt=null}
-  add(){const i=SLOTS.findIndex((_,j)=>!this.men.some((h: Husk) =>h.slot===j));if(i<0)return;const h=this.husks.guard(V(this.x+SLOTS[i][0],this.y+this.deck+.05,this.z+SLOTS[i][1]));h.tower=this;h.type=this.low?'husk':'glint';h.fire=.4+i*.35;h.yaw=Math.PI;h.slot=i;this.men.push(h);
+  add(){const i=SLOTS.findIndex((_,j)=>j<this.crew&&!this.men.some((h: Husk) =>h.slot===j));if(i<0)return;const h=this.husks.guard(V(this.x+SLOTS[i][0],this.y+this.deck+.05,this.z+SLOTS[i][1]));h.tower=this;h.type=this.low?'husk':'glint';h.fire=.4+i*.35;h.yaw=Math.PI;h.slot=i;this.men.push(h);
     // The island watch is already at the foot of the ladder. An empty route starts the climb once it is up.
-    if(this.island){h.p.set(this.x-.4+i*.8,this.y,this.z+2.45);h.f=null;h.wait=i*1.1;h.way=[]}
-    else if(!this.old){h.p.set(BED[0]-.33+i*.66,height(...BED)+(GREEN?0:1.06),BED[1]-.23+i*.46);h.f=null;h.yaw=Math.atan2(TAIL[0]-BED[0],TAIL[1]-BED[1]);h.wait=i*1.1;
+    if(this.island){h.p.set(this.x+(i-(this.crew-1)/2)*.8,this.y,this.z+2.45);h.f=null;h.wait=i*1.1;h.way=[]}
+    else if(!this.old){h.p.set(BED[0]+(i-(this.crew-1)/2)*.66,height(...BED)+(GREEN?0:1.06),BED[1]+(i-(this.crew-1)/2)*.46);h.f=null;h.yaw=Math.atan2(TAIL[0]-BED[0],TAIL[1]-BED[1]);h.wait=i*1.1;
       const foot: XZ=[this.x,this.z+2.05];
       h.way=[TAIL,...path(...TAIL,...foot,{r:.6,far:1e3,skip:o=>!GREEN&&o.hood||o.pad&&o.x===this.x&&o.z===this.z})];if(h.way!.at(-1)!==foot)h.way!.push(foot)}
     return h}

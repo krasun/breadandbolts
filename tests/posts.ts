@@ -21,21 +21,20 @@ try{
   await page.keyboard.press('Tab');await page.evaluate(()=>G.select(G.pads[2]));await step(.1);
   const options=page.locator('#pn button[aria-pressed]');
   assert.deepEqual(await options.locator('strong').allTextContents(),['Arbalest','Archer']);
-  assert.deepEqual(await options.locator('.tower-row:last-child span').allTextContents(),['3 hits to kill','Reload 5.4–6.4 s','5 hits to kill','Reload 2.3–2.9 s']);
-  assert.deepEqual(await options.locator('.durability i').evaluateAll(bars=>bars.map(bar=>Math.round(parseFloat(getComputedStyle(bar).getPropertyValue('--health'))))),[67,100]);
-  assert.match(await page.locator('#pn').innerText(),/2 crew/);
+  assert.deepEqual(await options.locator('span:not(.health,.tap)').allTextContents(),['2 arbalesters','3 hits to kill','Shoots every 6 s','3 archers','5 hits to kill','Shoots every 3.9 s']);
+  assert.deepEqual(await options.locator('.health i').evaluateAll(q=>q.map(i=>i.children.length)),[2,3]);
   const range=()=>page.evaluate(()=>G.ringM.visible&&Math.round(G.ringM.geometry.attributes.position.getX(0)));
   assert.equal(await range(),60);
   await options.nth(1).hover();assert.equal(await range(),40);
   assert.equal(await page.evaluate(()=>G.towers.length),2);
   await shot('preview');
   await page.locator('#pn button').nth(1).click();await step(.2);
-  assert.deepEqual(await page.evaluate(()=>{const w=G.pads[2].tw!;return [w.low,w.old,w.hp,w.range,G.S.built,w.men.length]}),[true,false,150,40,1,2]);
+  assert.deepEqual(await page.evaluate(()=>{const w=G.pads[2].tw!;return [w.low,w.old,w.hp,w.range,G.S.built,w.men.length]}),[true,false,150,40,1,3]);
   await page.evaluate(()=>G.select(G.pads[3]));await step(.1);
-  assert.match(await page.locator('#pn p').innerText(),/^Build in \d+s$/);
+  assert.match(await page.locator('#pn p').innerText(),/^Build in \d+ s$/);
   await step(20);
   const crew=await page.evaluate(()=>G.pads[2].tw!.men.map(h=>[h.type,!!h.way,+(h.p.y-G.pads[2].tw!.y).toFixed(2)]));
-  assert.deepEqual(crew,[['husk',false,2.55],['husk',false,2.55]]);
+  assert.deepEqual(crew,Array(3).fill(['husk',false,2.55]));
 
   // Archers reach 40 metres and arbalesters 60. Archers shoot more often, with arrows that do less.
   const duty=await page.evaluate(()=>{
@@ -71,7 +70,7 @@ try{
   await page.keyboard.press('Tab');await step(.4);await shot('markers');await click('#mine');await step(.4);
   const onTop=()=>assert.ok(Math.abs(s.up-1.1)<.21,'stands '+s.up+' high');
   let s=await at();assert.deepEqual([s.view,s.mound,s.tower],['archer',true,-1]);assert.ok(s.off<1);onTop();await shot('mound');
-  assert.equal(await page.evaluate(()=>G.pads[2].tw!.men.filter(h=>!h.gone).length),2,'the crewman takes his place back');
+  assert.equal(await page.evaluate(()=>G.pads[2].tw!.men.filter(h=>!h.gone).length),3,'the crewman takes his place back');
 
   // You cannot walk off it in any direction, and jumping lands you on it.
   for(const key of ['KeyW','KeyA','KeyS','KeyD']){

@@ -25,7 +25,7 @@ import type {Husk, Pad} from '../types.ts';
 export let towers: Tower[] = [];
 export let pads: Pad[] = [];
 // Assigned crews count even while they are climbing the ladder.
-export const fullTowers = () => towers.filter(w => w.men.length >= 2).length;
+export const fullTowers = () => towers.filter(w => w.men.length >= w.crew).length;
 const NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 export const towerName = (w: Tower) => 'Tower ' + NUM[pads.findIndex(p => p.tw === w)];
 let padM: T.InstancedMesh;
@@ -323,8 +323,7 @@ export function build(pd: Pad, old = false, force = false, low = false) {
   const w = new Tower(scene, husks, pd.x, pd.z, old, low);
   towers.push(w);
   pd.tw = w;
-  w.add();
-  w.add();
+  for (let i = 0; i < w.crew; i++) w.add();
   syncObst();
   if (old) {
     w.grow = 1;

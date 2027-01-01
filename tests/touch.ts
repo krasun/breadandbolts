@@ -103,11 +103,11 @@ try{
   // Preview remains available while construction waits for wave I.
   assert.deepEqual(await p.evaluate(()=>{
     const {S}=G,pad=G.pads.find(q=>!q.tw);
-    G.view('cmd');G.select(pad!);S.clock=9;const state=()=>{G.step(.016);return [document.querySelector('#pn p').textContent,!!document.querySelector('#pn .confirm').offsetWidth]};
+    G.view('cmd');G.select(pad!);S.clock=9;const state=()=>{G.step(.016);return [document.querySelector('#pn p').textContent,!!document.querySelector('#pn [aria-pressed=true] .tap').offsetWidth]};
     const early=state();S.built=1;
     const out=[10,11].map(t=>{S.clock=t;return state()});
     G.select(null);G.view('archer',false);return [early,...out]
-  }),[['One build before wave I.',true],['Build in 35s',false],['Build in 34s',false]]);
+  }),[['One build before wave I.',true],['Build in 35 s',false],['Build in 34 s',false]]);
   // Building opens once practice ends.
   await p.evaluate(()=>{G.S.clock=46;G.step(.016)});
   await p.tap('#modes');
@@ -118,13 +118,13 @@ try{
   });
   await p.touchscreen.tap(...point as XZ);
   await p.evaluate(()=>G.step(.016));
-  assert.deepEqual(await p.locator('#pn .timers span').allTextContents(),['7s cooldown','32s rebuild']);
+  assert.deepEqual(await p.locator('#pn p span').allTextContents(),['7 s between builds','32 s to rebuild a fallen tower']);
   await p.tap('#pn button:nth-child(2)');
   assert.deepEqual(await p.evaluate(()=>[G.towers.length,Math.round(G.ringM.geometry.attributes.position.getX(0))]),[2,40]);
   await p.tap('#pn button:first-child');
-  assert.equal(await p.textContent('#pn .confirm'),'Build arbalest tower');
+  assert.equal(await p.evaluate(()=>G.towers.length),2,'the first tap only previews');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/touch-preview.png'});
-  await p.tap('#pn .confirm');
+  await p.tap('#pn button:first-child');
   assert.equal(await p.evaluate(()=>G.towers.length),3);
   await p.tap('#modes');
   const muted=()=>p.getAttribute('#speaker','aria-pressed');

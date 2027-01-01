@@ -125,8 +125,8 @@ export function siege(scene: T.Scene,{recruit,raiders,breach,feed,alarm,snd,dust
     const {p,type}=m,isBolt=type==='ballista';
     const targets=towers.filter(w=>w.grow>=1&&w.m.position.distanceTo(p)<=(isBolt?BALLISTA.reach:ONAGER.reach));
     // Stones go to tall towers while any is in reach. Concentrate them on a breach. Ballista crews seek occupied decks.
-    targets.sort((a,b)=>isBolt?b.men.length-a.men.length:
-      +a.low-+b.low||a.hp-b.hp||b.men.length-a.men.length||a.m.position.distanceTo(p)-b.m.position.distanceTo(p));
+    targets.sort((a,b)=>isBolt?b.manned-a.manned:
+      +a.low-+b.low||a.hp-b.hp||b.manned-a.manned||a.m.position.distanceTo(p)-b.m.position.distanceTo(p));
     const w=targets[0],aim=w?w.m.position.clone():STATION.clone();
     aim.y+=!w?1:w.low?1.4:4;
     const guard=isBolt&&targets.flatMap(t=>t.men).find((h: Husk) =>live(h)&&!h.gone);

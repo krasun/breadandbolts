@@ -328,48 +328,45 @@ function buildIcon(path: string) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 }
 
-const shield = buildIcon('M12 2 21 6v6q0 6-9 10-9-4-9-10V6Z');
-const crewIcon = buildIcon('M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M2 21v-2a7 6 0 0 1 14 0v2ZM16 4a3 3 0 0 1 0 6m2 4q4 1 4 7h-3');
-const cooldown = buildIcon('M9 2h6M12 2v3m6 2 2-2M12 9v5l3 1M12 6a8 8 0 1 0 0 16 8 8 0 1 0 0-16');
-const rebuild = buildIcon('M3 4v6h6M3 10a9 9 0 1 1 1 7');
+const TALL = buildIcon('M4 22h16M7 22V11L5 9V3h3v3h2.5V3h3v3H16V3h3v6l-2 2v11M10.5 22v-4h3v4');
+const LOW = buildIcon('M4 19h16M7 19v-5l-2-2V6h3v3h2.5V6h3v3H16V6h3v6l-2 2v5M10.5 19v-3h3v3');
+const PAIR = buildIcon('M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M2 21v-2a7 6 0 0 1 14 0v2ZM16 4a3 3 0 0 1 0 6m2 4q4 1 4 7h-3');
+const PACE = buildIcon('M21 12a9 9 0 1 1-3-6.7M21 2.5v5h-5M12 16.5v-9M9 10.2l3-3 3 3');
+const HEART = buildIcon('M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z');
+const WATCH = buildIcon('M9 2h6M12 2v4M12 10v4l3 1M12 6a8 8 0 1 0 0 16 8 8 0 1 0 0-16');
+const FALLEN = buildIcon('M2 21h20M6 21v-9L4 10V4h3v3h3M6 12l4 1 1 4 3 1v3M17 21v-3h4v3M15 13l3-2');
+const TIMERS = `${WATCH}<span>${BUILD_GAP} s between builds</span>${FALLEN}<span>${REBUILD} s to rebuild a fallen tower</span>`;
 
+// One click builds. On a touch screen the first tap shows the range and the second one builds.
 function choices(p: Pad, el: HTMLElement) {
+  let selected = -1, before = -1;
   const buttons = [CREW, ARCHER].map((arm, i) => {
     const b = document.createElement('button');
-    const title = i ? 'Archer' : 'Arbalest';
-    const height = i ? 'Low' : 'Tall';
-    const tower = buildIcon(`M3 22h18M6 22l1 -${i ? 6 : 12} -2-2v-5h3v3h3v-3h2v3h3v-3h3v5l-2 2 1 ${i ? 6 : 12}ZM11 22v-4h2v4`);
+    const title = i ? 'Archer' : 'Arbalest', crew = arm.men + (i ? ' archers' : ' arbalesters');
     const hits = Math.ceil(1 / (CREW_HIT * arm.power));
-    const reload = arm.reload + '–' + (arm.reload + arm.extra).toFixed(1) + ' s';
-    const health = arm.life / Math.max(CREW.life, ARCHER.life);
-    b.setAttribute('aria-label', `${touching ? 'Preview' : 'Build'} ${title}, ${height}, ${arm.range} m range, ${arm.life} HP, ${hits} body hits to kill a regular raider, reload ${reload}`);
-    b.innerHTML = `<span class="tower-row"><strong>${title}</strong>
-      <span class="durability" title="Tower health">${shield}<i style="--health:${health * 100}%"></i></span>
-      <span>${tower}${height}</span></span>
-      <span class="tower-row"><span>${hits} hits to kill</span><span>Reload ${reload}</span></span>`;
+    const mean = arm.reload + arm.extra / 2, pace = mean < 5 ? +mean.toFixed(1) : Math.round(mean);
+    b.setAttribute('aria-label', `${title} tower, ${crew}, ${arm.range} m range, ${arm.life} health, ${hits} hits to kill, each shoots every ${pace} s`);
+    b.innerHTML = `${i ? LOW : TALL}<strong>${title}</strong><span class="health">Health <i>${HEART.repeat(Math.round(arm.life / 50))}</i></span>
+      ${PAIR}<span>${crew}</span><span>${hits} hits to kill</span>
+      ${PACE}<span>Shoots every ${pace} s</span><span class="tap">Tap to build</span>`;
     b.onmouseenter = () => { if (!touching) choose(i); };
     b.onfocus = () => choose(i);
-    b.onclick = () => {
+    // A tap also focuses the button before it clicks, so remember what was chosen until then.
+    b.onpointerdown = () => { before = selected; };
+    b.onclick = e => {
       b.blur();
-      if (touching) choose(i);
-      else build(p, false, false, !!i);
+      choose(i);
+      if (!touching || !e.detail || before === i) build(p, false, false, !!i);
     };
     el.append(b);
     return b;
   });
-  const info = document.createElement('small'), confirm = document.createElement('button');
-  let selected = -1;
-  info.innerHTML = `<span>${crewIcon}2 crew</span>Body hits against a regular raider`;
-  confirm.className = 'confirm';
-  confirm.onclick = () => build(p, false, false, selected === 1);
   function choose(i: number) {
     if (selected === i) return;
     selected = i;
     preview(p, i ? ARCHER.range : CREW.range);
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
-    confirm.textContent = i ? 'Build archer tower' : 'Build arbalest tower';
   }
-  el.append(info, confirm);
   choose(0);
 }
 let width = 0, heightPx = 0;
@@ -433,7 +430,7 @@ export function panel() {
     const shoot = el.firstElementChild as HTMLButtonElement;
     if (shoot.disabled !== (w.grow < 1)) shoot.disabled = w.grow < 1;
   } else {
-    text = wait ? (delay >= gap ? 'Rebuild in ' : 'Build in ') + wait + 's' :
+    text = wait ? (delay >= gap ? 'Rebuild in ' : 'Build in ') + wait + ' s' :
       S.phase === 'bal' ? 'One build before wave I.' : '';
     if (warn) text += (text ? '\n' : '') + GARRISON.towers + ' fully crewed towers can draw reinforcements.';
   }
@@ -441,8 +438,10 @@ export function panel() {
   set('explain', text, v => {
     const note = el.lastElementChild!;
     note.textContent = v;
-    if (timers) note.insertAdjacentHTML('afterbegin', `<span class="timers">
-      <span>${cooldown}${BUILD_GAP}s cooldown</span><span>${rebuild}${REBUILD}s rebuild</span></span>`);
+    if (!w) {
+      const [first, alarm] = timers ? ['', v] : v.split('\n');
+      note.innerHTML = (timers ? TIMERS : `${WATCH}<span>${first}</span>`) + (alarm ? `<em>${alarm}</em>` : '');
+    }
     el.classList.toggle('wait', !w && wait > 0);
     el.classList.toggle('risk', warn);
     width = el.offsetWidth;

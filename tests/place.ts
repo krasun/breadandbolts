@@ -181,7 +181,7 @@ const crossing=(page: Page)=>page.evaluate(()=>{
     ok('select island '+name,S.sel===p&&q.x>0&&q.x<innerWidth&&q.y>0&&q.y<innerHeight);
     G.tryBuild(p,false,false,!!i);
     const w=p.tw!;
-    ok('tower '+name+' has two men on the island',w.men.length===2&&w.men.every(h=>h.p.distanceTo(p.p)<3));
+    ok('tower '+name+' has its crew on the island',w.men.length===(i?3:2)&&w.men.every(h=>h.p.distanceTo(p.p)<3));
     step(360);
     ok('tower '+name+' is manned',w.men.every(h=>!h.way&&h.p.y>w.y+w.deck)&&G.team.seats.some(s=>s.role==='Tower '+name));
     const v=send('skiff',i?-16:16);

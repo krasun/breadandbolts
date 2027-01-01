@@ -57,8 +57,8 @@
 #stick i{width:42px;height:42px;border-radius:50%;background:#fffaf099;pointer-events:none}
 .touch #chain{bottom:calc(84px + var(--sb))}
 .touch #pn{max-height:calc(100dvh - 24px - var(--st) - var(--sb));overflow:auto;overscroll-behavior:contain}.touch #pn,.touch #pn *{touch-action:pan-y}
-.touch #pn button{min-height:44px;padding:7px 10px}
-@media(max-height:450px){.touch #pn{gap:4px;padding:7px}.touch #pn button{padding:5px 9px}}
+.touch #pn button{min-height:44px;padding:7px 10px}.touch #pn.building p{padding:4px 10px 6px}
+@media(max-height:450px){.touch #pn{gap:4px;padding:7px}.touch #pn button{padding:5px 9px}.touch #pn.building p{padding:2px 9px}}
 /* The menu's controls, large enough for a thumb. */
 .touch .set>*{grid-template-rows:auto 44px}.touch .set>.tick{min-height:44px}.touch #mute{width:44px;height:44px;margin-left:-12px}.touch .set :is(select,input[type=range]){height:44px}
 /* On low screens the map stands beside the stick and Focus, or makes way. */

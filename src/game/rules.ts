@@ -63,12 +63,12 @@ export const BURN = {time: 5, rate: 3};
 export const REPAIRED = 100;
 // Crews: bolt speed, how far off they may aim, and the least time between shots.
 export const CREW_HIT = 0.45;
-export const CREW = {speed: 92, error: 0.016, reload: 5.4, extra: 1, range: 60, power: 1, life: REPAIRED};
+export const CREW = {men: 2, speed: 92, error: 0.016, reload: 5.4, extra: 1, range: 60, power: 1, life: REPAIRED};
 // Left to themselves, crews shoot at an onager's operators first, unless a raider is this close to the tower.
 export const CLOSE = 25;
-// The low tower and its archers: they shoot twice as often as arbalesters, not as far, and a hit does
+// The low tower and its archers: three of them, who shoot more often than arbalesters, not as far, and a hit does
 // this share of what a bolt does (power). life: what the tower can take.
-export const ARCHER = {speed: 58, error: 0.02, reload: 2.3, extra: 0.6, power: 0.5, range: 40, life: 150};
+export const ARCHER = {men: 3, speed: 58, error: 0.02, reload: 3.45, extra: 0.9, power: 0.5, range: 40, life: 150};
 // What an archer's hit does to a raider's stride: the stumble in seconds, and the pace he keeps after it.
 export const ARROW = {stag: 0.3, slow: 0.94};
 
