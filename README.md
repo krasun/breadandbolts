@@ -93,7 +93,7 @@ Headshots and your other kills briefly slow time from the archer view instead, l
 
 ### Aiming marks
 
-The dot marks where you aim, with a faint circle around it. The brighter circle with the distance beside it marks where the bolt will land, and the size of both circles shows the current spread: they tighten as you crouch or sit and widen as you move or jump. The circles glide between sizes instead of snapping, and fade as they widen, so a jump or a sprint does not fill the view with a bright ring. The shot itself uses the real spread at once, so after a landing the circles take a moment to catch up. They are drawn at about twice the real spread so that changes of stance are easy to see, and the landing circle hides while you reload.
+The dot marks where you aim, with a faint circle around it. The brighter circle marks the predicted impact and shows its distance. If the bolt would fly past 75 metres before landing on open ground or water, a dashed circle follows your aim and shows how far the bolt drops at 75 metres. The same guide appears when you aim into open sky. Targets and cover still show their actual impact distance, even beyond 75 metres. Both circles show the current spread: they tighten as you crouch or sit and widen as you move or jump. The circles glide between sizes instead of snapping, and fade as they widen, so a jump or a sprint does not fill the view with a bright ring. The shot itself uses the real spread at once, so after a landing the circles take a moment to catch up. They are drawn at about twice the real spread so that changes of stance are easy to see, and the landing circle hides while you reload.
 
 ### Towers and orders
 

@@ -1,6 +1,7 @@
 import type * as T from 'three';
 import {Matrix4,Vector3} from 'three';
 import type {Actors, GameState, Hit, Husk, Side, Vec} from './types.ts';
+import {G} from './game/rules.ts';
 import {GREEN} from './place.ts';
 import type {Tower} from './towers.ts';
 import type {ballistics} from './physics.ts';
@@ -8,6 +9,17 @@ import type {Query} from './physics.ts';
 
 type Trace=(o: Vec,d: Vec,max: number,who: Side,from?: Tower | null)=>Hit | null;
 type Flight=Pick<ReturnType<typeof ballistics>,'predict'>;
+// Beyond long-shot range a low post sees almost every ground hit on the
+// horizon. Show the bolt crossing that range unless it hits something solid.
+const guideRange=75;
+export function sightPoint(flight: Flight,origin: Vec,velocity: Vec,query: Query){
+  const landing=flight.predict(origin,velocity,query);
+  const time=(guideRange-.5)/velocity.length(); // release is half a metre ahead of the eye
+  if(landing&&(landing.time<=time||!['ground','water'].includes(landing.hit.part)))return landing;
+  const point=origin.clone().addScaledVector(velocity,time);
+  point.y-=G*time*time/2;
+  return {point,hit:null}
+}
 const $=(id: string)=>document.getElementById(id)!;
 // Romans, and the villagers at the Mountain Gates.
 const friend=(h: Husk)=>!!h.guard||h.job!==undefined;
@@ -101,16 +113,18 @@ export function createSight(camera: T.PerspectiveCamera,trace: Trace,flight: Fli
       camera.getWorldDirection(velocity);
       origin.copy(camera.position).addScaledVector(velocity,.5);
       query.from=s.at;
-      landing=flight.predict(origin,velocity.multiplyScalar(speed),query)
+      landing=sightPoint(flight,origin,velocity.multiplyScalar(speed),query)
     }
     if(landing&&visible(project(landing.point))){
       if(tip!.hidden)tip!.hidden=false;
       place(tip,projected);
-      const h=landing.hit.h?.st==='dead'?null:landing.hit.h;
-      tip!.classList.toggle('target',!!(h||landing.hit.latch!==undefined||landing.hit.bal||landing.hit.aim!>=0));
-      tip!.classList.toggle('friendly',!!(h&&friend(h)||landing.hit.convoy));
+      const hit=landing.hit;
+      tip!.classList.toggle('guide',!hit);
+      const h=hit?.h?.st==='dead'?null:hit?.h;
+      tip!.classList.toggle('target',!!(h||hit?.latch!==undefined||hit?.bal||hit?.aim!>=0));
+      tip!.classList.toggle('friendly',!!(h&&friend(h)||hit?.convoy));
       tip!.classList.toggle('human',!!h?.seat?.human);
-      const text=Math.round(landing.point.distanceTo(camera.position))+' m';
+      const text=(hit?Math.round(landing.point.distanceTo(camera.position)):guideRange)+' m';
       if(tip!.textContent!==text)tip!.textContent=text;
       hover=hover||h
     }else if(!tip!.hidden)tip!.hidden=true;

@@ -36,7 +36,7 @@
 .touch.cmd #br{display:none}
 .touch #quiver{font-size:23px;justify-content:center}
 /* Where the bolt will land, drawn lighter than the aim until it is on a target. */
-.touch #landing{font-size:12px}.touch #landing:not(.target,.friendly,.human){opacity:.7}.touch #landing:not(.target,.friendly,.human):before{border:1px dashed}
+.touch #landing{font-size:12px}.touch #landing:not(.target,.friendly,.human){opacity:.7}.touch #landing:not(.target,.friendly,.human):before{border-width:1px}
 .touch #br .bar{width:84px;margin:5px 0}
 .touch #shoot{display:block;width:88px;height:88px;margin:0;padding:0;font-size:19px;border:2px solid var(--hot);border-radius:50%}
 /* Shoot is the hub at --fx, --fy from the corner. Jump, Cover and, in portrait, Focus lie on an arc around it, one short thumb move away. */
